@@ -328,7 +328,9 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .sheet :where(button, input, summary):focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
 
 /* 식단 보내기: 사진이 코멘트 입력의 시작점이다. 전용 API가 없으면 진입점을 숨긴다. */
-.cal-head-actions { display: flex; align-items: center; gap: 12px; }
+.mc-send { display: flex; align-items: center; justify-content: center; width: calc(100% - 84px); min-height: 44px; margin: 12px 0 0 84px; padding: 10px 12px; border-radius: 12px; background: #dbe7fa; color: #24569f; font-size: 14px; line-height: 20px; font-weight: 650; text-align: center; }
+.mc-send:active { background: #cfdef5; }
+.mc-send:focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
 .transfer-setting { display: flex; justify-content: space-between; width: 100%; }
 #meal-transfer .transfer-in { position: relative; background: #fff; }
 #meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }

@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=118';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView } from './meal-transfer-model.js?v=118';
+import { transferStore } from './meal-transfer-store.js?v=119';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView } from './meal-transfer-model.js?v=119';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -27,9 +27,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <h2 id="transfer-account-title">PS.Fit 연결</h2><p class="transfer-member"></p>
         <p class="transfer-explain">연결한 계정으로 사진과 코멘트를 보내요</p>
         <form class="transfer-login" hidden>
-          <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="username" inputmode="tel" maxlength="11" required>
+          <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="username" inputmode="tel" maxlength="20" required>
           <label for="transfer-password">비밀번호</label><input id="transfer-password" type="password" autocomplete="current-password" maxlength="512" required>
-          <div class="transfer-invite"><label for="transfer-invite">연결 코드</label><input id="transfer-invite" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="46"></div>
           <p>암호는 로그인할 때만 쓰고 저장하지 않아요<br>이 기기의 연결은 유지돼요</p>
         </form>
         <button type="button" class="transfer-disconnect" hidden>이 기기 연결 해제</button>
@@ -108,12 +107,12 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       message = error;
     }
     if (panel === 'account') {
-      $('.transfer-member').textContent = account ? `${account.displayName} 님` : '계정을 연결해 주세요';
+      $('.transfer-member').hidden = !account;
+      $('.transfer-member').textContent = account ? `${account.displayName} 님` : '';
+      $('.transfer-explain').textContent = account ? '연결한 계정으로 사진과 코멘트를 보내요' : 'PS.Fit 아이디와 비밀번호로 연결해 주세요';
       $('.transfer-primary').textContent = busy ? '확인하고 있어요' : account ? '확인' : '계정 연결하기';
       $('.transfer-primary').disabled = Boolean(busy); message = error;
       $('.transfer-login').hidden = Boolean(account);
-      $('.transfer-invite').hidden = api.needsInvite ? !api.needsInvite() : false;
-      $('#transfer-invite').required = !$('.transfer-invite').hidden;
       $('.transfer-disconnect').hidden = !account || !api.disconnect;
       $('.transfer-disconnect').disabled = Boolean(busy);
       for (const input of $('.transfer-login').querySelectorAll('input')) input.disabled = Boolean(busy);
@@ -147,7 +146,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     } catch (err) {
       if (generation !== version) return;
       if (err.message === 'AUTH') { data.account = null; data.panel = 'account'; returnTo = 'batch'; }
-      data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요' : err.message === 'AUTH' ? (api.needsInvite?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요') : '연결 상태를 확인하지 못했어요. 다시 확인해 주세요';
+      data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요' : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요') : '연결 상태를 확인하지 못했어요. 다시 확인해 주세요';
     } finally { if (generation === version) { data.busy = false; render(); } }
   }
   async function open({settings = false} = {}) {
@@ -227,10 +226,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (!$('.transfer-login').reportValidity()) return;
       data.busy = true; data.error = ''; render();
       try {
-        const account = await api.connect({loginId:$('#transfer-login-id').value.trim(), password:$('#transfer-password').value, invite:$('#transfer-invite').value.trim()});
+        const account = await api.connect({loginId:$('#transfer-login-id').value.trim(), password:$('#transfer-password').value});
         if (account) { data.account = account; data.error = ''; }
       } catch (err) {
-        data.error = ({AUTH:'아이디와 암호를 확인해 주세요', INVITE:'받은 연결 코드를 확인해 주세요', ACCOUNT_CHANGED:'이 기기에 연결했던 PS.Fit 계정으로 로그인해 주세요', RATE_LIMIT:'로그인 시도가 많아요. 잠시 뒤 다시 연결해 주세요', DEVICE_STORAGE:'기기에 연결을 저장하지 못했어요. 저장 공간을 확인해 주세요'})[err.message] || '연결하지 못했어요. 잠시 뒤 다시 확인해 주세요';
+        data.error = ({AUTH:'아이디와 암호를 확인해 주세요', MEMBER_NOT_ALLOWED:'이 PS.Fit 계정은 연결할 수 없어요', ACCOUNT_CHANGED:'이 기기에 연결했던 PS.Fit 계정으로 로그인해 주세요', RATE_LIMIT:'로그인 시도가 많아요. 잠시 뒤 다시 연결해 주세요', DEVICE_STORAGE:'기기에 연결을 저장하지 못했어요. 저장 공간을 확인해 주세요'})[err.message] || '연결하지 못했어요. 잠시 뒤 다시 확인해 주세요';
       }
       finally { data.busy = false; render(); }
       $('#transfer-password').value = '';
@@ -254,10 +253,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   };
   $('.transfer-later').onclick = () => { data.confirming = false; render(); };
   entry.onclick = () => open(); setting.onclick = () => open({settings: true});
-  const invitation = location.hash.match(/^#psfit-connect=(ts_[A-Za-z0-9_-]{43})$/)?.[1];
-  if (invitation) {
+  const connectionLink = location.hash === '#psfit-connect' || /^#psfit-connect=ts_[A-Za-z0-9_-]{43}$/.test(location.hash);
+  if (connectionLink) {
     history.replaceState(history.state, '', location.pathname + location.search);
-    queueMicrotask(async () => { await open({settings:true}); $('#transfer-invite').value = invitation; });
+    queueMicrotask(() => open({settings:true}));
   }
   return {open, close};
 }

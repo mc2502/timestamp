@@ -73,6 +73,21 @@ const server = http.createServer((req, res) => {
       transferQA.state.records=await transferQA.db.all();transferQA.renderAll();
     });
     await click('[data-view="calendar"]');
+    await check('calendar send button belongs to the meal card and stays clear of navigation at every meal count', async () => {
+      await page.evaluate(()=>{window.originalRecords=transferQA.state.records;document.documentElement.style.setProperty('--st','47px');document.documentElement.style.setProperty('--sb','34px');});
+      for(const [width,height] of [[320,568],[402,874]]){
+        await page.setViewportSize({width,height});
+        for(const family of ['odung','perpeng'])for(let count=0;count<=3;count++){
+          await page.evaluate(({family,count})=>{transferQA.state.family=family;transferQA.state.records=originalRecords.filter(r=>['breakfast','lunch','dinner'].slice(0,count).includes(r.meal));transferQA.renderAll();window.scrollTo(0,document.documentElement.scrollHeight);},{family,count});
+          await page.locator('#open-meal-transfer').scrollIntoViewIfNeeded();
+          const d=await page.evaluate(()=>{const button=document.querySelector('#open-meal-transfer'),b=button.getBoundingClientRect(),p=document.querySelector('#day-slots').getBoundingClientRect(),n=document.querySelector('.tabs').getBoundingClientRect();return{inCard:!!button.closest('.meal-card'),left:b.left-p.left,right:b.right-p.right,gap:b.top-p.bottom,height:b.height,clear:n.top-b.bottom,overflow:document.documentElement.scrollWidth>innerWidth};});
+          assert(d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=44);assert(d.clear>=7);assert(!d.overflow);
+          if(process.env.SCREENSHOT_DIR&&(count===0||count===3))await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`calendar-${width}-${family}-${count}.png`)});
+        }
+      }
+      await page.evaluate(()=>{transferQA.state.records=originalRecords;transferQA.renderAll();document.documentElement.style.removeProperty('--st');document.documentElement.style.removeProperty('--sb');window.scrollTo(0,0);});
+      await page.setViewportSize({width:402,height:874});
+    });
     await check('320/360/402px, two mascots and six-week calendar fit', async () => {
       for (const width of [320,360,402]) {
         await page.setViewportSize({width,height:874});
@@ -146,8 +161,8 @@ const server = http.createServer((req, res) => {
     });
     await check('connection form fits small screens and clears password after connecting', async () => {
       await page.evaluate(()=>fake.mode='expired');await open();
-      for(const width of [320,402]){await page.setViewportSize({width,height:874});await page.screenshot({path:path.join(root,`.claude/psfit-design-20261129/app-checks/connect-${width}.png`)});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
-      await page.locator('#transfer-login-id').fill('test-login');await page.locator('#transfer-password').fill('test-password');await page.locator('#transfer-invite').fill('test-invite');await click('.transfer-primary');await idle();assert.equal(await page.locator('#transfer-password').inputValue(),'');assert.equal(await page.locator('[data-panel="batch"]').isVisible(),true);await close();
+      for(const width of [320,402]){await page.setViewportSize({width,height:width===320?568:874});await page.locator('.transfer-primary').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(root,`.claude/psfit-design-20261129/app-checks/connect-${width}.png`)});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert(await page.locator('.transfer-member').isHidden());assert.equal(await page.locator('#transfer-invite').count(),0);}
+      await page.locator('#transfer-login-id').fill('test-login');await page.locator('#transfer-password').fill('test-password');assert.equal(await page.locator('#transfer-invite').count(),0);await click('.transfer-primary');await idle();assert.equal(await page.locator('#transfer-password').inputValue(),'');assert.equal(await page.locator('[data-panel="batch"]').isVisible(),true);await close();
     });
     assert.deepEqual(errors,[]);console.log(`${checks} integration checks passed`);
   } finally { await browser.close();await new Promise(r=>server.close(r)); }

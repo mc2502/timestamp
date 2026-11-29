@@ -18,14 +18,14 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
   }
   const json = (path, body, options = {}) => request(path, {method:'POST', body:JSON.stringify(body), headers:{'Content-Type':'application/json'}, ...options});
   return {
-    needsInvite: () => !saved(),
+    needsLogin: () => !saved(),
     async account() {
       if (!saved()) return null;
       try { return await request('/v1/account'); }
       catch (err) { if (err.message === 'AUTH') { storage.removeItem(STORAGE); return null; } throw err; }
     },
-    async connect({loginId, password, invite}) {
-      const value = await json('/v1/connect', {loginId, password, invite}, {anonymous:true});
+    async connect({loginId, password}) {
+      const value = await json('/v1/connect', {loginId, password}, {anonymous:true});
       if (!value?.account?.id || typeof value.account.displayName !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.token)) throw new Error('AUTH');
       // Persist the dedicated revocable device token, never the password.
       try { storage.setItem(STORAGE, JSON.stringify(value)); } catch { throw new Error('DEVICE_STORAGE'); }
