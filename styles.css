@@ -205,14 +205,14 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .num.today { color: var(--blue-ink); font-weight: 700; }
 .num.off { color: #adb5bd; }
 /* 선택 표시는 그날의 도장 색과 맞추고, 오늘은 옅은 파란 회색으로 구분한다. */
-.day[aria-pressed="true"] { background: #e8f1fe; box-shadow: inset 0 0 0 1.5px #a9c5eb; }
+.day[aria-pressed="true"] { background: #e8f1fe; box-shadow: inset 0 0 0 1px #a9c5eb; }
 .num.selected { color: #24569f; font-weight: 700; }
-.day[aria-pressed="true"][data-tone="perpeng"] { background: #e9f5f0; box-shadow: inset 0 0 0 1.5px #9dc9b8; }
+.day[aria-pressed="true"][data-tone="perpeng"] { background: #e9f5f0; box-shadow: inset 0 0 0 1px #9dc9b8; }
 .day[aria-pressed="true"][data-tone="perpeng"] .num { color: #397c69; }
-.day[aria-pressed="true"][data-tone="incomplete"] { background: #f0f2f5; box-shadow: inset 0 0 0 1.5px #c3cad2; }
+.day[aria-pressed="true"][data-tone="incomplete"] { background: #f0f2f5; box-shadow: inset 0 0 0 1px #c3cad2; }
 .day[aria-pressed="true"][data-tone="incomplete"] .num { color: #5e6877; }
-.day[aria-current="date"] { background: #edf2f8; box-shadow: inset 0 0 0 1px #ccd8e6; }
-.day[aria-current="date"][aria-pressed="true"] { background: #e4edf8; box-shadow: inset 0 0 0 1.5px #95adca; }
+.day[aria-current="date"] { background: #edf2f8; box-shadow: none; }
+.day[aria-current="date"][aria-pressed="true"] { background: #e4edf8; box-shadow: inset 0 0 0 1px #95adca; }
 .day[aria-current="date"] .num, .day[aria-current="date"][aria-pressed="true"] .num { color: #365781; }
 
 /* ── 탭바 ── */
