@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '131';
+const VERSION = '132';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -65,11 +65,11 @@ const ART_HASH = {
   'assets/art/album/perpeng.png': 'badc585df962',
   'assets/art/meal/odung-breakfast.png': 'aeb7030e9444',
   'assets/art/meal/odung-dinner.png': '54fd9c53dc53',
-  'assets/art/meal/odung-full.png': 'c7df55b9fba8',
+  'assets/art/meal/odung-full.png': '8179ee54c968',
   'assets/art/meal/odung-lunch.png': '3c421e4baa42',
   'assets/art/meal/perpeng-breakfast.png': '8816c11ec72c',
   'assets/art/meal/perpeng-dinner.png': '12d674117169',
-  'assets/art/meal/perpeng-full.png': 'a6a185b879d8',
+  'assets/art/meal/perpeng-full.png': '0fe8aea53f02',
   'assets/art/meal/perpeng-lunch.png': '6b7b45f49508',
   'assets/art/odung-empty.png': '4b7f1405f0be',
   'assets/art/odung-hero.png': '7da9b37a04a2',
