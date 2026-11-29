@@ -22,7 +22,26 @@ async function transact(store, mode, operation) {
     });
   } finally { db.close(); }
 }
+// Minimal display receipts only; never used to authorize a write. No photos or comments.
+const RECEIPT_PREFIX = 'timestamp-meal-result:';
+const receiptMemory = new Map();
+function receipt(account, day) {
+  if (!account) return null;
+  const key = `${RECEIPT_PREFIX}${account}:${day}`;
+  try { const value = localStorage.getItem(key); if (['registered','completed','blocked'].includes(value)) { receiptMemory.set(key,value); return value; } } catch { /* memory still works when device storage is unavailable */ }
+  return receiptMemory.get(key) || null;
+}
+function saveReceipt(account, day, next) {
+  const previous = receipt(account, day);
+  // A later empty/failed read must not undo an acknowledged successful transfer.
+  if (previous === 'completed' || (previous === 'registered' && next !== 'completed')) return previous;
+  const key = `${RECEIPT_PREFIX}${account}:${day}`;
+  receiptMemory.set(key, next || null);
+  try { if (next) localStorage.setItem(key,next); else localStorage.removeItem(key); } catch { /* receipt remains available in this page */ }
+  return next || null;
+}
 export const transferStore = {
+  receipt, saveReceipt,
   draft: (account, day, photo) => transact('drafts', 'readonly', s => s.get([account, day, photo])),
   saveDraft: (account, day, photo, text) => transact('drafts', 'readwrite', s => s.put(text, [account, day, photo])),
   batch: (account, day) => transact('batches', 'readonly', s => s.get([account, day])),

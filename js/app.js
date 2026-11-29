@@ -1,18 +1,18 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=122';
-import { readExifDate } from './exif.js?v=122';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=122';
-import * as db from './db.js?v=122';
-import { albumCaption } from './album-copy.js?v=122';
-import { createBackup, readBackup } from './backup.js?v=122';
-import { RELEASES, APP_VERSION } from './releases.js?v=122';
-import { initMealTransfer } from './meal-transfer.js?v=122';
-import { createMealRelay } from './meal-relay.js?v=122';
+} from './format.js?v=123';
+import { readExifDate } from './exif.js?v=123';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=123';
+import * as db from './db.js?v=123';
+import { albumCaption } from './album-copy.js?v=123';
+import { createBackup, readBackup } from './backup.js?v=123';
+import { RELEASES, APP_VERSION } from './releases.js?v=123';
+import { initMealTransfer } from './meal-transfer.js?v=123';
+import { createMealRelay } from './meal-relay.js?v=123';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '122';
+const APP_BUILD = '123';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1122,7 +1122,8 @@ function renderDay() {
   const main = list.filter((r) => MAIN_MEALS.includes(r.meal));
   const got = new Set(main.map((r) => r.meal));
   mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:main.map(r => r.id).join('|')});
-  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일${isToday ? '<small>오늘</small>' : ''}`;
+  const relative = relDay(d).replace(/^2일 전$/, '그제');
+  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일${relative ? `<small>${relative}</small>` : ''}`;
   $('#day-say').textContent = daySay(got, isToday);
   const pose = got.size === 3 ? 'full' : main.length ? main[main.length - 1].meal : null;
   const char = $('#day-char');

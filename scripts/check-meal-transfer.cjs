@@ -30,9 +30,11 @@ const server = http.createServer((req, res) => {
     window.__fakeTransferApi = {
       connectionId: () => fake.id,
       account: async () => fake.mode === 'expired' ? null : {id:fake.id,displayName:fake.name},
+      disconnect: async () => { fake.mode='expired'; },
       connect: async credentials => { fake.connected = true; fake.mode='normal'; return {id:fake.id,displayName:fake.name}; },
       inspect: async (day, requestId) => {
         if (fake.delayedDay === day) { window.delayedStarted=true; await new Promise(r=>window.finishDelayed=r);window.delayedFinished=true;return {...empty(day),conflicts:['lunch']}; }
+        if (fake.mode === 'offline') throw new Error('network');
         if (fake.mode === 'wrong-account') return {...empty(day),accountId:'another-account'};
         const status = structuredClone(fake.jobs[`${fake.id}:${day}`] || empty(day));
         if (fake.mode === 'conflict') status.conflicts = ['lunch'];
@@ -85,7 +87,7 @@ const server = http.createServer((req, res) => {
           await page.waitForFunction(()=>document.querySelector('#open-meal-transfer').getAttribute('aria-busy')!=='true');
           await page.locator('#open-meal-transfer').scrollIntoViewIfNeeded();
           const d=await page.evaluate(()=>{const button=document.querySelector('#open-meal-transfer'),b=button.getBoundingClientRect(),p=document.querySelector('.meal-card').getBoundingClientRect(),n=document.querySelector('.tabs-in').getBoundingClientRect();return{inCard:!!button.closest('.meal-card'),left:b.left-p.left,right:b.right-p.right,gap:b.top-p.bottom,height:b.height,clear:n.top-b.bottom,disabled:button.disabled,label:button.textContent,overflow:document.documentElement.scrollWidth>innerWidth};});
-          assert(!d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=48);assert(d.clear>=15.5,JSON.stringify({width,height,count,family,...d}));assert.equal(d.disabled,count<3);assert.equal(d.label,'식단 보내기');assert(!d.overflow);
+          assert(!d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=48);assert(d.clear>=15.5,JSON.stringify({width,height,count,family,...d}));assert.equal(d.disabled,count<3);assert.equal(d.label,count<3?'세 끼를 채우면 보낼 수 있어요':'식단 보내기');assert(!d.overflow);
           if(process.env.SCREENSHOT_DIR&&(count===0||count===3))await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`calendar-${width}-${family}-${count}.png`)});
         }
       }
@@ -110,6 +112,10 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-day="2026-11-28"]').getAttribute('aria-pressed'),'true');assert(await page.locator('#open-meal-transfer').isEnabled());assert.equal(await page.locator('#open-meal-transfer').textContent(),'식단 보내기');
       await page.evaluate(()=>{transferQA.state.records=recordsBeforeRace;transferQA.renderAll();});await click('[data-day="2026-11-29"]');await page.waitForFunction(()=>document.querySelector('#open-meal-transfer').getAttribute('aria-busy')==='false');
     });
+    await check('date captions distinguish today, yesterday, two days ago and earlier dates', async () => {
+      for(const [day,label] of [['2026-11-29','오늘'],['2026-11-28','어제'],['2026-11-27','그제'],['2026-11-26','3일 전']]){await click(`[data-day="${day}"]`);assert.equal(await page.locator('#day-title small').textContent(),label);}
+      await click('[data-day="2026-11-29"]');
+    });
     await check('settings connection row is centered, fits small screens and returns to settings', async () => {
       await click('[data-view="album"]');
       for(const [width,height] of [[320,568],[402,874]]){
@@ -117,7 +123,7 @@ const server = http.createServer((req, res) => {
         const d=await page.evaluate(()=>{const b=document.querySelector('#meal-transfer-settings').getBoundingClientRect(),label=document.querySelector('#meal-transfer-settings b').getBoundingClientRect(),icon=document.querySelector('#meal-transfer-settings svg').getBoundingClientRect();return{height:b.height,center:Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2),within:icon.right<=b.right&&label.left>=b.left,overflow:document.documentElement.scrollWidth>innerWidth};});
         assert(d.height>=56);assert(d.center<1);assert(d.within);assert(!d.overflow);
         if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`settings-${width}.png`)});
-        await click('#meal-transfer-settings');await idle();assert(await page.locator('[data-panel="account"]').isVisible());assert(await page.locator('.transfer-rules').isVisible());assert.match(await page.locator('.transfer-rules').textContent(),/최근 7일/);assert.match(await page.locator('.transfer-rules').textContent(),/이미 등록된/);await page.locator('.transfer-rules dd').last().scrollIntoViewIfNeeded();assert(await page.locator('.transfer-rules dd').last().isVisible());if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`settings-rules-${width}.png`)});await click('.transfer-close');assert(await page.locator('#settings').isVisible());await click('#settings [data-close]');
+        await click('#meal-transfer-settings');await idle();assert(await page.locator('[data-panel="account"]').isVisible());assert(await page.locator('.transfer-disconnect').isVisible());assert.equal(await page.locator('.transfer-member').textContent(),'테스트 A가 연결되었어요');assert(await page.locator('.transfer-connection').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest('.transfer-body').getBoundingClientRect();return a.top>=b.top&&a.bottom<=b.bottom}),'reopening the connection panel must show the account card');if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`connected-${width}.png`)});assert(await page.locator('.transfer-rules').isVisible());assert.match(await page.locator('.transfer-rules').textContent(),/최근 7일/);assert.match(await page.locator('.transfer-rules').textContent(),/이미 등록된/);await page.locator('.transfer-rules dd').last().scrollIntoViewIfNeeded();assert(await page.locator('.transfer-rules dd').last().isVisible());if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`settings-rules-${width}.png`)});await click('.transfer-close');assert(await page.locator('#settings').isVisible());await click('#settings [data-close]');
       }
       await page.setViewportSize({width:402,height:874});await click('[data-view="calendar"]');
     });
@@ -178,6 +184,15 @@ const server = http.createServer((req, res) => {
     await check('completion requires its own confirm; completed dates never resend', async () => {
       await click('.transfer-primary');assert.equal(await page.evaluate(()=>fake.completeCalls),0);assert.equal(await page.locator('.transfer-primary').textContent(),'완료하고 피드백 요청');
       await click('.transfer-later');assert.equal(await page.evaluate(()=>fake.completeCalls),0);await click('.transfer-primary');await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.completeCalls),1);await close();assert(await page.locator('#open-meal-transfer').isDisabled());assert.equal(await page.locator('#open-meal-transfer').textContent(),'전송 완료');await open();assert.equal(await page.locator('.transfer-primary').textContent(),'확인');await close();
+    });
+    await check('completed receipt never flashes a send action during failed verification or reload', async () => {
+      await page.evaluate(()=>{fake.mode='offline';window.buttonLabels=[];window.buttonObserver=new MutationObserver(()=>buttonLabels.push(document.querySelector('#open-meal-transfer').textContent));buttonObserver.observe(document.querySelector('#open-meal-transfer'),{childList:true,characterData:true,subtree:true});});
+      await page.evaluate(()=>transferQA.mealTransfer.updateEntry(undefined,true));assert.equal(await page.locator('#open-meal-transfer').textContent(),'전송 완료');assert(await page.locator('#open-meal-transfer').isDisabled());
+      await page.evaluate(()=>{buttonObserver.disconnect();});assert(!(await page.evaluate(()=>buttonLabels)).includes('식단 보내기'));
+      const reloadPage=await context.newPage();await reloadPage.route('**/js/app.js?*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('api: createMealRelay(), // TimeStamp','api: window.__fakeTransferApi, // TimeStamp')});});
+      await reloadPage.addInitScript(()=>{window.__fakeTransferApi={connectionId:()=> 'test-a',account:async()=>({id:'test-a',displayName:'테스트 A'}),inspect:async()=>{throw Error('network')},connect:async()=>null};window.receiptLabels=[];new MutationObserver(()=>{const e=document.querySelector('#open-meal-transfer');if(e)receiptLabels.push({text:e.textContent,disabled:e.disabled})}).observe(document,{childList:true,subtree:true,attributes:true});});
+      await reloadPage.goto(base);await reloadPage.waitForFunction(()=>window.__tsBooted);await reloadPage.locator('[data-view="calendar"]').click();await reloadPage.waitForFunction(()=>document.querySelector('#open-meal-transfer').textContent==='전송 완료');assert(await reloadPage.locator('#open-meal-transfer').isDisabled());assert(!(await reloadPage.evaluate(()=>receiptLabels)).some(s=>s.text==='식단 보내기'&&!s.disabled));await reloadPage.close();
+      await page.evaluate(()=>fake.mode='normal');
     });
     await check('lost upload response is resolved by lookup, never blind resend', async () => {
       await page.evaluate(()=>{fake.id='timeout-account';fake.mode='lost-response'});await open();await click('.transfer-primary');await idle();assert.equal(await page.locator('.transfer-primary').textContent(),'다시 확인하기');

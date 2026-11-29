@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=122';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=122';
+import { transferStore } from './meal-transfer-store.js?v=123';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=123';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -26,14 +26,15 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <textarea id="transfer-comment" rows="3" maxlength="300" placeholder="예: 밥은 반 공기 먹었어요"></textarea>
       </section>
       <section data-panel="account" hidden>
-        <p class="transfer-member"></p>
+        <div class="transfer-connection" hidden><p class="transfer-member"><strong></strong><span> 연결되었어요</span></p>
+          <button type="button" class="transfer-disconnect" aria-label="이 기기에서 PS.Fit 연결 해제" hidden>연결 해제</button>
+        </div>
         <p class="transfer-explain">연결한 계정으로 사진과 코멘트를 보내요</p>
         <form class="transfer-login" hidden>
           <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="username" inputmode="tel" maxlength="20" required>
           <label for="transfer-password">비밀번호</label><input id="transfer-password" type="password" autocomplete="current-password" maxlength="512" required>
           <p>암호는 로그인할 때만 쓰고 저장하지 않아요<br>이 기기의 연결은 유지돼요</p>
         </form>
-        <button type="button" class="transfer-disconnect" hidden>이 기기 연결 해제</button>
       </section>
       <p class="transfer-message" role="status" aria-live="polite" hidden></p>
       <button type="button" class="btn primary transfer-primary"></button>
@@ -53,13 +54,15 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   const $ = s => sheet.querySelector(s);
   let data = {}, generation = 0, editing = 0, returnTo = null;
   let entryData = null, entryKey = '', entryGeneration = 0;
-  function paintEntry(status, checking = false) {
+  function paintEntry(status, options = {}) {
     if (!entryData) return;
-    const view = mealEntryView({...entryData, today:today(), status, checking});
+    const view = mealEntryView({...entryData, today:today(), status, receipt:store.receipt?.(api.connectionId?.(),entryData.day), ...options});
     entry.disabled = view.disabled; entry.textContent = view.label;
-    entry.setAttribute('aria-busy', String(checking));
+    entry.setAttribute('aria-busy', String(Boolean(options.checking)));
   }
   function rememberEntry(status) {
+    const result = status.completed ? 'completed' : status.items.every(i => i.state === 'registered') ? 'registered' : status.conflicts.length ? 'blocked' : null;
+    store.saveReceipt?.(status.accountId, status.day, result);
     if (entryData?.day !== status?.day) return;
     if (api.connectionId && api.connectionId() !== status.accountId) return;
     entryGeneration++; paintEntry(status);
@@ -70,19 +73,19 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (!force && key === entryKey) return;
     entryKey = key; entryData = next;
     const version = ++entryGeneration;
-    paintEntry();
-    if (!next.ready || !recentMealDay(next.day, today()) || api.needsLogin?.()) return;
-    paintEntry(null, true);
+    if (!next.ready || !recentMealDay(next.day, today())) { paintEntry(); return; }
+    if (api.needsLogin?.()) { paintEntry(null, {needsLogin:true}); return; }
+    paintEntry(null, {checking:true});
     try {
       const account = await api.account();
       if (version !== entryGeneration) return;
-      if (!account) { paintEntry(); return; }
+      if (!account) { paintEntry(null, {needsLogin:true}); return; }
       const pending = await store.batch(account.id, next.day);
       const status = validateStatus(await api.inspect(next.day, pending?.requestId), account.id, next.day);
-      if (version === entryGeneration) paintEntry(status);
-    } catch { if (version === entryGeneration) paintEntry(); } // Opening still requires a fresh verified result before any send.
+      if (version === entryGeneration) rememberEntry(status);
+    } catch { if (version === entryGeneration) paintEntry(null, {error:true}); } // Opening still requires a fresh verified result before any send.
   }
-  window.addEventListener('storage', e => { if (e.key === 'timestamp-meal-connection') updateEntry(entryData, true); });
+  window.addEventListener('storage', e => { if (e.key === 'timestamp-meal-connection' || e.key?.startsWith('timestamp-meal-result:')) updateEntry(entryData, true); });
   const urls = [];
   const dateText = day => new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'}).format(new Date(`${day}T12:00:00`));
   function revoke() { urls.splice(0).forEach(URL.revokeObjectURL); }
@@ -103,6 +106,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       e.preventDefault(); (e.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
     }
   });
+  function currentReceipt() { return data.account ? store.receipt?.(data.account.id, data.day) : null; }
   function render() {
     const {panel = 'batch', account, day, photos = [], comments = [], status, busy, error} = data;
     for (const el of sheet.querySelectorAll('[data-panel]')) el.hidden = el.dataset.panel !== panel;
@@ -110,7 +114,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     $('.transfer-close').disabled = Boolean(busy);
     $('.transfer-account').disabled = Boolean(busy);
     $('.transfer-account strong').textContent = account?.displayName || '연결하기';
-    const view = transferView({...data, today: today()}); data.action = view.action;
+    const view = transferView({...data, today: today(), receipt:currentReceipt()}); data.action = view.action;
     $('#transfer-title').textContent = view.title;
     $('.transfer-date').textContent = day ? dateText(day) : '';
     $('.transfer-mascot').src = `assets/art/send/${family() === 'perpeng' ? 'perpeng' : 'odung'}-v1.png`;
@@ -150,8 +154,11 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       message = error;
     }
     if (panel === 'account') {
+      $('.transfer-connection').hidden = !account;
       $('.transfer-member').hidden = !account;
-      $('.transfer-member').textContent = account ? `${account.displayName} 님` : '';
+      const name = account?.displayName || '', last = name.charCodeAt(name.length - 1);
+      const particle = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 ? '이가' : '가';
+      $('.transfer-member strong').textContent = name ? `${name}${particle}` : '';
       $('.transfer-explain').textContent = account ? '연결한 계정으로 사진과 코멘트를 보내요' : 'PS.Fit 아이디와 비밀번호로 연결해 주세요';
       $('.transfer-primary').textContent = busy ? '확인하고 있어요' : account ? '확인' : '계정 연결하기';
       $('.transfer-primary').disabled = Boolean(busy); message = error;
@@ -202,7 +209,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data = {day: selectedDay(), panel: settings ? 'account' : 'batch', photos: [null, null, null], comments: [], busy: false, confirming: false};
     returnTo = settings ? null : 'batch';
     $('.transfer-login').reset();
-    render(); openSheet(sheet); await refresh();
+    render(); openSheet(sheet); $('.transfer-body').scrollTop = 0; await refresh();
   }
   async function saveComment() {
     if (isLocked(editing)) { close(); return; }
@@ -236,7 +243,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (photos.some((p, i) => status.items[i].state !== 'registered' && p?.id !== data.photos[i]?.id)) throw new Error('PHOTO_CHANGED');
       Object.assign(data, {status, pending, photos});
       rememberEntry(status);
-      if (transferView({...data, busy: false, today: today()}).action !== 'send' || transferView({...data, busy: false, today: today()}).disabled) return;
+      if (transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).action !== 'send' || transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).disabled) return;
       const items = await Promise.all(photos.map(async (photo, i) => {
         if (status.items[i].state === 'registered') return pending.items[i];
         const hash = await photoHash(photo.blob);

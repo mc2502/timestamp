@@ -26,3 +26,25 @@ test('unknown results and mismatched account/date are never treated as empty',()
   const pending={...status,requestId:'r',items:status.items.map((i,n)=>({...i,state:'unknown',photoId:'p'+n,hash:'h',comment:''}))};
   assert.equal(transferView({...args,status:pending}).action,'refresh');
 });
+
+test('unknown or failed registration lookup never presents a new send action',()=>{
+  assert(mealEntryView({...args,status:null}).disabled);
+  assert.equal(mealEntryView({...args,status:null,error:true}).label,'등록 여부 다시 확인');
+  for(const options of [{checking:true},{error:true},{}]){
+    const completed=mealEntryView({...args,status:null,receipt:'completed',...options});assert(completed.disabled);assert.equal(completed.label,'전송 완료');
+    assert.notEqual(mealEntryView({...args,status:null,receipt:'registered',...options}).label,'식단 보내기');
+  }
+  assert.notEqual(transferView({...args,receipt:'registered'}).action,'send');
+  assert.notEqual(transferView({...args,receipt:'completed'}).action,'send');
+});
+test('incomplete meals explain why sending is unavailable',()=>{
+  const view=mealEntryView({...args,ready:false});assert(view.disabled);assert.equal(view.label,'세 끼를 채우면 보낼 수 있어요');
+});
+test('minimal sent receipts survive reload, remain account/date scoped and cannot regress',async()=>{
+  const values=new Map();globalThis.localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const {transferStore:s}=await import('../js/meal-transfer-store.js?receipt-test-1');
+  s.saveReceipt('a','2026-11-28','registered');s.saveReceipt('a','2026-11-28',null);assert.equal(s.receipt('a','2026-11-28'),'registered');
+  s.saveReceipt('a','2026-11-28','completed');s.saveReceipt('a','2026-11-28','registered');assert.equal(s.receipt('a','2026-11-28'),'completed');
+  const {transferStore:reloaded}=await import('../js/meal-transfer-store.js?receipt-test-2');assert.equal(reloaded.receipt('a','2026-11-28'),'completed');assert.equal(reloaded.receipt('b','2026-11-28'),null);assert.equal(reloaded.receipt('a','2026-11-29'),null);
+  assert.deepEqual([...values.values()],['completed']);delete globalThis.localStorage;
+});
