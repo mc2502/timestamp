@@ -1,19 +1,19 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=129';
-import { readExifDate } from './exif.js?v=129';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=129';
-import * as db from './db.js?v=129';
-import { mealOrderIssue } from './meal-order.js?v=129';
-import { albumCaption } from './album-copy.js?v=129';
-import { createBackup, readBackup } from './backup.js?v=129';
-import { RELEASES, APP_VERSION } from './releases.js?v=129';
-import { initMealTransfer } from './meal-transfer.js?v=129';
-import { createMealRelay } from './meal-relay.js?v=129';
+} from './format.js?v=130';
+import { readExifDate } from './exif.js?v=130';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=130';
+import * as db from './db.js?v=130';
+import { mealOrderIssue } from './meal-order.js?v=130';
+import { albumCaption } from './album-copy.js?v=130';
+import { createBackup, readBackup } from './backup.js?v=130';
+import { RELEASES, APP_VERSION } from './releases.js?v=130';
+import { initMealTransfer } from './meal-transfer.js?v=130';
+import { createMealRelay } from './meal-relay.js?v=130';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '129';
+const APP_BUILD = '130';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
