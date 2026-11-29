@@ -1,20 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=142';
-import { readExifDate } from './exif.js?v=142';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=142';
-import * as db from './db.js?v=142';
-import { mealOrderIssue } from './meal-order.js?v=142';
-import { albumCaption } from './album-copy.js?v=142';
-import { createBackup, readBackup } from './backup.js?v=142';
-import { RELEASES, APP_VERSION } from './releases.js?v=142';
-import { initMealTransfer } from './meal-transfer.js?v=142';
-import { createMealRelay } from './meal-relay.js?v=142';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=142';
+} from './format.js?v=143';
+import { readExifDate } from './exif.js?v=143';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=143';
+import * as db from './db.js?v=143';
+import { mealOrderIssue } from './meal-order.js?v=143';
+import { albumCaption } from './album-copy.js?v=143';
+import { createBackup, readBackup } from './backup.js?v=143';
+import { RELEASES, APP_VERSION } from './releases.js?v=143';
+import { initMealTransfer } from './meal-transfer.js?v=143';
+import { createMealRelay } from './meal-relay.js?v=143';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=143';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '142';
+const APP_BUILD = '143';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1160,7 +1160,7 @@ async function exportBackup() {
     }
     const result = await shareFiles([backupFile]);
     if (result === 'retry') {
-      $('#backup-export').textContent = '준비한 백업 파일 저장';
+      $('#backup-export span').textContent = '준비한 백업 파일 저장';
       backupStatus('파일을 준비했어요. 위 버튼을 한 번 더 눌러 파일에 저장해 주세요');
     } else if (result === 'cancelled') {
       backupStatus('저장을 취소했어요. 다시 눌러 백업 파일을 저장할 수 있어요');
@@ -1169,7 +1169,7 @@ async function exportBackup() {
     } else {
       backupStatus('백업 파일을 파일 앱이나 다른 기기에 보관해 주세요');
       backupFile = null;
-      $('#backup-export').textContent = '백업 파일 만들기';
+      $('#backup-export span').textContent = '백업 파일 만들기';
     }
   } catch (err) { backupStatus((/백업/.test(err.message) ? err.message : '백업 파일을 만들지 못했어요. 다시 시도해 주세요')); }
   finally { setBackupBusy(false); endWork(); }

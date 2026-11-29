@@ -14,11 +14,15 @@ test('date limit applies even to stale/programmatic send views and incomplete ph
   const expired=transferView({...args,day:'2026-11-22'});assert(expired.disabled);assert.equal(expired.action,'blocked');
   assert(mealEntryView({...args,ready:false}).disabled);assert(mealEntryView({...args,checking:true}).disabled);
 });
-test('external pictures and completed dates are blocked; uploaded photos lead only to feedback confirmation',()=>{
+test('external pictures and completed dates are blocked; uploaded photos require final registration confirmation',()=>{
   for(const extra of [{conflicts:['lunch']},{completed:true},{eligible:false}])assert(mealEntryView({...args,status:{...status,...extra}}).disabled);
   const sent={...status,requestId:'r',items:status.items.map((i,n)=>({...i,state:'registered',photoId:'p'+n,hash:'h',comment:''}))};
-  assert.equal(mealEntryView({...args,status:sent}).label,'전송 결과 보기');assert.equal(transferView({...args,status:sent}).action,'confirm');
-  assert.notEqual(transferView({...args,status:{...sent,completed:true}}).action,'send');
+  assert.equal(mealEntryView({...args,status:sent}).label,'최종 등록하기');assert.equal(transferView({...args,status:sent}).action,'confirm');
+  const prepared=transferView({...args,status:sent});
+  assert.equal(prepared.title,'최종 등록만\n남았어요');assert.equal(prepared.label,'최종 등록하기');
+  const confirming=transferView({...args,status:sent,confirming:true});assert.equal(confirming.action,'complete');assert.equal(confirming.label,'등록 확정하기');
+  const completing=transferView({...args,status:sent,confirming:true,busy:true});assert(completing.disabled);assert.equal(completing.label,'등록하고 있어요');
+  const done=transferView({...args,status:{...sent,completed:true}});assert.equal(done.action,'close');assert.equal(done.title,'식단 등록 완료');
   const conflict=transferView({...args,status:{...status,conflicts:['lunch']}});assert(conflict.disabled);assert.notEqual(conflict.action,'send');
 });
 test('unknown results and mismatched account/date are never treated as empty',()=>{
@@ -31,7 +35,7 @@ test('unknown or failed registration lookup never presents a new send action',()
   assert(mealEntryView({...args,status:null}).disabled);
   assert.equal(mealEntryView({...args,status:null,error:true}).label,'등록 여부 다시 확인');
   for(const options of [{checking:true},{error:true},{}]){
-    const completed=mealEntryView({...args,status:null,receipt:'completed',...options});assert(completed.disabled);assert.equal(completed.label,'전송 완료');
+    const completed=mealEntryView({...args,status:null,receipt:'completed',...options});assert(completed.disabled);assert.equal(completed.label,'등록 완료');
     assert.notEqual(mealEntryView({...args,status:null,receipt:'registered',...options}).label,'식단 보내기');
   }
   assert.notEqual(transferView({...args,receipt:'registered'}).action,'send');

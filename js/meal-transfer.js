@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=142';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=142';
+import { transferStore } from './meal-transfer-store.js?v=143';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=143';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -38,7 +38,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       </section>
       <p class="transfer-message" role="status" aria-live="polite" hidden></p>
       <button type="button" class="btn primary transfer-primary"></button>
-      <button type="button" class="transfer-later" hidden>나중에 할게요</button>
+      <button type="button" class="transfer-later" hidden>사진 다시 보기</button>
       <section class="transfer-rules" aria-labelledby="transfer-rules-title" hidden>
         <h3 id="transfer-rules-title">식단 보내기 안내</h3>
         <dl>
@@ -46,7 +46,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
           <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
           <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식은 포함하지 않아요. 보내기 화면에서 사진을 누르면 끼니별 코멘트도 남길 수 있어요.</dd>
           <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 남은 사진만 이어 보내요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
-          <dt>피드백 요청은 따로 확인해요</dt><dd>사진 전송이 끝난 뒤 피드백 요청하기를 눌러 한 번 더 확인해요. 요청을 마친 날은 사진을 더 보낼 수 없어요. PS.Fit에서 허용하지 않는 날짜도 전송을 막아요.</dd>
+          <dt>최종 등록까지 마쳐 주세요</dt><dd>사진을 보낸 다음 최종 등록을 확정해야 PS.Fit에 식단이 제출돼요. PS.Fit의 ‘피드백 요청하기’에 해당하며, 확정 후에는 사진을 추가로 보낼 수 없어요. 이후 피드백은 PS.Fit에서 확인해 주세요.</dd>
         </dl>
       </section>
     </div></div>`;
@@ -58,7 +58,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (!entryData) return;
     const view = mealEntryView({...entryData, today:today(), status, receipt:store.receipt?.(api.connectionId?.(),entryData.day), ...options});
     entry.disabled = view.disabled; entry.textContent = view.label;
-    entry.dataset.sendReady = String(!view.disabled && view.label === '식단 보내기');
+    entry.dataset.sendReady = String(!view.disabled && ['식단 보내기', '최종 등록하기'].includes(view.label));
     entry.setAttribute('aria-label', view.label);
     entry.setAttribute('aria-busy', String(Boolean(options.checking)));
   }
@@ -135,7 +135,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       button.onclick = () => { editing = i; returnTo = 'batch'; data.panel = 'comment'; data.error = ''; render(); $('#transfer-comment').focus({preventScroll: true}); };
       item.append(button);
       const state = status?.items[i]?.state;
-      if (state && state !== 'empty') { const note = document.createElement('small'); note.textContent = ({registered: '등록 완료', failed: '전송 실패', unknown: '결과 확인 중'})[state]; item.append(note); }
+      if (state && state !== 'empty') { const note = document.createElement('small'); note.textContent = ({registered: status.completed ? '등록 완료' : '전송됨', failed: '전송 실패', unknown: '결과 확인 중'})[state]; item.append(note); }
       return item;
     });
     $('.transfer-meals').replaceChildren(...meals);
@@ -277,7 +277,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (!current.completed) data.status = validateStatus(await api.complete({day: data.day, requestId: current.requestId, accountId: data.account.id}), data.account.id, data.day);
       rememberEntry(data.status);
       data.confirming = false;
-    } catch { data.error = '완료 여부를 확인하지 못했어요. 결과를 다시 확인해 주세요'; data.confirming = false; }
+    } catch { data.error = '최종 등록 여부를 확인하지 못했어요. 결과를 다시 확인해 주세요'; data.confirming = false; }
     finally { data.busy = false; render(); endWork(); }
   }
   $('.transfer-primary').onclick = async () => {
