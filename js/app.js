@@ -1,18 +1,18 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=120';
-import { readExifDate } from './exif.js?v=120';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=120';
-import * as db from './db.js?v=120';
-import { albumCaption } from './album-copy.js?v=120';
-import { createBackup, readBackup } from './backup.js?v=120';
-import { RELEASES, APP_VERSION } from './releases.js?v=120';
-import { initMealTransfer } from './meal-transfer.js?v=120';
-import { createMealRelay } from './meal-relay.js?v=120';
+} from './format.js?v=121';
+import { readExifDate } from './exif.js?v=121';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=121';
+import * as db from './db.js?v=121';
+import { albumCaption } from './album-copy.js?v=121';
+import { createBackup, readBackup } from './backup.js?v=121';
+import { RELEASES, APP_VERSION } from './releases.js?v=121';
+import { initMealTransfer } from './meal-transfer.js?v=121';
+import { createMealRelay } from './meal-relay.js?v=121';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '120';
+const APP_BUILD = '121';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
