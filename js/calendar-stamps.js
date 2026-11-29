@@ -1,6 +1,6 @@
 // 저장한 번호의 뜻을 유지하려면 기존 순서를 바꾸지 않고 새 도장을 뒤에 추가한다.
 export const COMPLETION_STAMPS = ['smile', 'wink'].flatMap(face =>
-  ['odung', 'perpeng'].map(who => ({who, face, src:`assets/art/calendar/${who}-complete-${face}-v1.png`})),
+  ['odung', 'perpeng'].map(who => ({who, face, src:`assets/art/calendar/${who}-complete-${face}-v2.png`})),
 );
 
 function dayHash(key) {

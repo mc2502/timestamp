@@ -856,7 +856,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 /* 얼굴 자체를 잉크로 찍은 느낌: 바깥 고리·원형 바탕 없이 잉크의 미세한 빈 결만.
    multiply로 그림의 흰 부분은 카드에 섞이고, 날짜별 기울기는 다시 열어도 유지된다. */
 .day-seal {
-  position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
   flex: none; width: 30px; height: 30px; background: transparent; opacity: .96;
   transform: translateY(-4px) rotate(var(--stamp-angle, 0deg)); mix-blend-mode: multiply;
   -webkit-mask: url("assets/art/calendar/ink-grain-v1.svg") center / 100% 100% no-repeat;
@@ -864,8 +864,6 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
   pointer-events: none; user-select: none;
 }
 .day-seal img { display: block; width: 28px; height: 28px; max-width: none; object-fit: contain; }
-/* 캐릭터의 오른손은 화면 왼쪽. 오른손 모양인 원본은 좌우 반전하지 않는다. */
-.day-seal .day-thumb { position: absolute; width: 11px; height: 11px; left: 0; bottom: 1px; }
 .day-seal.is-miss { opacity: .42; }
 /* 끼니 체크: 달력 칸의 점 세 개 (아침 · 점심 · 저녁 순), 남긴 끼니만 하늘색 */
 .day-dots { display: flex; align-items: center; gap: 3px; height: 30px; }

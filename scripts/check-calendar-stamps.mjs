@@ -24,7 +24,7 @@ test('다시 열기·예전 날짜 추가·삭제·다시 완료해도 이미 �
   assert.deepEqual(restored, withEarlier);
   for (const key of days.slice(0,40)) {
     const mark=calendarStamp(key,true,restored);
-    assert.match(mark.src,new RegExp(`${mark.who}-complete-${mark.face}-v1\\.png$`));
+    assert.match(mark.src,new RegExp(`${mark.who}-complete-${mark.face}-v2\\.png$`));
   }
 });
 

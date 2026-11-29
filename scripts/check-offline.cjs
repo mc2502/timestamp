@@ -55,11 +55,11 @@ const path=require('node:path');
    assert.equal(await page.locator('#album-intro').isVisible(),true);
    const ink=await page.evaluate(async()=>{const r=await fetch('assets/art/calendar/ink-grain-v1.svg');return{ok:r.ok,type:r.headers.get('content-type'),body:await r.text()}});
    assert.equal(ink.ok,true);assert.match(ink.type,/image\/svg\+xml/);assert.match(ink.body,/<feTurbulence/);
-   const thumbs=await page.evaluate(async()=>Promise.all(['odung','perpeng'].map(async who=>{
-    const r=await fetch(`assets/art/calendar/${who}-thumb-v1.png`),image=await createImageBitmap(await r.blob());
+   const completed=await page.evaluate(async()=>Promise.all(['odung','perpeng'].flatMap(who=>['smile','wink'].map(async face=>{
+    const r=await fetch(`assets/art/calendar/${who}-complete-${face}-v2.png`),image=await createImageBitmap(await r.blob());
     const result={ok:r.ok,width:image.width,height:image.height};image.close();return result;
-   })));
-   assert.deepEqual(thumbs,[{ok:true,width:64,height:64},{ok:true,width:64,height:64}]);
+   }))));
+   assert.deepEqual(completed,Array.from({length:4},()=>({ok:true,width:136,height:136})));
    await context.setOffline(false);
   });
   await check('배포 전환 시 같은 그림 재다운로드 없음·다른 앱 캐시 유지',async()=>{
@@ -73,15 +73,15 @@ const path=require('node:path');
    assert.equal(await page.locator('#app-version').textContent(),`버전 ${nextPublicVersion}`);
   });
   await check('같은 이름으로 다시 그린 그림만 새로 받음',async()=>{
-   artOverride={path:'assets/art/calendar/odung-complete-smile-v1.png',from:'assets/art/calendar/perpeng-complete-smile-v1.png',hash:'0123456789ab'};
+   artOverride={path:'assets/art/calendar/odung-complete-smile-v2.png',from:'assets/art/calendar/perpeng-complete-smile-v2.png',hash:'0123456789ab'};
    requests.length=0;version++;
    await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration()).update()});
    await page.waitForFunction(v=>caches.has(`timestamp-v${v}`),version);
    await page.waitForTimeout(1500);
    const art=requests.filter(x=>x.startsWith('/assets/')&&!x.includes('/icons/'));
-   assert.deepEqual(art,['/assets/art/calendar/odung-complete-smile-v1.png']);
+   assert.deepEqual(art,['/assets/art/calendar/odung-complete-smile-v2.png']);
    await page.reload();await page.waitForFunction(()=>window.__tsBooted);
-   const info=await page.evaluate(async()=>{const r=await(await caches.open('timestamp-art-v1')).match('assets/art/calendar/odung-complete-smile-v1.png');return{hash:r.headers.get('x-art-hash'),size:(await r.blob()).size}});
+   const info=await page.evaluate(async()=>{const r=await(await caches.open('timestamp-art-v1')).match('assets/art/calendar/odung-complete-smile-v2.png');return{hash:r.headers.get('x-art-hash'),size:(await r.blob()).size}});
    const want=(await fs.stat(path.join(root,artOverride.from))).size;
    assert.deepEqual(info,{hash:'0123456789ab',size:want});
    const icons=await page.evaluate(async()=>(await(await caches.open('timestamp-art-v1')).keys()).filter(r=>r.url.includes('?')).length);
