@@ -31,7 +31,12 @@ const server = http.createServer((req, res) => {
       connectionId: () => fake.id,
       account: async () => fake.mode === 'expired' ? null : {id:fake.id,displayName:fake.name},
       disconnect: async () => { fake.mode='expired'; },
-      connect: async credentials => { fake.connected = true; fake.mode='normal'; return {id:fake.id,displayName:fake.name}; },
+      connect: async credentials => {
+        fake.passwordClearedAtRequest = document.querySelector('#transfer-password').value === '';
+        fake.credentialsArrived = credentials.loginId === 'test-login' && credentials.password === 'test-password';
+        if(fake.rejectConnect) throw Error('AUTH');
+        fake.connected = true; fake.mode='normal'; return {id:fake.id,displayName:fake.name};
+      },
       inspect: async (day, requestId) => {
         if (fake.delayedDay === day) { window.delayedStarted=true; await new Promise(r=>window.finishDelayed=r);window.delayedFinished=true;return {...empty(day),conflicts:['lunch']}; }
         if (fake.mode === 'offline') throw new Error('network');
@@ -226,7 +231,10 @@ const server = http.createServer((req, res) => {
     await check('connection form fits small screens and clears password after connecting', async () => {
       await page.evaluate(()=>fake.mode='expired');await open();
       for(const width of [320,402]){await page.setViewportSize({width,height:width===320?568:874});await page.locator('.transfer-primary').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(root,`.claude/psfit-design-20261129/app-checks/connect-${width}.png`)});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert(await page.locator('.transfer-member').isHidden());assert.equal(await page.locator('#transfer-invite').count(),0);}
-      await page.locator('#transfer-login-id').fill('test-login');await page.locator('#transfer-password').fill('test-password');assert.equal(await page.locator('#transfer-invite').count(),0);await click('.transfer-primary');await idle();assert.equal(await page.locator('#transfer-password').inputValue(),'');assert.equal(await page.locator('[data-panel="batch"]').isVisible(),true);await close();
+      assert.equal(await page.locator('#transfer-password').getAttribute('type'),'password');
+      assert.equal(await page.locator('.transfer-login').getAttribute('autocomplete'),'off');
+      await page.evaluate(()=>fake.rejectConnect=true);await page.locator('#transfer-login-id').fill('test-login');await page.locator('#transfer-password').fill('test-password');await click('.transfer-primary');await idle();assert(await page.locator('.transfer-login').isVisible());assert.equal(await page.locator('#transfer-password').inputValue(),'');assert(await page.evaluate(()=>fake.passwordClearedAtRequest&&fake.credentialsArrived));assert.match(await page.locator('.transfer-message').textContent(),/아이디와 암호/);
+      await page.evaluate(()=>fake.rejectConnect=false);await page.locator('#transfer-password').fill('test-password');await click('.transfer-primary');await idle();assert(await page.evaluate(()=>fake.passwordClearedAtRequest&&fake.credentialsArrived));assert.equal(await page.locator('#transfer-password').inputValue(),'');assert.equal(await page.locator('[data-panel="batch"]').isVisible(),true);await close();
     });
     assert.deepEqual(errors,[]);console.log(`${checks} integration checks passed`);
   } finally { await browser.close();await new Promise(r=>server.close(r)); }

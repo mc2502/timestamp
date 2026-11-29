@@ -1,18 +1,19 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=125';
-import { readExifDate } from './exif.js?v=125';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=125';
-import * as db from './db.js?v=125';
-import { albumCaption } from './album-copy.js?v=125';
-import { createBackup, readBackup } from './backup.js?v=125';
-import { RELEASES, APP_VERSION } from './releases.js?v=125';
-import { initMealTransfer } from './meal-transfer.js?v=125';
-import { createMealRelay } from './meal-relay.js?v=125';
+} from './format.js?v=126';
+import { readExifDate } from './exif.js?v=126';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=126';
+import * as db from './db.js?v=126';
+import { mealOrderIssue } from './meal-order.js?v=126';
+import { albumCaption } from './album-copy.js?v=126';
+import { createBackup, readBackup } from './backup.js?v=126';
+import { RELEASES, APP_VERSION } from './releases.js?v=126';
+import { initMealTransfer } from './meal-transfer.js?v=126';
+import { createMealRelay } from './meal-relay.js?v=126';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '125';
+const APP_BUILD = '126';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1334,6 +1335,8 @@ async function quickSave(file, { target = null } = {}) {
     const opens = target && slotOpensAt(target.day, meal);
     if (opens) { showToast(slotOpenNote(meal, opens)); return; }
     const replacing = prev;
+    const orderIssue = mealOrderIssue({day:dayKey(photo.takenAt), meal, takenAt:+photo.takenAt}, state.records, [replacing?.id]);
+    if (orderIssue) { showToast(orderIssue.message, {tone:'error', detail:orderIssue.detail}); return; }
     if (!target && mealTaken(dayKey(photo.takenAt), meal)) {
       releasePhoto(photo);
       photo = null;
@@ -1364,7 +1367,8 @@ async function quickSave(file, { target = null } = {}) {
       createdAt: Date.now(),
     };
     try { await db.put(rec, replacing?.id); }
-    catch {
+    catch (err) {
+      if (err.code === 'MEAL_TIME_ORDER') { showToast(err.message, {tone:'error', detail:err.detail}); return; }
       // 스탬프 없이 넣는 사진은 스탬프 화면으로 보내지 않는다. 칸을 다시 누르면 된다
       if (plain) { showToast(`사진을 저장하지 못했어요. ${retry}`, { tone: 'error' }); return; }
       await startEdit(file, { target, notice: { text: '사진을 저장하지 못했어요', detail: '사진은 그대로 있어요. 아래 버튼으로 다시 시도해 주세요', tone: 'error', stay: true } });
@@ -1873,7 +1877,8 @@ async function persistEdit(e) {
   try {
     await db.put(rec, e.replaceId);
     state.dbOk = true;
-  } catch {
+  } catch (err) {
+    if (err.code === 'MEAL_TIME_ORDER') throw err;
     return false;
   }
   e.persistedVersion = e.version;
@@ -1896,6 +1901,8 @@ function readyToKeep(e) {
   const day = dayKey(e.takenAt);
   const opens = MAIN_MEALS.includes(e.meal) ? slotOpensAt(day, e.meal) : null;
   if (opens) { showToast(slotOpenNote(e.meal, opens)); return false; }
+  const orderIssue = mealOrderIssue({id:e.id, day, meal:e.meal, takenAt:+e.takenAt}, state.records, [e.replaceOf]);
+  if (orderIssue) { showToast(orderIssue.message, {tone:'error', detail:orderIssue.detail}); return false; }
   const taken = mealTaken(day, e.meal, e.id);
   // 사진 보기의 ‘사진 교체하기’: 보던 사진을 바꾼다. 다른 사진이 있는 끼니로 옮기면 두 장이 한꺼번에 사라지지 않게 막는다
   if (e.replaceOf) {
@@ -1949,7 +1956,7 @@ async function finishEditor(share = false) {
     setEditorBusy(mine, false);
     closeEditor();
     showToast(`${mealLabel(mine.meal) ? `${mealLabel(mine.meal)} ` : ''}사진을 ${replacing ? '교체했어요' : '남겼어요'}`, { pop: true });
-  } catch { showToast('사진을 준비하지 못했어요', { tone: 'error', detail: '아래 버튼으로 다시 시도해 주세요' }); }
+  } catch (err) { showToast(err.code === 'MEAL_TIME_ORDER' ? err.message : '사진을 준비하지 못했어요', { tone: 'error', detail: err.code === 'MEAL_TIME_ORDER' ? err.detail : '아래 버튼으로 다시 시도해 주세요' }); }
   finally {
     if (ed === mine) setEditorBusy(mine, false);
     endWork();

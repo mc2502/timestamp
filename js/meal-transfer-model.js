@@ -1,3 +1,5 @@
+import { mealBatchIssue } from './meal-order.js?v=126';
+
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
 // Calendar days, independent of daylight-saving offsets; today is supplied by the app.
@@ -73,6 +75,8 @@ export function transferView({day, today, photos, status, pending, busy, error, 
   if (status.requestId && pending?.requestId !== status.requestId) return {...base, message: '다른 기기에서 시작한 전송을 확인해 주세요', label: '결과 확인하기', action: 'refresh'};
   const missing = photos.map((p, i) => !p && status.items[i].state !== 'registered' ? MEAL_NAMES[i] : '').filter(Boolean);
   if (missing.length) return {...base, disabled: true, label: '사진을 기다리고 있어요', message: `${missing.join('과 ')} 사진을 남기면 보낼 수 있어요`};
+  const orderIssue = mealBatchIssue(photos);
+  if (orderIssue) return {...base, disabled:true, action:'blocked', label:'식사 시간을 확인해 주세요', message:`${orderIssue.message}\n${orderIssue.detail}`};
   const remaining = status.items.filter(i => i.state !== 'registered');
   if (remaining.length < 3) return {...base, title: '남은 사진도\n마저 보내볼까요?', label: `${remaining.map(i => MEAL_NAMES[MEAL_IDS.indexOf(i.meal)]).join('과 ')} 사진 보내기`, message: '이미 등록된 사진은 다시 보내지 않아요'};
   return base;

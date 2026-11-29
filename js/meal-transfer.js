@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=125';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=125';
+import { transferStore } from './meal-transfer-store.js?v=126';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=126';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -30,9 +30,9 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
           <button type="button" class="transfer-disconnect" aria-label="이 기기에서 PS.Fit 연결 해제" hidden>연결 해제</button>
         </div>
         <p class="transfer-explain">연결한 계정으로 사진과 코멘트를 보내요</p>
-        <form class="transfer-login" hidden>
-          <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="username" inputmode="tel" maxlength="20" required>
-          <label for="transfer-password">비밀번호</label><input id="transfer-password" type="password" autocomplete="current-password" maxlength="512" required>
+        <form class="transfer-login" autocomplete="off" hidden>
+          <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="tel" maxlength="20" required>
+          <label for="transfer-password">비밀번호</label><input id="transfer-password" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="512" required>
           <p>암호는 로그인할 때만 쓰고 저장하지 않아요<br>이 기기의 연결은 유지돼요</p>
         </form>
       </section>
@@ -286,15 +286,18 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (data.panel === 'account') {
       if (data.account) { close(); return; }
       if (!$('.transfer-login').reportValidity()) return;
+      const credentials = {loginId:$('#transfer-login-id').value.trim(), password:$('#transfer-password').value};
+      // This connects another service; do not leave its secret in the site's login form.
+      // Safari may still offer password saving despite autocomplete="off".
+      $('#transfer-password').value = '';
       data.busy = true; data.error = ''; render();
       try {
-        const account = await api.connect({loginId:$('#transfer-login-id').value.trim(), password:$('#transfer-password').value});
+        const account = await api.connect(credentials);
         if (account) { data.account = account; data.error = ''; }
       } catch (err) {
         data.error = ({AUTH:'아이디와 암호를 확인해 주세요', MEMBER_NOT_ALLOWED:'이 PS.Fit 계정은 연결할 수 없어요', ACCOUNT_CHANGED:'이 기기에 연결했던 PS.Fit 계정으로 로그인해 주세요', RATE_LIMIT:'로그인 시도가 많아요. 잠시 뒤 다시 연결해 주세요', DEVICE_STORAGE:'기기에 연결을 저장하지 못했어요. 저장 공간을 확인해 주세요'})[err.message] || '연결하지 못했어요. 잠시 뒤 다시 확인해 주세요';
       }
-      finally { data.busy = false; render(); }
-      $('#transfer-password').value = '';
+      finally { credentials.password = ''; data.busy = false; render(); }
       if (data.account && returnTo !== 'batch') updateEntry(entryData, true);
       if (data.account && returnTo === 'batch') { data.panel = 'batch'; await refresh(); }
       return;

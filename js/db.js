@@ -1,4 +1,5 @@
 // 이 기기의 사진 보관함. 쓰기는 트랜잭션 완료 뒤에만 성공으로 알린다.
+import { mealOrderIssue } from './meal-order.js?v=126';
 const NAME = 'timestamp';
 const VERSION = 1;
 const STORE = 'photos';
@@ -53,7 +54,7 @@ async function run(mode, action, retried = false) {
       tx.oncomplete = () => resolve(typeof result === 'function' ? result() : result?.result);
       tx.onerror = () => {}; // abort가 된 뒤에만 실패로 반환한다
       tx.onabort = () => reject(tx.error || new DOMException('Transaction aborted', 'AbortError'));
-      try { result = action(tx.objectStore(STORE)); }
+      try { result = action(tx.objectStore(STORE), err => { tx.abort(); reject(err); }); }
       catch (err) { tx.abort(); reject(err); }
     });
   } catch (err) {
@@ -69,10 +70,19 @@ async function run(mode, action, retried = false) {
 
 export const all = () => run('readonly', (store) => store.getAll());
 export const remove = (id) => run('readwrite', (store) => store.delete(id));
-export const put = (record, replaceId = null) => run('readwrite', (store) => {
-  const req = store.put(record);
-  if (replaceId && replaceId !== record.id) store.delete(replaceId);
-  return req;
+export const put = (record, replaceId = null) => run('readwrite', (store, fail) => {
+  let saved;
+  // Read and validate in the same transaction as replacement, including other tabs' writes.
+  const existing = store.index('day').getAll(record.day);
+  existing.onsuccess = () => {
+    const issue = mealOrderIssue(record, existing.result, [replaceId]);
+    if (issue) { fail(Object.assign(new Error(issue.message), {code:'MEAL_TIME_ORDER', detail:issue.detail})); return; }
+    try {
+      saved = store.put(record);
+      if (replaceId && replaceId !== record.id) store.delete(replaceId);
+    } catch (err) { fail(err); }
+  };
+  return () => saved?.result;
 });
 
 // 복원은 기존 사진과 같은 ID·끼니를 건너뛰며 한 번에 반영한다. 기존 기록은 지우지 않는다.
