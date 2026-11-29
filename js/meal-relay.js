@@ -19,6 +19,7 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
   const json = (path, body, options = {}) => request(path, {method:'POST', body:JSON.stringify(body), headers:{'Content-Type':'application/json'}, ...options});
   return {
     needsLogin: () => !saved(),
+    connectionId: () => saved()?.account?.id || null,
     async account() {
       if (!saved()) return null;
       try { return await request('/v1/account'); }

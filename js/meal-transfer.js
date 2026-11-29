@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=121';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView } from './meal-transfer-model.js?v=121';
+import { transferStore } from './meal-transfer-store.js?v=122';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=122';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -12,6 +12,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   sheet.id = 'meal-transfer'; sheet.className = 'sheet'; sheet.hidden = true;
   sheet.innerHTML = `<div class="sheet-in transfer-in" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
     <button class="sheet-x transfer-close" type="button" aria-label="닫기" data-close data-autofocus>×</button>
+    <div class="transfer-account-head" hidden><h2 id="transfer-account-title">PS.Fit 연결</h2></div>
     <div class="sheet-b transfer-body">
       <section data-panel="batch">
         <div class="transfer-hero"><div><h2 id="transfer-title"></h2><p class="transfer-date"></p>
@@ -25,7 +26,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <textarea id="transfer-comment" rows="3" maxlength="300" placeholder="예: 밥은 반 공기 먹었어요"></textarea>
       </section>
       <section data-panel="account" hidden>
-        <h2 id="transfer-account-title">PS.Fit 연결</h2><p class="transfer-member"></p>
+        <p class="transfer-member"></p>
         <p class="transfer-explain">연결한 계정으로 사진과 코멘트를 보내요</p>
         <form class="transfer-login" hidden>
           <label for="transfer-login-id">PS.Fit 아이디</label><input id="transfer-login-id" autocomplete="username" inputmode="tel" maxlength="20" required>
@@ -37,10 +38,51 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       <p class="transfer-message" role="status" aria-live="polite" hidden></p>
       <button type="button" class="btn primary transfer-primary"></button>
       <button type="button" class="transfer-later" hidden>나중에 할게요</button>
+      <section class="transfer-rules" aria-labelledby="transfer-rules-title" hidden>
+        <h3 id="transfer-rules-title">식단 보내기 안내</h3>
+        <dl>
+          <dt>내 계정으로 연결해요</dt><dd>각자 본인의 PS.Fit 아이디와 비밀번호를 입력해 주세요. 연결 코드는 필요 없고, 이 기기에서 연결을 유지해요.</dd>
+          <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
+          <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식은 포함하지 않아요. 보내기 화면에서 사진을 누르면 끼니별 코멘트도 남길 수 있어요.</dd>
+          <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 남은 사진만 이어 보내요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
+          <dt>피드백 요청은 따로 확인해요</dt><dd>사진 전송이 끝난 뒤 피드백 요청하기를 눌러 한 번 더 확인해요. 요청을 마친 날은 사진을 더 보낼 수 없어요. PS.Fit에서 허용하지 않는 날짜도 전송을 막아요.</dd>
+        </dl>
+      </section>
     </div></div>`;
   document.body.append(sheet);
   const $ = s => sheet.querySelector(s);
   let data = {}, generation = 0, editing = 0, returnTo = null;
+  let entryData = null, entryKey = '', entryGeneration = 0;
+  function paintEntry(status, checking = false) {
+    if (!entryData) return;
+    const view = mealEntryView({...entryData, today:today(), status, checking});
+    entry.disabled = view.disabled; entry.textContent = view.label;
+    entry.setAttribute('aria-busy', String(checking));
+  }
+  function rememberEntry(status) {
+    if (entryData?.day !== status?.day) return;
+    if (api.connectionId && api.connectionId() !== status.accountId) return;
+    entryGeneration++; paintEntry(status);
+  }
+  async function updateEntry(next = entryData, force = false) {
+    if (!next) return;
+    const key = JSON.stringify([next.day, next.ready, next.photos, today(), api.connectionId?.()]);
+    if (!force && key === entryKey) return;
+    entryKey = key; entryData = next;
+    const version = ++entryGeneration;
+    paintEntry();
+    if (!next.ready || !recentMealDay(next.day, today()) || api.needsLogin?.()) return;
+    paintEntry(null, true);
+    try {
+      const account = await api.account();
+      if (version !== entryGeneration) return;
+      if (!account) { paintEntry(); return; }
+      const pending = await store.batch(account.id, next.day);
+      const status = validateStatus(await api.inspect(next.day, pending?.requestId), account.id, next.day);
+      if (version === entryGeneration) paintEntry(status);
+    } catch { if (version === entryGeneration) paintEntry(); } // Opening still requires a fresh verified result before any send.
+  }
+  window.addEventListener('storage', e => { if (e.key === 'timestamp-meal-connection') updateEntry(entryData, true); });
   const urls = [];
   const dateText = day => new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'}).format(new Date(`${day}T12:00:00`));
   function revoke() { urls.splice(0).forEach(URL.revokeObjectURL); }
@@ -118,6 +160,9 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       $('.transfer-disconnect').disabled = Boolean(busy);
       for (const input of $('.transfer-login').querySelectorAll('input')) input.disabled = Boolean(busy);
     }
+    $('.transfer-account-head').hidden = panel !== 'account';
+    $('.transfer-body').classList.toggle('is-account', panel === 'account');
+    $('.transfer-rules').hidden = panel !== 'account';
     $('.transfer-later').hidden = !data.confirming || panel !== 'batch';
     $('.transfer-message').hidden = !message;
     setPhrases($('.transfer-message'), message || '');
@@ -134,6 +179,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data.busy = true; data.error = ''; render();
     try {
       const account = await authenticate();
+      if (data.panel === 'account' && returnTo !== 'batch') { data.account = account; return; }
       const pending = await store.batch(account.id, data.day);
       const status = validateStatus(await api.inspect(data.day, pending?.requestId), account.id, data.day);
       const photos = selectMeals(await records(), data.day);
@@ -144,9 +190,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       }));
       if (generation !== version) return;
       Object.assign(data, {account, pending, status, photos, comments});
+      rememberEntry(status);
     } catch (err) {
       if (generation !== version) return;
-      if (err.message === 'AUTH') { data.account = null; data.panel = 'account'; returnTo = 'batch'; }
+      if (err.message === 'AUTH') { if (data.panel !== 'account') returnTo = 'batch'; data.account = null; data.panel = 'account'; }
       data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요' : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요') : '연결 상태를 확인하지 못했어요. 다시 확인해 주세요';
     } finally { if (generation === version) { data.busy = false; render(); } }
   }
@@ -181,12 +228,14 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   async function send() {
     data.busy = true; data.error = ''; render(); beginWork();
     try {
+      if (!recentMealDay(data.day, today())) throw new Error('DAY_EXPIRED');
       await authenticate();
       const pending = await store.batch(data.account.id, data.day);
       const status = validateStatus(await api.inspect(data.day, pending?.requestId), data.account.id, data.day);
       const photos = selectMeals(await records(), data.day);
       if (photos.some((p, i) => status.items[i].state !== 'registered' && p?.id !== data.photos[i]?.id)) throw new Error('PHOTO_CHANGED');
       Object.assign(data, {status, pending, photos});
+      rememberEntry(status);
       if (transferView({...data, busy: false, today: today()}).action !== 'send' || transferView({...data, busy: false, today: today()}).disabled) return;
       const items = await Promise.all(photos.map(async (photo, i) => {
         if (status.items[i].state === 'registered') return pending.items[i];
@@ -203,18 +252,21 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       // relay must reject it if the signed-in account changed in another tab.
       data.status = validateStatus(await api.send({...batch, accountId: data.account.id}, uploads), data.account.id, data.day);
       if (data.status.requestId !== batch.requestId) throw new Error('INVALID_STATUS');
+      rememberEntry(data.status);
     } catch (err) {
-      data.error = err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요. 기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요. 다시 보내기 전에 결과를 확인해 주세요';
+      data.error = err.message === 'DAY_EXPIRED' ? '오늘을 포함한 최근 7일의 식단만 보낼 수 있어요' : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요. 기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요. 다시 보내기 전에 결과를 확인해 주세요';
     } finally { data.busy = false; render(); endWork(); }
   }
   async function complete() {
     data.busy = true; data.error = ''; render(); beginWork();
     try {
+      if (!recentMealDay(data.day, today())) throw new Error('DAY_EXPIRED');
       await authenticate();
       const current = validateStatus(await api.inspect(data.day, data.pending?.requestId), data.account.id, data.day);
       data.status = current;
       if (!current.items.every(i => i.state === 'registered') || current.conflicts.length) return;
       if (!current.completed) data.status = validateStatus(await api.complete({day: data.day, requestId: current.requestId, accountId: data.account.id}), data.account.id, data.day);
+      rememberEntry(data.status);
       data.confirming = false;
     } catch { data.error = '완료 여부를 확인하지 못했어요. 결과를 다시 확인해 주세요'; data.confirming = false; }
     finally { data.busy = false; render(); endWork(); }
@@ -234,6 +286,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       }
       finally { data.busy = false; render(); }
       $('#transfer-password').value = '';
+      if (data.account && returnTo !== 'batch') updateEntry(entryData, true);
       if (data.account && returnTo === 'batch') { data.panel = 'batch'; await refresh(); }
       return;
     }
@@ -248,7 +301,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   $('.transfer-disconnect').onclick = async () => {
     if (data.busy) return;
     data.busy = true; render();
-    try { await api.disconnect(); generation++; data.account = null; data.status = null; data.pending = null; data.comments = []; data.error = ''; }
+    try { await api.disconnect(); generation++; data.account = null; data.status = null; data.pending = null; data.comments = []; data.error = ''; updateEntry(entryData, true); }
     catch { data.error = '연결을 해제하지 못했어요. 다시 확인해 주세요'; }
     finally { data.busy = false; render(); }
   };
@@ -259,5 +312,5 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     history.replaceState(history.state, '', location.pathname + location.search);
     queueMicrotask(() => open({settings:true}));
   }
-  return {open, close};
+  return {open, close, updateEntry};
 }

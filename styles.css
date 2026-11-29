@@ -204,8 +204,9 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .num { display: flex; align-items: center; justify-content: center; width: 30px; height: 22px; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .num.today { color: var(--blue-ink); font-weight: 700; }
 .num.off { color: #adb5bd; }
-/* 고른 날은 옅은 바탕만, 오늘은 파란 글자만. 진한 채움 · 테두리 없이 */
-.num.selected { background: rgba(25, 31, 40, .07); font-weight: 700; }
+/* 날짜와 도장이 함께 선택된다. 오늘이 미선택이면 파란 숫자만 유지한다. */
+.day[aria-pressed="true"] { background: #e8f1fe; box-shadow: inset 0 0 0 1.5px #a9c5eb; }
+.num.selected { color: #24569f; font-weight: 700; }
 
 /* ── 탭바 ── */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; pointer-events: none; padding: 8px var(--gr) var(--nav-bottom) var(--gl); }
@@ -337,6 +338,8 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #meal-transfer .transfer-in { position: relative; background: #fff; }
 #meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }
 #meal-transfer .transfer-body { padding: 24px 24px 26px; }
+.transfer-account-head { flex: none; padding: 18px 72px 14px 24px; }
+#meal-transfer .transfer-body.is-account { padding-top: 8px; }
 .transfer-hero { display: grid; grid-template-columns: minmax(0, 1fr) 144px; align-items: center; gap: 10px; min-height: 148px; margin: 6px 0 12px; }
 #meal-transfer h2 { font-size: 23px; font-weight: 650; line-height: 1.45; letter-spacing: -.6px; white-space: pre-line; word-break: keep-all; }
 .transfer-mascot { display: block; width: 144px; height: 144px; object-fit: contain; }
@@ -358,7 +361,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #meal-transfer .transfer-primary:active:not(:disabled) { background: #cddff8; }
 #meal-transfer .transfer-primary:disabled { background: #e9edf2; color: var(--ink3); opacity: 1; }
 .transfer-later { display: block; min-height: 44px; margin: 8px auto -8px; color: var(--ink3); font-size: 13px; }
-#meal-transfer [data-panel="comment"] h2, #meal-transfer [data-panel="account"] h2 { padding-right: 34px; margin: 8px 0 20px; }
+#meal-transfer [data-panel="comment"] h2 { padding-right: 34px; margin: 8px 0 20px; }
 .transfer-context { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .transfer-context img { width: 76px; height: 76px; border-radius: 15px; object-fit: cover; }
 .transfer-context p { margin-top: 4px; color: var(--ink3); font-size: 13px; }
@@ -372,9 +375,15 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-login input { display: block; box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid #dce5ee; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--ink); background: #f8fafc; user-select: text; -webkit-user-select: text; }
 .transfer-login input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .transfer-login p { margin: 15px 0 22px; color: var(--ink3); font-size: 12px; line-height: 1.6; }
+.transfer-rules { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.transfer-rules h3 { font-size: 15px; font-weight: 650; line-height: 22px; margin-bottom: 18px; }
+.transfer-rules dt { color: var(--ink2); font-size: 13px; font-weight: 650; line-height: 20px; margin-top: 16px; }
+.transfer-rules dt:first-child { margin-top: 0; }
+.transfer-rules dd { margin: 5px 0 0; color: var(--ink3); font-size: 13px; line-height: 1.65; word-break: keep-all; }
 .transfer-disconnect { display: block; margin: 0 0 22px; color: var(--ink3); min-height: 44px; font-size: 13px; }
 @media (max-width: 360px) {
   #meal-transfer .transfer-body { padding: 24px 18px 26px; }
+  .transfer-account-head { padding-left: 18px; }
   .transfer-hero { grid-template-columns: minmax(0, 1fr) 116px; gap: 6px; min-height: 136px; }
   .transfer-mascot { width: 116px; height: 136px; }
   #meal-transfer h2 { font-size: 21px; }
@@ -827,7 +836,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .cal-card .pt-nav button { width: 40px; height: 40px; }
 .cal-card .cal { padding: 12px 0 0; row-gap: 2px; }
 .cal-card .cal .hd { padding: 0 0 6px; font-size: 11px; }
-.cal-card .day { height: 52px; gap: 2px; padding-top: 3px; border-radius: 12px; }
+.cal-card .day { height: 52px; gap: 0; padding-top: 0; border-radius: 12px; }
 .cal-card .num { height: 20px; font-size: 13px; border-radius: 10px; }
 /* 세 끼를 다 채운 날: 고무 도장을 꾹 찍은 듯한 캐릭터 얼굴 (날짜마다 살짝 다르게 기울어) */
 .day-seal { width: 30px; height: 30px; transform: rotate(var(--tilt, 0deg)); opacity: .92; pointer-events: none; user-select: none; }
@@ -841,8 +850,8 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
   margin: 12px var(--gr) 0 var(--gl); padding: 14px 16px; border-radius: 24px;
   background: var(--glass-fill); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
-.mc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.mc-head h3 { display: flex; align-items: baseline; gap: 7px; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.mc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.mc-head h3 { display: flex; align-items: baseline; gap: 7px; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; color: #24569f; }
 .mc-head h3 small { font-size: 12px; font-weight: 500; letter-spacing: -.03em; color: var(--ink2); }
 .mc-head > span { font-size: 12px; font-weight: 600; color: var(--ink3); white-space: nowrap; }
 .mc-body { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; margin-top: 10px; }

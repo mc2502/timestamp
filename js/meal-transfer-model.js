@@ -1,5 +1,26 @@
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
+// Calendar days, independent of daylight-saving offsets; today is supplied by the app.
+export function recentMealDay(day, today) {
+  const parse = value => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return NaN;
+    const stamp = Date.parse(value + 'T00:00:00Z');
+    return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10) === value ? stamp : NaN;
+  };
+  const age = (parse(today) - parse(day)) / 86400000;
+  return Number.isInteger(age) && age >= 0 && age < 7;
+}
+export function mealEntryView({day, today, ready, status, checking = false}) {
+  if (!recentMealDay(day, today)) return {label:'최근 7일 식단만 보낼 수 있어요', disabled:true};
+  if (!ready) return {label:'식단 보내기', disabled:true};
+  if (checking) return {label:'등록 여부 확인 중', disabled:true};
+  if (status?.completed) return {label:'전송 완료', disabled:true};
+  if (status?.conflicts.length) return {label:'이미 등록된 식단이에요', disabled:true};
+  if (status?.eligible === false) return {label:'전송할 수 없는 날짜예요', disabled:true};
+  if (status?.completeUnknown || status?.items.some(i => i.state === 'unknown')) return {label:'전송 결과 확인', disabled:false};
+  if (status?.items.every(i => i.state === 'registered')) return {label:'전송 결과 보기', disabled:false};
+  return {label:'식단 보내기', disabled:false};
+}
 export function selectMeals(records, day) {
   return MEAL_IDS.map(meal => {
     const found = records.filter(r => r.day === day && r.meal === meal);
@@ -15,7 +36,9 @@ export async function photoHash(blob) {
 // must never be interpreted as an empty day or a successful upload.
 export function validateStatus(value, accountId, day) {
   if (!value || value.accountId !== accountId || value.day !== day ||
-      typeof value.completed !== 'boolean' || !Array.isArray(value.conflicts) ||
+      typeof value.completed !== 'boolean' ||
+      (value.eligible !== undefined && typeof value.eligible !== 'boolean') ||
+      (value.completeUnknown !== undefined && typeof value.completeUnknown !== 'boolean') || !Array.isArray(value.conflicts) ||
       !value.conflicts.every(m => MEAL_IDS.includes(m)) || !Array.isArray(value.items) ||
       value.items.length !== 3 || value.items.some((v, i) => v.meal !== MEAL_IDS[i] ||
         !['empty', 'registered', 'failed', 'unknown'].includes(v.state) ||
@@ -28,13 +51,14 @@ export function validateStatus(value, accountId, day) {
 export function transferView({day, today, photos, status, pending, busy, error, confirming}) {
   const subject = day === today ? '오늘의 식단을' : '남겨 둔 식단을';
   const base = { title: `${subject}\n보내볼까요?`, label: 'PS.Fit로 보내기', message: '', disabled: false, action: 'send' };
+  if (!recentMealDay(day, today)) return {...base, label:'최근 7일 식단만 보낼 수 있어요', disabled:true, action:'blocked', message:'오늘을 포함한 최근 7일의 식단만 보낼 수 있어요'};
   if (busy) return {...base, disabled: true, label: '확인하고 있어요'};
   if (error) return {...base, message: error, label: '다시 확인하기', action: 'refresh'};
   if (!status) return {...base, disabled: true, label: '연결 확인 중'};
   if (status.completed) return {...base, title: '완료한 식단이에요', label: '확인', action: 'close', message: '완료한 날에는 사진을 더 보낼 수 없어요'};
   if (status.completeUnknown) return {...base, message: '피드백 요청 결과를 확인하고 있어요', label: '결과 확인하기', action: 'refresh'};
   if (status.eligible === false) return {...base, message: 'PS.Fit에 사진을 올릴 수 있는 날짜가 아니에요', label: '확인', action: 'close'};
-  if (status.conflicts.length) return {...base, title: '보내기 전에\n확인해 주세요', message: `${status.conflicts.map(m => MEAL_NAMES[MEAL_IDS.indexOf(m)]).join('과 ')}에 이미 등록된 사진이 있어요`, label: '다시 확인하기', action: 'refresh'};
+  if (status.conflicts.length) return {...base, title: '보내기 전에\n확인해 주세요', message: `${status.conflicts.map(m => MEAL_NAMES[MEAL_IDS.indexOf(m)]).join('과 ')}에 이미 등록된 사진이 있어요`, label: '이미 등록된 식단이에요', disabled: true, action: 'blocked'};
   if ((pending && status.requestId !== pending.requestId && status.absentRequestId !== pending.requestId) || status.items.some(i => i.state === 'unknown')) {
     return {...base, message: '전송 결과를 확인하고 있어요\n같은 사진은 다시 보내지 않아요', label: '결과 확인하기', action: 'refresh'};
   }
