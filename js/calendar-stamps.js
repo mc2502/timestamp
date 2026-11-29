@@ -10,6 +10,8 @@ function dayHash(key) {
   return (h >>> 0) / 4294967296;
 }
 
+export const calendarStampAngle = key => Math.round((dayHash(`${key}:ink`) - .5) * 8);
+
 const isDay = key => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key)
   && Number.isFinite(Date.parse(`${key}T00:00:00Z`))
   && new Date(`${key}T00:00:00Z`).toISOString().slice(0, 10) === key;

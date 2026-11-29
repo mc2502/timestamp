@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '133';
+const VERSION = '134';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -48,6 +48,7 @@ const SHELL = [
   './assets/art/perpeng-empty.png',
   './assets/art/seal-ring-rough.png',
   './assets/art/seal-disc-rough.png',
+  './assets/art/calendar/ink-grain-v1.svg',
   ...['odung', 'perpeng'].flatMap((who) => [
     ...['breakfast', 'lunch', 'dinner', 'full'].map((m) => `./assets/art/meal/${who}-${m}.png`),
     ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v1.png`),
@@ -64,6 +65,7 @@ const SHELL = [
 const ART_HASH = {
   'assets/art/album/odung.png': '04ebdeb66f0e',
   'assets/art/album/perpeng.png': 'badc585df962',
+  'assets/art/calendar/ink-grain-v1.svg': '3b89772b3ed7',
   'assets/art/calendar/odung-complete-smile-v1.png': '332406da921f',
   'assets/art/calendar/odung-complete-wink-v1.png': '262ff7e9c497',
   'assets/art/calendar/odung-incomplete-v1.png': 'af09555df60c',

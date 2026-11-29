@@ -25,7 +25,7 @@ const path=require('node:path');
    if(relative==='js/releases.js'&&version>current)body=Buffer.from(body.toString().replace(`version: '${publicVersion}'`,`version: '${nextPublicVersion}'`));
    if(slow&&relative==='index.html'&&!url.searchParams.has('check'))await new Promise(r=>setTimeout(r,8000));
    if(slowBody && relative==='index.html'&&!url.searchParams.has('check')){res.writeHead(200,{'content-type':'text/html'});res.write(body.subarray(0,50));await new Promise(r=>setTimeout(r,8000));res.end(body.subarray(50));return}
-   res.writeHead(200,{'content-type':({'.js':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png'})[ext]||'application/octet-stream','cache-control':'no-store'}).end(body);
+   res.writeHead(200,{'content-type':({'.js':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'})[ext]||'application/octet-stream','cache-control':'no-store'}).end(body);
   }catch{res.writeHead(404).end()}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -52,7 +52,10 @@ const path=require('node:path');
   });
   await check('느린 시작 뒤에도 오프라인 재시작',async()=>{
    await context.setOffline(true);await page.reload();await page.waitForFunction(()=>window.__tsBooted);
-   assert.equal(await page.locator('#album-intro').isVisible(),true);await context.setOffline(false);
+   assert.equal(await page.locator('#album-intro').isVisible(),true);
+   const ink=await page.evaluate(async()=>{const r=await fetch('assets/art/calendar/ink-grain-v1.svg');return{ok:r.ok,type:r.headers.get('content-type'),body:await r.text()}});
+   assert.equal(ink.ok,true);assert.match(ink.type,/image\/svg\+xml/);assert.match(ink.body,/<feTurbulence/);
+   await context.setOffline(false);
   });
   await check('배포 전환 시 같은 그림 재다운로드 없음·다른 앱 캐시 유지',async()=>{
    requests.length=0;version=current+1;

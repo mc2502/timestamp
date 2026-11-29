@@ -1,20 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=133';
-import { readExifDate } from './exif.js?v=133';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=133';
-import * as db from './db.js?v=133';
-import { mealOrderIssue } from './meal-order.js?v=133';
-import { albumCaption } from './album-copy.js?v=133';
-import { createBackup, readBackup } from './backup.js?v=133';
-import { RELEASES, APP_VERSION } from './releases.js?v=133';
-import { initMealTransfer } from './meal-transfer.js?v=133';
-import { createMealRelay } from './meal-relay.js?v=133';
-import { assignCompletionStamps, calendarStamp } from './calendar-stamps.js?v=133';
+} from './format.js?v=134';
+import { readExifDate } from './exif.js?v=134';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=134';
+import * as db from './db.js?v=134';
+import { mealOrderIssue } from './meal-order.js?v=134';
+import { albumCaption } from './album-copy.js?v=134';
+import { createBackup, readBackup } from './backup.js?v=134';
+import { RELEASES, APP_VERSION } from './releases.js?v=134';
+import { initMealTransfer } from './meal-transfer.js?v=134';
+import { createMealRelay } from './meal-relay.js?v=134';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=134';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '133';
+const APP_BUILD = '134';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1077,7 +1077,7 @@ function renderCalendar() {
       : got?.size ? `, ${MAIN_MEALS.filter((m) => got.has(m)).map(mealLabel).join(' · ')} 남김`
         : got ? ', 간식만 남김' : '';
     const st = full || missed ? calendarStamp(key, full, completionStamps) : null;
-    const mark = st ? `<span class="day-seal is-${st.who}${missed ? ' is-miss' : ''}" aria-hidden="true"><img src="${st.src}" alt="" width="34" height="34"></span>`
+    const mark = st ? `<span class="day-seal is-${st.who}${missed ? ' is-miss' : ''}" style="--stamp-angle:${calendarStampAngle(key)}deg" aria-hidden="true"><img src="${st.src}" alt="" width="34" height="34"></span>`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
     html += `<button class="day" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
       + `<span class="${cls}">${d}</span>${mark}</button>`;

@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=133';
+import { mealBatchIssue } from './meal-order.js?v=134';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];

@@ -853,16 +853,18 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .cal-card .cal .hd { padding: 0 0 6px; font-size: 11px; }
 .cal-card .day { height: 52px; gap: 0; padding-top: 0; border-radius: 12px; }
 .cal-card .num { height: 20px; font-size: 13px; border-radius: 10px; }
-/* A안: 옅은 원형 바탕에 얼굴만. 날짜 칸의 크기와 선택 배경은 그대로 유지한다. */
+/* 얼굴 자체를 잉크로 찍은 느낌: 바깥 고리·원형 바탕 없이 잉크의 미세한 빈 결만.
+   multiply로 그림의 흰 부분은 카드에 섞이고, 날짜별 기울기는 다시 열어도 유지된다. */
 .day-seal {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
-  flex: none; width: 30px; height: 30px; border-radius: 50%; background: #eaf2fd;
+  flex: none; width: 30px; height: 30px; background: transparent; opacity: .96;
+  transform: rotate(var(--stamp-angle, 0deg)); mix-blend-mode: multiply;
+  -webkit-mask: url("assets/art/calendar/ink-grain-v1.svg") center / 100% 100% no-repeat;
+  mask: url("assets/art/calendar/ink-grain-v1.svg") center / 100% 100% no-repeat;
   pointer-events: none; user-select: none;
 }
-.day-seal.is-perpeng { background: #e8f4ee; }
 .day-seal img { display: block; width: 34px; height: 34px; max-width: none; object-fit: contain; }
-.day-seal.is-miss { background: #f0f2f4; }
-.day-seal.is-miss img { opacity: .83; }
+.day-seal.is-miss { opacity: .42; }
 /* 끼니 체크: 달력 칸의 점 세 개 (아침 · 점심 · 저녁 순), 남긴 끼니만 하늘색 */
 .day-dots { display: flex; align-items: center; gap: 3px; height: 30px; }
 .day-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(25, 31, 40, .14); }
