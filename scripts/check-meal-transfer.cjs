@@ -112,9 +112,19 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('[data-day="2026-11-28"]').getAttribute('aria-pressed'),'true');assert(await page.locator('#open-meal-transfer').isEnabled());assert.equal(await page.locator('#open-meal-transfer').textContent(),'식단 보내기');
       await page.evaluate(()=>{transferQA.state.records=recordsBeforeRace;transferQA.renderAll();});await click('[data-day="2026-11-29"]');await page.waitForFunction(()=>document.querySelector('#open-meal-transfer').getAttribute('aria-busy')==='false');
     });
-    await check('date captions distinguish today, yesterday, two days ago and earlier dates', async () => {
-      for(const [day,label] of [['2026-11-29','오늘'],['2026-11-28','어제'],['2026-11-27','그제'],['2026-11-26','3일 전']]){await click(`[data-day="${day}"]`);assert.equal(await page.locator('#day-title small').textContent(),label);}
-      await click('[data-day="2026-11-29"]');
+    await check('relative dates stop at one week without changing card or photo positions', async () => {
+      const labels=['오늘','어제','그제','엊그제','4일 전','5일 전','6일 전','일주일 전',''];
+      await page.evaluate(()=>{window.beforeDateCheck=transferQA.state.records;transferQA.state.records=[];transferQA.renderAll();});
+      for(const width of [320,402]){
+        await page.setViewportSize({width,height:874});let baseline;
+        for(const [age,label] of labels.entries()){
+          await click(`[data-day="2026-11-${29-age}"]`);assert.equal(await page.locator('#day-title small').textContent(),label);
+          const layout=await page.locator('.meal-card').evaluate(el=>{const r=el.getBoundingClientRect(),body=el.querySelector('.mc-body').getBoundingClientRect(),slots=[...el.querySelectorAll('.slot-ph')].map(e=>{const b=e.getBoundingClientRect();return [b.width,b.height,b.left-r.left,b.top-r.top]});return [r.width,r.height,body.top-r.top,...slots.flat()]});
+          if(!baseline)baseline=layout;else assert.deepEqual(layout,baseline,`card layout shifted at ${width}px / ${age} days`);
+          if(process.env.SCREENSHOT_DIR&&(age===7||age===8))await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`relative-${width}-${age}.png`)});
+        }
+      }
+      await page.evaluate(()=>{transferQA.state.records=beforeDateCheck;transferQA.renderAll();});await page.setViewportSize({width:402,height:874});await click('[data-day="2026-11-29"]');
     });
     await check('settings connection row is centered, fits small screens and returns to settings', async () => {
       await click('[data-view="album"]');

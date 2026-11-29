@@ -1,18 +1,18 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=124';
-import { readExifDate } from './exif.js?v=124';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=124';
-import * as db from './db.js?v=124';
-import { albumCaption } from './album-copy.js?v=124';
-import { createBackup, readBackup } from './backup.js?v=124';
-import { RELEASES, APP_VERSION } from './releases.js?v=124';
-import { initMealTransfer } from './meal-transfer.js?v=124';
-import { createMealRelay } from './meal-relay.js?v=124';
+} from './format.js?v=125';
+import { readExifDate } from './exif.js?v=125';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=125';
+import * as db from './db.js?v=125';
+import { albumCaption } from './album-copy.js?v=125';
+import { createBackup, readBackup } from './backup.js?v=125';
+import { RELEASES, APP_VERSION } from './releases.js?v=125';
+import { initMealTransfer } from './meal-transfer.js?v=125';
+import { createMealRelay } from './meal-relay.js?v=125';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '124';
+const APP_BUILD = '125';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1096,7 +1096,7 @@ function renderCalendar() {
     const st = full ? dayStamp(key) : missed ? missStamp(key) : null;
     const mark = st ? `<img class="day-seal${missed ? ' is-miss' : ''}" src="${st.src}" style="--tilt:${st.tilt}deg" alt="" aria-hidden="true">`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
-    html += `<button class="day" type="button" data-day="${key}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
+    html += `<button class="day" type="button" data-day="${key}" data-tone="${full ? dayWho(key) : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
       + `<span class="${cls}">${d}</span>${mark}</button>`;
   }
   $('#cal').innerHTML = html;
@@ -1122,8 +1122,8 @@ function renderDay() {
   const main = list.filter((r) => MAIN_MEALS.includes(r.meal));
   const got = new Set(main.map((r) => r.meal));
   mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:main.map(r => r.id).join('|')});
-  const relative = relDay(d).replace(/^2일 전$/, '그제');
-  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일${relative ? `<small>${relative}</small>` : ''}`;
+  const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
+  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${relative ? '' : ' aria-hidden="true"'}>${relative}</small>`;
   $('#day-say').textContent = daySay(got, isToday);
   const pose = got.size === 3 ? 'full' : main.length ? main[main.length - 1].meal : null;
   const char = $('#day-char');

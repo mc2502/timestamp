@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=124';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=124';
+import { transferStore } from './meal-transfer-store.js?v=125';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=125';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -58,6 +58,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (!entryData) return;
     const view = mealEntryView({...entryData, today:today(), status, receipt:store.receipt?.(api.connectionId?.(),entryData.day), ...options});
     entry.disabled = view.disabled; entry.textContent = view.label;
+    entry.dataset.sendReady = String(!view.disabled && view.label === '식단 보내기');
+    entry.setAttribute('aria-label', view.label);
     entry.setAttribute('aria-busy', String(Boolean(options.checking)));
   }
   function rememberEntry(status) {
