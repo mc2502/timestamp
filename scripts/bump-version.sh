@@ -17,7 +17,7 @@ node scripts/check-release.mjs --next-build "$next"
 if [ "${RELEASE_NOTES_ONLY:-}" != 1 ]; then node scripts/release-time.mjs; fi
 
 # 아이콘 · manifest 주소에도 붙인다: 아이폰은 같은 주소의 홈 화면 아이콘을 오래 기억해서, 주소가 바뀌어야 새 그림을 받는다
-sed -i '' -E "s/\?v=[0-9]+/?v=$next/g" index.html js/app.js js/stamp.js manifest.webmanifest
+sed -i '' -E "s/\?v=[0-9]+/?v=$next/g" index.html js/app.js js/stamp.js js/meal-transfer.js manifest.webmanifest
 sed -i '' -E "s/^const VERSION = '[0-9]+';/const VERSION = '$next';/" sw.js
 sed -i '' -E "s/^const APP_BUILD = '[0-9]+';/const APP_BUILD = '$next';/" js/app.js
 

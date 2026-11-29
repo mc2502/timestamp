@@ -12,12 +12,12 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="식단 사진에 날짜와 시각을 남기고 달력으로 돌아보는 앱">
 <title>TimeStamp</title>
-<link rel="manifest" href="manifest.webmanifest?v=117">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=117">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=117">
+<link rel="manifest" href="manifest.webmanifest?v=118">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=118">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=118">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=117">
+<link rel="stylesheet" href="styles.css?v=118">
 <script>
   // 느린 시작은 저장본을 지우거나 자동 새로고침하지 않는다.
   window.setTimeout(function () {
@@ -28,7 +28,7 @@
     if (retry) retry.hidden = false;
   }, 6000);
 </script>
-<script type="module" src="js/app.js?v=117"></script>
+<script type="module" src="js/app.js?v=118"></script>
 </head>
 <body>
 <div id="app" class="app">
@@ -70,7 +70,7 @@
     <section class="view" id="view-calendar" aria-labelledby="cal-t" hidden>
       <header class="page-head">
         <h1 class="page-t" id="cal-t">달력</h1>
-        <span class="page-meta" id="cal-meta"></span>
+        <div class="cal-head-actions"><span class="page-meta" id="cal-meta"></span><button type="button" class="pt-text-button" id="open-meal-transfer" hidden>PS.Fit ›</button></div>
       </header>
 
       <!-- PT Note 카드: 머리에 달과 이전 · 다음, 사진을 남긴 날에는 마스코트 얼굴 스탬프 -->
@@ -181,9 +181,10 @@
         <input class="vh" type="file" id="input-backup" accept=".timestamp,application/octet-stream" tabindex="-1" aria-hidden="true">
       </section>
 
+      <button type="button" class="set-group pt-text-button transfer-setting" id="meal-transfer-settings" hidden>PS.Fit 연결 <span aria-hidden="true">›</span></button>
       <section class="set-group set-app" aria-label="앱 정보">
         <div class="set-about">
-          <img class="about-icon" src="assets/icons/icon-192.png?v=117" alt="" aria-hidden="true" width="40" height="40">
+          <img class="about-icon" src="assets/icons/icon-192.png?v=118" alt="" aria-hidden="true" width="40" height="40">
           <div class="set-app-name"><b>TimeStamp</b><span id="app-version"></span></div>
           <button class="pt-text-button" type="button" id="refresh-now">새로고침</button>
         </div>

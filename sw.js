@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '117';
+const VERSION = '118';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -15,6 +15,12 @@ const SHELL = [
   `./js/backup.js?v=${VERSION}`,
   `./js/album-copy.js?v=${VERSION}`,
   `./js/releases.js?v=${VERSION}`,
+  `./js/meal-transfer.js?v=${VERSION}`,
+  `./js/meal-transfer-model.js?v=${VERSION}`,
+  `./js/meal-transfer-store.js?v=${VERSION}`,
+  `./js/meal-relay.js?v=${VERSION}`,
+  './assets/art/send/odung-v1.png',
+  './assets/art/send/perpeng-v1.png',
   './assets/mascots/odung-camera-v3.png',
   './assets/mascots/perpeng-camera-v3.png',
   './assets/poses/odung-fullbody.png',
@@ -70,6 +76,8 @@ const ART_HASH = {
   'assets/art/perpeng-hero.png': '29f032dca72b',
   'assets/art/seal-disc-rough.png': '303af379e529',
   'assets/art/seal-ring-rough.png': '721578cf1869',
+  'assets/art/send/odung-v1.png': '9a4947b5f3f0',
+  'assets/art/send/perpeng-v1.png': '7f558bcd4a23',
   'assets/art/slot/breakfast.png': '8428534a9978',
   'assets/art/slot/dinner.png': 'a416362bd7f9',
   'assets/art/slot/lunch.png': '15a5bbf0219f',

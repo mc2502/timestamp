@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createMealRelay} from '../js/meal-relay.js';
+const account={id:'test-account',displayName:'테스트'},token='a'.repeat(43);
+function setup(handler){const values=new Map(),calls=[];const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ const fetcher=async(url,options)=>{calls.push({url,options});const v=await handler(url,options,calls);return new Response(JSON.stringify(v.body??v),{status:v.status||200,headers:{'Content-Type':'application/json'}});};
+ const api=createMealRelay({root:'https://relay.test',storage,fetcher});return {api,storage,calls,values};}
+test('no connection means no network; connect stores only revocable token and identity',async()=>{const s=setup(()=>({token,account}));assert.equal(await s.api.account(),null);assert.equal(s.calls.length,0);await s.api.connect({loginId:'test',password:'not-stored',invite:'test-invite'});assert(!JSON.stringify([...s.values.values()]).includes('not-stored'));assert(!JSON.stringify([...s.values.values()]).includes('test-invite'));assert.equal(s.api.needsInvite(),false);});
+test('expired device is removed, while network failure preserves connection',async()=>{let mode='login';const s=setup(()=>mode==='login'?{token,account}:mode==='expired'?{status:401,body:{error:'AUTH'}}:{status:503,body:{error:'UNAVAILABLE'}});await s.api.connect({});mode='network';await assert.rejects(s.api.account(),/UNAVAILABLE/);assert.equal(s.api.needsInvite(),false);mode='expired';assert.equal(await s.api.account(),null);assert(s.api.needsInvite());});
+test('sequential uploads skip registered meals and do not retry lost requests',async()=>{
+ let mode='normal',n=0;const items=['breakfast','lunch','dinner'].map((meal,i)=>({meal,photoId:'p'+i,state:i===0?'registered':'failed'}));
+ const s=setup((url,options)=>{if(url.endsWith('/connect'))return {token,account};if(url.endsWith('/prepare'))return {items,completed:false,conflicts:[]};if(url.includes('/photo?')){n++;if(mode==='lost')throw Error('network');const meal=new URL(url).searchParams.get('meal');items.find(i=>i.meal===meal).state='registered';return {items,completed:false,conflicts:[]};}throw Error('unexpected endpoint');});
+ await s.api.connect({});const batch={accountId:account.id,day:'2026-11-29',requestId:'request',items};const photos=items.map(i=>({photoId:i.photoId,blob:new Blob(['photo'],{type:'image/jpeg'})}));
+ await s.api.send(batch,photos);assert.equal(n,2);assert.equal(s.calls.filter(c=>c.url.includes('/photo?'))[0].options.headers['X-TimeStamp-Account'],account.id);
+ items[1].state=items[2].state='failed';mode='lost';await assert.rejects(s.api.send(batch,photos),/network/);assert.equal(n,3);assert(!s.calls.some(c=>c.url.endsWith('/complete')));
+});
+test('disconnect revokes first; failure does not silently discard the device token',async()=>{let fail=false;const s=setup(url=>url.endsWith('/connect')?{token,account}:fail?{status:503,body:{error:'UNAVAILABLE'}}:{ok:true});await s.api.connect({});fail=true;await assert.rejects(s.api.disconnect());assert.equal(s.api.needsInvite(),false);fail=false;await s.api.disconnect();assert(s.api.needsInvite());});

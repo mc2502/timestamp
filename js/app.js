@@ -1,16 +1,18 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=117';
-import { readExifDate } from './exif.js?v=117';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=117';
-import * as db from './db.js?v=117';
-import { albumCaption } from './album-copy.js?v=117';
-import { createBackup, readBackup } from './backup.js?v=117';
-import { RELEASES, APP_VERSION } from './releases.js?v=117';
+} from './format.js?v=118';
+import { readExifDate } from './exif.js?v=118';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=118';
+import * as db from './db.js?v=118';
+import { albumCaption } from './album-copy.js?v=118';
+import { createBackup, readBackup } from './backup.js?v=118';
+import { RELEASES, APP_VERSION } from './releases.js?v=118';
+import { initMealTransfer } from './meal-transfer.js?v=118';
+import { createMealRelay } from './meal-relay.js?v=118';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '117';
+const APP_BUILD = '118';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -494,6 +496,12 @@ async function refreshApp() {
 /* ── 이벤트 ── */
 
 function bindEvents() {
+  initMealTransfer({
+    api: createMealRelay(), // TimeStamp 전용 연결, 로그인 전에는 외부 사진 요청 없음.
+    records: () => db.all(), selectedDay: () => state.selectedDay,
+    today: () => dayKey(new Date()), family: () => state.family,
+    openSheet, closeSheet, beginWork, endWork, setPhrases,
+  });
   document.addEventListener('pointerdown', unlockAudio, { capture: true });
 
   document.addEventListener('click', (e) => {
@@ -785,6 +793,7 @@ function closeSheet(sheet) {
 }
 
 function requestClose(sheet) {
+  if (sheet.onRequestClose) { sheet.onRequestClose(); return; }
   if (sheet.id === 'settings' && backupBusy) return;
   if (sheet.id === 'viewer' && activeWork) return;
   if (sheet.id === 'editor') closeEditor();

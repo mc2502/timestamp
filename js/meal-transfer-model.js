@@ -1,0 +1,50 @@
+export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
+export const MEAL_NAMES = ['아침', '점심', '저녁'];
+export function selectMeals(records, day) {
+  return MEAL_IDS.map(meal => {
+    const found = records.filter(r => r.day === day && r.meal === meal);
+    if (found.length > 1) throw new Error('DUPLICATE_LOCAL_MEAL');
+    return found[0] || null;
+  });
+}
+export async function photoHash(blob) {
+  const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+}
+// Only the authenticated relay can assert these outcomes. Missing/unknown fields
+// must never be interpreted as an empty day or a successful upload.
+export function validateStatus(value, accountId, day) {
+  if (!value || value.accountId !== accountId || value.day !== day ||
+      typeof value.completed !== 'boolean' || !Array.isArray(value.conflicts) ||
+      !value.conflicts.every(m => MEAL_IDS.includes(m)) || !Array.isArray(value.items) ||
+      value.items.length !== 3 || value.items.some((v, i) => v.meal !== MEAL_IDS[i] ||
+        !['empty', 'registered', 'failed', 'unknown'].includes(v.state) ||
+        (v.state !== 'empty' && (typeof v.photoId !== 'string' || typeof v.hash !== 'string' || typeof v.comment !== 'string'))) ||
+      (value.requestId != null && typeof value.requestId !== 'string') ||
+      (value.items.some(i => i.state !== 'empty') && !value.requestId) ||
+      (value.absentRequestId != null && typeof value.absentRequestId !== 'string')) throw new Error('INVALID_STATUS');
+  return value;
+}
+export function transferView({day, today, photos, status, pending, busy, error, confirming}) {
+  const subject = day === today ? '오늘의 식단을' : '남겨 둔 식단을';
+  const base = { title: `${subject}\n보내볼까요?`, label: 'PS.Fit로 보내기', message: '', disabled: false, action: 'send' };
+  if (busy) return {...base, disabled: true, label: '확인하고 있어요'};
+  if (error) return {...base, message: error, label: '다시 확인하기', action: 'refresh'};
+  if (!status) return {...base, disabled: true, label: '연결 확인 중'};
+  if (status.completed) return {...base, title: '완료한 식단이에요', label: '확인', action: 'close', message: '완료한 날에는 사진을 더 보낼 수 없어요'};
+  if (status.completeUnknown) return {...base, message: '피드백 요청 결과를 확인하고 있어요', label: '결과 확인하기', action: 'refresh'};
+  if (status.eligible === false) return {...base, message: 'PS.Fit에 사진을 올릴 수 있는 날짜가 아니에요', label: '확인', action: 'close'};
+  if (status.conflicts.length) return {...base, title: '보내기 전에\n확인해 주세요', message: `${status.conflicts.map(m => MEAL_NAMES[MEAL_IDS.indexOf(m)]).join('과 ')}에 이미 등록된 사진이 있어요`, label: '다시 확인하기', action: 'refresh'};
+  if ((pending && status.requestId !== pending.requestId && status.absentRequestId !== pending.requestId) || status.items.some(i => i.state === 'unknown')) {
+    return {...base, message: '전송 결과를 확인하고 있어요\n같은 사진은 다시 보내지 않아요', label: '결과 확인하기', action: 'refresh'};
+  }
+  if (status.items.every(i => i.state === 'registered')) {
+    return {...base, title: `${subject}\n${confirming ? '마무리할까요?' : '전했어요'}`, label: confirming ? '완료하고 피드백 요청' : '피드백 요청하기', message: confirming ? '완료하면 사진을 더 올릴 수 없어요' : '', action: confirming ? 'complete' : 'confirm'};
+  }
+  if (status.requestId && pending?.requestId !== status.requestId) return {...base, message: '다른 기기에서 시작한 전송을 확인해 주세요', label: '결과 확인하기', action: 'refresh'};
+  const missing = photos.map((p, i) => !p && status.items[i].state !== 'registered' ? MEAL_NAMES[i] : '').filter(Boolean);
+  if (missing.length) return {...base, disabled: true, label: '사진을 기다리고 있어요', message: `${missing.join('과 ')} 사진을 남기면 보낼 수 있어요`};
+  const remaining = status.items.filter(i => i.state !== 'registered');
+  if (remaining.length < 3) return {...base, title: '남은 사진도\n마저 보내볼까요?', label: `${remaining.map(i => MEAL_NAMES[MEAL_IDS.indexOf(i.meal)]).join('과 ')} 사진 보내기`, message: '이미 등록된 사진은 다시 보내지 않아요'};
+  return base;
+}

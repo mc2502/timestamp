@@ -327,6 +327,55 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #viewer .sheet-f .btn { height: 52px; } /* 지우기 아이콘과 저장 버튼을 같은 높이 · 같은 선에 */
 .sheet :where(button, input, summary):focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
 
+/* 식단 보내기: 사진이 코멘트 입력의 시작점이다. 전용 API가 없으면 진입점을 숨긴다. */
+.cal-head-actions { display: flex; align-items: center; gap: 12px; }
+.transfer-setting { display: flex; justify-content: space-between; width: 100%; }
+#meal-transfer .transfer-in { position: relative; background: #fff; }
+#meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }
+#meal-transfer .transfer-body { padding: 24px 24px 26px; }
+.transfer-hero { display: grid; grid-template-columns: minmax(0, 1fr) 144px; align-items: center; gap: 10px; min-height: 148px; margin: 6px 0 12px; }
+#meal-transfer h2 { font-size: 23px; font-weight: 650; line-height: 1.45; letter-spacing: -.6px; white-space: pre-line; word-break: keep-all; }
+.transfer-mascot { display: block; width: 144px; height: 144px; object-fit: contain; }
+.transfer-date { font-size: 13px; color: var(--ink3); margin-top: 8px; letter-spacing: -.2px; white-space: nowrap; }
+.transfer-account { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; font-size: 13px; white-space: nowrap; }
+.transfer-account span { color: var(--ink3); }
+.transfer-account strong { font-weight: 600; }
+.transfer-meals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.transfer-meal { min-width: 0; text-align: center; }
+.transfer-photo { display: block; width: 100%; padding: 0; text-align: center; border-radius: 15px; }
+.transfer-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 15px; overflow: hidden; background: #edf3fa; color: var(--ink3); font-size: 12px; }
+.transfer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.transfer-photo b { display: block; margin-top: 10px; font-size: 14px; font-weight: 600; }
+.transfer-caption { display: block; margin-top: 4px; color: var(--ink3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transfer-meal small { display: block; margin-top: 3px; font-size: 11px; color: var(--blue-ink); }
+.transfer-guide { margin: 14px 0 22px; text-align: center; font-size: 12px; line-height: 1.6; color: var(--ink3); word-break: keep-all; }
+.transfer-message { margin: 0 0 20px; color: var(--ink3); font-size: 13px; line-height: 1.65; white-space: pre-line; word-break: keep-all; }
+#meal-transfer .transfer-primary { width: 100%; min-height: 54px; font-size: 16px; border-radius: 16px; font-weight: 600; background: #2466b9; color: #fff; }
+#meal-transfer .transfer-primary:disabled { background: #e9edf2; color: var(--ink3); opacity: 1; }
+.transfer-later { display: block; min-height: 44px; margin: 8px auto -8px; color: var(--ink3); font-size: 13px; }
+#meal-transfer [data-panel="comment"] h2, #meal-transfer [data-panel="account"] h2 { padding-right: 34px; margin: 8px 0 20px; }
+.transfer-context { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.transfer-context img { width: 76px; height: 76px; border-radius: 15px; object-fit: cover; }
+.transfer-context p { margin-top: 4px; color: var(--ink3); font-size: 13px; }
+.transfer-label { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.transfer-label span { color: var(--ink3); font-size: 12px; font-weight: 400; }
+#transfer-comment { display: block; width: 100%; min-height: 116px; resize: vertical; padding: 14px; border: 1px solid #e6edf4; border-radius: 14px; background: #edf3fa; font: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); margin-bottom: 20px; user-select: text; -webkit-user-select: text; }
+#transfer-comment:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.transfer-member { font-size: 21px; font-weight: 600; margin: 0 0 20px; }
+.transfer-explain { color: var(--ink3); font-size: 14px; line-height: 1.65; margin-bottom: 28px; }
+.transfer-login label { display: block; margin: 14px 0 7px; font-size: 13px; color: var(--ink2); }
+.transfer-login input { display: block; box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid #dce5ee; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--ink); background: #f8fafc; user-select: text; -webkit-user-select: text; }
+.transfer-login input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.transfer-login p { margin: 15px 0 22px; color: var(--ink3); font-size: 12px; line-height: 1.6; }
+.transfer-disconnect { display: block; margin: 0 0 22px; color: var(--ink3); min-height: 44px; font-size: 13px; }
+@media (max-width: 360px) {
+  #meal-transfer .transfer-body { padding: 24px 18px 26px; }
+  .transfer-hero { grid-template-columns: minmax(0, 1fr) 116px; gap: 6px; min-height: 136px; }
+  .transfer-mascot { width: 116px; height: 136px; }
+  #meal-transfer h2 { font-size: 21px; }
+  .transfer-meals { gap: 8px; }
+}
+
 .msg { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 13px; border-radius: 12px; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
 .msg-face { width: 26px; height: 26px; flex: none; animation: face-pop .36s cubic-bezier(.34, 1.56, .64, 1); }
 
