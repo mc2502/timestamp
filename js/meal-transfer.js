@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=128';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=128';
+import { transferStore } from './meal-transfer-store.js?v=129';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=129';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -42,7 +42,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       <section class="transfer-rules" aria-labelledby="transfer-rules-title" hidden>
         <h3 id="transfer-rules-title">식단 보내기 안내</h3>
         <dl>
-          <dt>내 계정으로 연결해요</dt><dd>각자 본인의 PS.Fit 아이디와 비밀번호를 입력해 주세요. 연결 코드는 필요 없고, 이 기기에서 연결을 유지해요.</dd>
+          <dt>내 계정으로 연결해요</dt><dd>본인의 PS.Fit 아이디와 비밀번호로 연결하면 이 기기에서 계속 사용할 수 있어요.</dd>
           <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
           <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식은 포함하지 않아요. 보내기 화면에서 사진을 누르면 끼니별 코멘트도 남길 수 있어요.</dd>
           <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 남은 사진만 이어 보내요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
