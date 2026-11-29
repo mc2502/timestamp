@@ -1,19 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=132';
-import { readExifDate } from './exif.js?v=132';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=132';
-import * as db from './db.js?v=132';
-import { mealOrderIssue } from './meal-order.js?v=132';
-import { albumCaption } from './album-copy.js?v=132';
-import { createBackup, readBackup } from './backup.js?v=132';
-import { RELEASES, APP_VERSION } from './releases.js?v=132';
-import { initMealTransfer } from './meal-transfer.js?v=132';
-import { createMealRelay } from './meal-relay.js?v=132';
+} from './format.js?v=133';
+import { readExifDate } from './exif.js?v=133';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=133';
+import * as db from './db.js?v=133';
+import { mealOrderIssue } from './meal-order.js?v=133';
+import { albumCaption } from './album-copy.js?v=133';
+import { createBackup, readBackup } from './backup.js?v=133';
+import { RELEASES, APP_VERSION } from './releases.js?v=133';
+import { initMealTransfer } from './meal-transfer.js?v=133';
+import { createMealRelay } from './meal-relay.js?v=133';
+import { assignCompletionStamps, calendarStamp } from './calendar-stamps.js?v=133';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '132';
+const APP_BUILD = '133';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1003,36 +1004,16 @@ function renderAlbum() {
 // 끼니 체크: 아침 · 점심 · 저녁 세 칸. 간식과 끼니 없는 사진은 체크에 들어가지 않는다
 const MAIN_MEALS = ['breakfast', 'lunch', 'dinner'];
 
-// 세 끼를 다 채운 날의 잉크 도장 6종 (오둥이 하늘 잉크 · 퍼펭이 민트 잉크). 날짜마다 정해진 하나가 살짝 기울어 찍힌다
-const DAY_STAMPS = ['odung', 'perpeng'].flatMap((who) => ['smile', 'yum', 'wink'].map((f) => `assets/art/stamp/${who}-${f}.png`));
-function dayHash(key) {
-  let h = 2166136261;
-  for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
+const CALENDAR_STAMPS_KEY = 'timestamp:calendar-stamps-v2';
+let completionStamps = {};
+try { completionStamps = JSON.parse(local.get(CALENDAR_STAMPS_KEY) || '{}'); } catch { /* 처음 배정 */ }
+function updateCompletionStamps(meals) {
+  const completed = [...meals].filter(([, got]) => got.size === 3).map(([key]) => key);
+  const next = assignCompletionStamps(completed, completionStamps);
+  const saved = JSON.stringify(next);
+  if (saved !== JSON.stringify(completionStamps)) local.set(CALENDAR_STAMPS_KEY, saved);
+  completionStamps = next;
 }
-const dayTilt = (key) => Math.round((dayHash(`${key}~`) - 0.5) * 26); // -13° ~ 13°
-const dayStamp = (key) => ({
-  src: DAY_STAMPS[Math.floor(dayHash(key) * DAY_STAMPS.length)],
-  tilt: dayTilt(key),
-});
-// 못 채운 날(11월 1일부터 어제까지, 세 끼를 다 못 채운 날)의 회색 도장 4종.
-// 캐릭터는 웃는 도장과 같은 방식(날짜 해시)으로 정하고, 그 캐릭터의 두 표정(아쉬움 · 배고픔)을 날짜마다 번갈아 쓴다.
-// 날짜로만 정해져서 다시 그려도 바뀌지 않는다
-const dayWho = (key) => (Math.floor(dayHash(key) * DAY_STAMPS.length) < 3 ? 'odung' : 'perpeng'); // DAY_STAMPS 앞 3개가 오둥이
-const missFaces = new Map();
-const missStamp = (key) => {
-  const who = dayWho(key);
-  // 11월 1일부터 이 날까지 같은 캐릭터가 정해진 날을 세어, 그 캐릭터 안에서 아쉬움 · 배고픔을 번갈아 (날짜만 보고 정한다)
-  let face = missFaces.get(key);
-  if (!face) {
-    let n = 0;
-    for (const d = new Date(FIRST_MONTH); dayKey(d) <= key; d.setDate(d.getDate() + 1)) if (dayWho(dayKey(d)) === who) n++;
-    face = n % 2 ? 'sad' : 'hungry';
-    missFaces.set(key, face);
-  }
-  return { src: `assets/art/stamp/${who}-miss-${face}.png`, tilt: dayTilt(key) };
-};
 // 밥상 카드의 캐릭터: 아직 안 먹은 날은 빈 그릇, 먹은 끼니가 있으면 마지막 끼니를 먹는 모습, 세 끼 다면 배부른 모습
 const mealArt = (pose) => (pose ? `assets/art/meal/${state.family}-${pose}.png` : art.empty);
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>';
@@ -1069,6 +1050,7 @@ function renderCalendar() {
   $('#mon-next').disabled = y === now.getFullYear() && mo === now.getMonth();
 
   const meals = mealsByDay();
+  updateCompletionStamps(meals);
   const monthKeys = [...meals.keys()].filter((k) => k.startsWith(prefix));
   const monthFull = monthKeys.filter((k) => meals.get(k).size === 3).length;
   $('#mon-sum').innerHTML = monthKeys.length ? `<span>도장 <b>${monthFull}개</b></span>` : '기록 없음';
@@ -1094,10 +1076,10 @@ function renderCalendar() {
     const said = full ? ', 세 끼 다 남김'
       : got?.size ? `, ${MAIN_MEALS.filter((m) => got.has(m)).map(mealLabel).join(' · ')} 남김`
         : got ? ', 간식만 남김' : '';
-    const st = full ? dayStamp(key) : missed ? missStamp(key) : null;
-    const mark = st ? `<img class="day-seal${missed ? ' is-miss' : ''}" src="${st.src}" style="--tilt:${st.tilt}deg" alt="" aria-hidden="true">`
+    const st = full || missed ? calendarStamp(key, full, completionStamps) : null;
+    const mark = st ? `<span class="day-seal is-${st.who}${missed ? ' is-miss' : ''}" aria-hidden="true"><img src="${st.src}" alt="" width="34" height="34"></span>`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
-    html += `<button class="day" type="button" data-day="${key}" data-tone="${full ? dayWho(key) : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
+    html += `<button class="day" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
       + `<span class="${cls}">${d}</span>${mark}</button>`;
   }
   $('#cal').innerHTML = html;

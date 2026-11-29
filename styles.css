@@ -853,9 +853,16 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .cal-card .cal .hd { padding: 0 0 6px; font-size: 11px; }
 .cal-card .day { height: 52px; gap: 0; padding-top: 0; border-radius: 12px; }
 .cal-card .num { height: 20px; font-size: 13px; border-radius: 10px; }
-/* 세 끼를 다 채운 날: 고무 도장을 꾹 찍은 듯한 캐릭터 얼굴 (날짜마다 살짝 다르게 기울어) */
-.day-seal { width: 30px; height: 30px; transform: rotate(var(--tilt, 0deg)); opacity: .92; pointer-events: none; user-select: none; }
-.day-seal.is-miss { opacity: .6; } /* 못 채운 날 도장은 한 톤 옅게, 다 채운 날 도장이 먼저 보이게 */
+/* A안: 옅은 원형 바탕에 얼굴만. 날짜 칸의 크기와 선택 배경은 그대로 유지한다. */
+.day-seal {
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+  flex: none; width: 30px; height: 30px; border-radius: 50%; background: #eaf2fd;
+  pointer-events: none; user-select: none;
+}
+.day-seal.is-perpeng { background: #e8f4ee; }
+.day-seal img { display: block; width: 34px; height: 34px; max-width: none; object-fit: contain; }
+.day-seal.is-miss { background: #f0f2f4; }
+.day-seal.is-miss img { opacity: .83; }
 /* 끼니 체크: 달력 칸의 점 세 개 (아침 · 점심 · 저녁 순), 남긴 끼니만 하늘색 */
 .day-dots { display: flex; align-items: center; gap: 3px; height: 30px; }
 .day-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(25, 31, 40, .14); }

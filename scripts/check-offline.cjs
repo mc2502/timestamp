@@ -65,15 +65,15 @@ const path=require('node:path');
    assert.equal(await page.locator('#app-version').textContent(),`버전 ${nextPublicVersion}`);
   });
   await check('같은 이름으로 다시 그린 그림만 새로 받음',async()=>{
-   artOverride={path:'assets/art/stamp/odung-smile.png',from:'assets/art/stamp/perpeng-smile.png',hash:'0123456789ab'};
+   artOverride={path:'assets/art/calendar/odung-complete-smile-v1.png',from:'assets/art/calendar/perpeng-complete-smile-v1.png',hash:'0123456789ab'};
    requests.length=0;version++;
    await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration()).update()});
    await page.waitForFunction(v=>caches.has(`timestamp-v${v}`),version);
    await page.waitForTimeout(1500);
    const art=requests.filter(x=>x.startsWith('/assets/')&&!x.includes('/icons/'));
-   assert.deepEqual(art,['/assets/art/stamp/odung-smile.png']);
+   assert.deepEqual(art,['/assets/art/calendar/odung-complete-smile-v1.png']);
    await page.reload();await page.waitForFunction(()=>window.__tsBooted);
-   const info=await page.evaluate(async()=>{const r=await(await caches.open('timestamp-art-v1')).match('assets/art/stamp/odung-smile.png');return{hash:r.headers.get('x-art-hash'),size:(await r.blob()).size}});
+   const info=await page.evaluate(async()=>{const r=await(await caches.open('timestamp-art-v1')).match('assets/art/calendar/odung-complete-smile-v1.png');return{hash:r.headers.get('x-art-hash'),size:(await r.blob()).size}});
    const want=(await fs.stat(path.join(root,artOverride.from))).size;
    assert.deepEqual(info,{hash:'0123456789ab',size:want});
    const icons=await page.evaluate(async()=>(await(await caches.open('timestamp-art-v1')).keys()).filter(r=>r.url.includes('?')).length);

@@ -44,6 +44,7 @@ js/exif.js            JPEG 촬영 시각 읽기
 js/format.js          날짜·시간 표기, 식사 구분, 알림 문장 묶음(keepPhrases: 날짜·시각 · ‘남길 수 없어요’ 같은 말이 갈라지지 않게. app.js의 setPhrases가 줄바꿈 없는 칸으로 그린다)
 js/db.js              기록 보관 (이 기기의 IndexedDB)
 js/album-copy.js      끼니별 오늘 카드 문구
+js/calendar-stamps.js 완료 도장 균등 배정, 날짜별 얼굴 유지
 js/releases.js        공개 버전과 업데이트 노트 (최신 항목부터)
 js/backup.js          사진 백업 파일 생성·검증
 sw.js                 코드·그림 캐시 우선, 첫 화면 2.8초 후 저장본 사용, 그림 내용 지문(ART_HASH)
@@ -61,7 +62,7 @@ Mac 브라우저에서 http://localhost:5173 을 열어요.
 
 ## 배포할 때
 
-**공개 버전 1.1.4는 2026-11-29에 확정했습니다.** 사용자 지시로 1.1.1~1.1.4의 업데이트 노트를 1.1.4 하나로 합치고, 마지막 달력 선택 배경색 조정까지 포함했어요. 기존 1.1.0 노트는 유지해요. 이후 새 변경은 새 공개 버전 항목에 기록하며, 다음 작은 수정은 1.1.5부터 시작해요.
+**현재 공개 버전은 1.1.5입니다.** 달력에 옅은 바탕의 새 얼굴 도장을 적용했어요. 완료한 날짜에는 웃음·윙크 네 가지를 고르게 배정하고, 날짜별 도장은 이 기기에 저장해 유지해요. 2026-11-29에 통합·확정한 1.1.4와 그 이전 노트는 그대로 남겨 두고, 이후 변경도 새 버전 항목에 기록해요.
 
 2026년 11월 26일의 앱을 **1.0.0**으로 정했어요. 이후 업데이트는 `js/releases.js` 맨 위에 새 항목으로 추가해요. 이전 항목은 지우지 않아요. 이 파일이 앱의 **설정 → 업데이트 노트**에 그대로 표시돼요.
 
@@ -121,6 +122,7 @@ node scripts/check-review.cjs
 node scripts/check-editor-feedback.cjs
 node scripts/check-editor-selection.cjs
 node scripts/check-offline.cjs
+node --test scripts/check-calendar-stamps.mjs
 node scripts/check-calendar-plain.cjs
 node scripts/check-meal-transfer.cjs
 node --test scripts/check-meal-relay.mjs
