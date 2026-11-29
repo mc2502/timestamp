@@ -328,10 +328,12 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .sheet :where(button, input, summary):focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
 
 /* 식단 보내기: 사진이 코멘트 입력의 시작점이다. 전용 API가 없으면 진입점을 숨긴다. */
-.mc-send { display: flex; align-items: center; justify-content: center; width: calc(100% - 84px); min-height: 44px; margin: 12px 0 0 84px; padding: 10px 12px; border-radius: 12px; background: #dbe7fa; color: #24569f; font-size: 14px; line-height: 20px; font-weight: 650; text-align: center; }
-.mc-send:active { background: #cfdef5; }
-.mc-send:focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
-.transfer-setting { display: flex; justify-content: space-between; width: 100%; }
+.meal-send { display: flex; align-items: center; justify-content: center; width: calc(100% - var(--gl) - var(--gr)); min-height: 48px; margin: 12px var(--gr) 0 var(--gl); padding: 12px 16px; border-radius: 16px; background: #2466b9; color: #fff; font-size: 15px; line-height: 22px; font-weight: 600; text-align: center; }
+.meal-send:active:not(:disabled) { background: #205ba7; }
+.meal-send:disabled { background: rgba(255,255,255,.55); color: var(--ink3); opacity: 1; cursor: default; }
+.meal-send:focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
+.set-row.transfer-setting { width: 100%; min-height: 56px; align-items: center; text-align: left; }
+.transfer-setting svg { width: 16px; height: 16px; flex: none; color: var(--ink3); }
 #meal-transfer .transfer-in { position: relative; background: #fff; }
 #meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }
 #meal-transfer .transfer-body { padding: 24px 24px 26px; }

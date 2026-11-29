@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=119';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView } from './meal-transfer-model.js?v=119';
+import { transferStore } from './meal-transfer-store.js?v=120';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView } from './meal-transfer-model.js?v=120';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -7,6 +7,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   const setting = document.querySelector('#meal-transfer-settings');
   if (!api) return null;
   entry.hidden = setting.hidden = false;
+  setting.closest('.transfer-settings-group').hidden = false;
   const sheet = document.createElement('div');
   sheet.id = 'meal-transfer'; sheet.className = 'sheet'; sheet.hidden = true;
   sheet.innerHTML = `<div class="sheet-in transfer-in" role="dialog" aria-modal="true" aria-labelledby="transfer-title">

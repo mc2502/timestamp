@@ -73,20 +73,31 @@ const server = http.createServer((req, res) => {
       transferQA.state.records=await transferQA.db.all();transferQA.renderAll();
     });
     await click('[data-view="calendar"]');
-    await check('calendar send button belongs to the meal card and stays clear of navigation at every meal count', async () => {
+    await check('send button sits outside the card and enables only for all three meals', async () => {
       await page.evaluate(()=>{window.originalRecords=transferQA.state.records;document.documentElement.style.setProperty('--st','47px');document.documentElement.style.setProperty('--sb','34px');});
       for(const [width,height] of [[320,568],[402,874]]){
         await page.setViewportSize({width,height});
         for(const family of ['odung','perpeng'])for(let count=0;count<=3;count++){
-          await page.evaluate(({family,count})=>{transferQA.state.family=family;transferQA.state.records=originalRecords.filter(r=>['breakfast','lunch','dinner'].slice(0,count).includes(r.meal));transferQA.renderAll();window.scrollTo(0,document.documentElement.scrollHeight);},{family,count});
+          await page.evaluate(({family,count})=>{transferQA.state.family=family;transferQA.state.records=originalRecords.filter(r=>r.meal==='snack'||['breakfast','lunch','dinner'].slice(0,count).includes(r.meal));transferQA.renderAll();window.scrollTo(0,document.documentElement.scrollHeight);},{family,count});
           await page.locator('#open-meal-transfer').scrollIntoViewIfNeeded();
-          const d=await page.evaluate(()=>{const button=document.querySelector('#open-meal-transfer'),b=button.getBoundingClientRect(),p=document.querySelector('#day-slots').getBoundingClientRect(),n=document.querySelector('.tabs').getBoundingClientRect();return{inCard:!!button.closest('.meal-card'),left:b.left-p.left,right:b.right-p.right,gap:b.top-p.bottom,height:b.height,clear:n.top-b.bottom,overflow:document.documentElement.scrollWidth>innerWidth};});
-          assert(d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=44);assert(d.clear>=7);assert(!d.overflow);
+          const d=await page.evaluate(()=>{const button=document.querySelector('#open-meal-transfer'),b=button.getBoundingClientRect(),p=document.querySelector('.meal-card').getBoundingClientRect(),n=document.querySelector('.tabs-in').getBoundingClientRect();return{inCard:!!button.closest('.meal-card'),left:b.left-p.left,right:b.right-p.right,gap:b.top-p.bottom,height:b.height,clear:n.top-b.bottom,disabled:button.disabled,label:button.textContent,overflow:document.documentElement.scrollWidth>innerWidth};});
+          assert(!d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=48);assert(d.clear>=15.5,JSON.stringify({width,height,count,family,...d}));assert.equal(d.disabled,count<3);assert.equal(d.label,'식단 보내기');assert(!d.overflow);
           if(process.env.SCREENSHOT_DIR&&(count===0||count===3))await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`calendar-${width}-${family}-${count}.png`)});
         }
       }
       await page.evaluate(()=>{transferQA.state.records=originalRecords;transferQA.renderAll();document.documentElement.style.removeProperty('--st');document.documentElement.style.removeProperty('--sb');window.scrollTo(0,0);});
       await page.setViewportSize({width:402,height:874});
+    });
+    await check('settings connection row is centered, fits small screens and returns to settings', async () => {
+      await click('[data-view="album"]');
+      for(const [width,height] of [[320,568],[402,874]]){
+        await page.setViewportSize({width,height});await click('#open-settings');await page.locator('#meal-transfer-settings').scrollIntoViewIfNeeded();
+        const d=await page.evaluate(()=>{const b=document.querySelector('#meal-transfer-settings').getBoundingClientRect(),label=document.querySelector('#meal-transfer-settings b').getBoundingClientRect(),icon=document.querySelector('#meal-transfer-settings svg').getBoundingClientRect();return{height:b.height,center:Math.abs((label.top+label.bottom)/2-(icon.top+icon.bottom)/2),within:icon.right<=b.right&&label.left>=b.left,overflow:document.documentElement.scrollWidth>innerWidth};});
+        assert(d.height>=56);assert(d.center<1);assert(d.within);assert(!d.overflow);
+        if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`settings-${width}.png`)});
+        await click('#meal-transfer-settings');await idle();assert(await page.locator('[data-panel="account"]').isVisible());await click('.transfer-close');assert(await page.locator('#settings').isVisible());await click('#settings [data-close]');
+      }
+      await page.setViewportSize({width:402,height:874});await click('[data-view="calendar"]');
     });
     await check('320/360/402px, two mascots and six-week calendar fit', async () => {
       for (const width of [320,360,402]) {
@@ -155,7 +166,7 @@ const server = http.createServer((req, res) => {
     await check('past dates have appropriate title; production entry requires actual connection', async () => {
       await page.evaluate(()=>transferQA.state.selectedDay='2026-11-28');await open();assert.equal(await page.locator('#transfer-title').textContent(),'남겨 둔 식단을\n보내볼까요?');await close();
       const clean=await context.newPage();let network=0;await clean.route('https://timestamp-psfit-relay.**/*',route=>{network++;return route.abort();});
-      await clean.goto(base);await clean.waitForFunction(()=>window.__tsBooted);await clean.locator('[data-view="calendar"]').click();await clean.locator('#open-meal-transfer').click();
+      await clean.goto(base);await clean.waitForFunction(()=>window.__tsBooted);await clean.locator('#open-settings').click();await clean.locator('#meal-transfer-settings').click();
       await clean.waitForFunction(()=>!document.querySelector('.transfer-close').disabled);
       assert.equal(await clean.locator('.transfer-login').isVisible(),true);assert.equal(await clean.locator('.transfer-primary').textContent(),'계정 연결하기');assert.equal(network,0);await clean.close();
     });
