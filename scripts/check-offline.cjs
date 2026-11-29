@@ -55,6 +55,11 @@ const path=require('node:path');
    assert.equal(await page.locator('#album-intro').isVisible(),true);
    const ink=await page.evaluate(async()=>{const r=await fetch('assets/art/calendar/ink-grain-v1.svg');return{ok:r.ok,type:r.headers.get('content-type'),body:await r.text()}});
    assert.equal(ink.ok,true);assert.match(ink.type,/image\/svg\+xml/);assert.match(ink.body,/<feTurbulence/);
+   const thumbs=await page.evaluate(async()=>Promise.all(['odung','perpeng'].map(async who=>{
+    const r=await fetch(`assets/art/calendar/${who}-thumb-v1.png`),image=await createImageBitmap(await r.blob());
+    const result={ok:r.ok,width:image.width,height:image.height};image.close();return result;
+   })));
+   assert.deepEqual(thumbs,[{ok:true,width:64,height:64},{ok:true,width:64,height:64}]);
    await context.setOffline(false);
   });
   await check('배포 전환 시 같은 그림 재다운로드 없음·다른 앱 캐시 유지',async()=>{
