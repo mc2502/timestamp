@@ -7,8 +7,8 @@ export const RELEASES = [
   {
     version: '1.1.5',
     date: '2026-11-29',
-    time: '21:16',
-    build: 136,
+    time: '21:17',
+    build: 137,
     title: '잉크로 찍은 얼굴 도장',
     changes: [
       '달력 도장의 옅은 원형 배경을 없애고 얼굴만 남겼어요',
