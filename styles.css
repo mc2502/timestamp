@@ -197,22 +197,27 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .cal .hd.sat { color: var(--sat); }
 .day {
   display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; height: 60px; padding-top: 4px;
-  border-radius: 14px; text-align: center; transition: background-color .2s;
+  position: relative; isolation: isolate; border-radius: 14px; text-align: center; background: transparent;
+}
+/* 숫자·도장과 터치 영역은 그대로 두고, 배경만 위로 3px 옮겨 시각적 여백을 맞춘다. */
+.day::before {
+  content: ''; position: absolute; inset: -3px 0 3px; z-index: -1;
+  border-radius: inherit; background: var(--day-fill, transparent); transition: background-color .2s; pointer-events: none;
 }
 .day:disabled { cursor: default; }
-.day:active:not(:disabled) { background: rgba(25, 31, 40, .05); }
+.day:active:not(:disabled) { --day-fill: rgba(25, 31, 40, .05); }
 .num { display: flex; align-items: center; justify-content: center; width: 30px; height: 22px; border-radius: 11px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .num.today { color: var(--blue-ink); font-weight: 700; }
 .num.off { color: #adb5bd; }
 /* 선택은 배경색만으로 표시하고, 오늘은 옅은 파란 회색으로 구분한다. */
-.day[aria-pressed="true"] { background: #dce9fb; box-shadow: none; }
+.day[aria-pressed="true"] { --day-fill: #dce9fb; box-shadow: none; }
 .num.selected { color: #24569f; font-weight: 700; }
-.day[aria-pressed="true"][data-tone="perpeng"] { background: #dceee5; }
+.day[aria-pressed="true"][data-tone="perpeng"] { --day-fill: #dceee5; }
 .day[aria-pressed="true"][data-tone="perpeng"] .num { color: #397c69; }
-.day[aria-pressed="true"][data-tone="incomplete"] { background: #e2e7ed; }
+.day[aria-pressed="true"][data-tone="incomplete"] { --day-fill: #e2e7ed; }
 .day[aria-pressed="true"][data-tone="incomplete"] .num { color: #5e6877; }
-.day[aria-current="date"] { background: #edf2f8; box-shadow: none; }
-.day[aria-current="date"][aria-pressed="true"] { background: #d8e5f5; }
+.day[aria-current="date"] { --day-fill: #edf2f8; box-shadow: none; }
+.day[aria-current="date"][aria-pressed="true"] { --day-fill: #d8e5f5; }
 .day[aria-current="date"] .num, .day[aria-current="date"][aria-pressed="true"] .num { color: #365781; }
 
 /* ── 탭바 ── */
@@ -858,7 +863,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .day-seal {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
   flex: none; width: 30px; height: 30px; background: transparent; opacity: .96;
-  transform: translateY(-4px) rotate(var(--stamp-angle, 0deg)); mix-blend-mode: multiply;
+  transform: translateY(-3px) rotate(var(--stamp-angle, 0deg)); mix-blend-mode: multiply;
   -webkit-mask: url("assets/art/calendar/ink-grain-v1.svg") center / 100% 100% no-repeat;
   mask: url("assets/art/calendar/ink-grain-v1.svg") center / 100% 100% no-repeat;
   pointer-events: none; user-select: none;
