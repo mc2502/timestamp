@@ -24,7 +24,7 @@ test('다시 열기·예전 날짜 추가·삭제·다시 완료해도 이미 �
   assert.deepEqual(restored, withEarlier);
   for (const key of days.slice(0,40)) {
     const mark=calendarStamp(key,true,restored);
-    assert.match(mark.src,new RegExp(`${mark.who}-complete-${mark.face}-v${mark.who === 'odung' ? 3 : 2}\\.png$`));
+    assert.match(mark.src,new RegExp(`${mark.who}-complete-${mark.face}-v${mark.who === 'odung' ? 4 : 2}\\.png$`));
   }
 });
 
@@ -37,5 +37,5 @@ test('저장값이 없거나 손상돼도 복구하고 미완성 표정은 날�
   const first=calendarStamp(days[0],false,valid);
   assert.deepEqual(calendarStamp(days[0],false,{}),first);
   assert.equal(first.face,'incomplete');
-  assert.match(first.src,new RegExp(`-incomplete-v${first.who === 'odung' ? 2 : 1}\\.png$`));
+  assert.match(first.src,new RegExp(`-incomplete-v${first.who === 'odung' ? 3 : 1}\\.png$`));
 });

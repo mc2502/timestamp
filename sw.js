@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '145';
+const VERSION = '146';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -51,8 +51,8 @@ const SHELL = [
   './assets/art/calendar/ink-grain-v1.svg',
   ...['odung', 'perpeng'].flatMap((who) => [
     ...['breakfast', 'lunch', 'dinner', 'full'].map((m) => `./assets/art/meal/${who}-${m}.png`),
-    ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v${who === 'odung' ? 3 : 2}.png`),
-    `./assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 2 : 1}.png`,
+    ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v${who === 'odung' ? 4 : 2}.png`),
+    `./assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`,
   ]),
   ...['breakfast', 'lunch', 'dinner'].map((m) => `./assets/art/slot/${m}.png`),
   './assets/art/album/odung.png',
@@ -69,11 +69,14 @@ const ART_HASH = {
   'assets/art/calendar/odung-complete-smile-v1.png': '332406da921f',
   'assets/art/calendar/odung-complete-smile-v2.png': 'a430a1b9f1b3',
   'assets/art/calendar/odung-complete-smile-v3.png': '7e091b275c4d',
+  'assets/art/calendar/odung-complete-smile-v4.png': '709b6f8c461f',
   'assets/art/calendar/odung-complete-wink-v1.png': '262ff7e9c497',
   'assets/art/calendar/odung-complete-wink-v2.png': 'c2da9da7297f',
   'assets/art/calendar/odung-complete-wink-v3.png': 'aae0fad1566d',
+  'assets/art/calendar/odung-complete-wink-v4.png': '08aa1228bcfe',
   'assets/art/calendar/odung-incomplete-v1.png': 'af09555df60c',
   'assets/art/calendar/odung-incomplete-v2.png': '8898fabefe3e',
+  'assets/art/calendar/odung-incomplete-v3.png': 'aff77784d7bd',
   'assets/art/calendar/odung-thumb-v1.png': '70bd6a0de2d0',
   'assets/art/calendar/perpeng-complete-smile-v1.png': 'e89f64b3ab1a',
   'assets/art/calendar/perpeng-complete-smile-v2.png': '46cd735a3c00',
