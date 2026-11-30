@@ -1,5 +1,5 @@
 // 이 기기의 사진 보관함. 쓰기는 트랜잭션 완료 뒤에만 성공으로 알린다.
-import { mealOrderIssue } from './meal-order.js?v=144';
+import { mealOrderIssue } from './meal-order.js?v=145';
 const NAME = 'timestamp';
 const VERSION = 1;
 const STORE = 'photos';
