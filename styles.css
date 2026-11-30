@@ -924,15 +924,17 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .boot-status { margin: 36px var(--gr) 24px var(--gl); color: var(--ink3); font-size: 14px; line-height: 22px; text-align: center; }
 .boot-status button { display: block; margin: 12px auto; min-height: 44px; padding: 0 16px; color: var(--blue-ink); }
 .backup-actions { display: grid; }
+.backup-action { position: relative; }
+.backup-action + .backup-action { border-top: 1px solid rgba(109, 134, 164, .16); }
 .backup-actions button {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  width: 100%; min-height: 44px; padding: 12px 0 2px; border-top: 1px solid rgba(109, 134, 164, .16);
+  width: 100%; min-height: 44px; padding: 12px 32px 2px 0;
   text-align: left; color: var(--ink); font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: -.02em;
 }
-.backup-actions svg { width: 18px; height: 18px; flex: none; color: var(--ink3); }
+.backup-actions svg { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink3); }
+.backup-action > p { padding-right: 32px; }
 .backup-actions button:disabled { opacity: .5; }
 /* 백업 안내는 ‘백업 파일 만들기’ 바로 아래에서 함께 읽히게 한다. */
-#backup-export { border-top: 0; }
 #storage-note { margin: 0; padding-bottom: 12px; font-size: 12.5px; line-height: 1.5; color: var(--ink3); word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 .backup-status { min-height: 36px; margin-top: 0; padding-top: 0; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 /* 고정 바탕이나 이미 흐려진 상단 안에서는 겹치는 유리 레이어를 만들지 않는다. */
