@@ -1,20 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=147';
-import { readExifDate } from './exif.js?v=147';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=147';
-import * as db from './db.js?v=147';
-import { mealOrderIssue } from './meal-order.js?v=147';
-import { albumCaption } from './album-copy.js?v=147';
-import { createBackup, readBackup } from './backup.js?v=147';
-import { RELEASES, APP_VERSION } from './releases.js?v=147';
-import { initMealTransfer } from './meal-transfer.js?v=147';
-import { createMealRelay } from './meal-relay.js?v=147';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=147';
+} from './format.js?v=148';
+import { readExifDate } from './exif.js?v=148';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=148';
+import * as db from './db.js?v=148';
+import { mealOrderIssue } from './meal-order.js?v=148';
+import { albumCaption } from './album-copy.js?v=148';
+import { createBackup, readBackup } from './backup.js?v=148';
+import { RELEASES, APP_VERSION } from './releases.js?v=148';
+import { initMealTransfer } from './meal-transfer.js?v=148';
+import { createMealRelay } from './meal-relay.js?v=148';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=148';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '147';
+const APP_BUILD = '148';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -731,11 +731,13 @@ function fillSettings() {
   for (const input of $$('[data-setting]')) input.checked = Boolean(settings[input.dataset.setting]);
 }
 
+// 최신 버전만 펼쳐 두고, 이전 버전은 ‘버전 · 날짜 · 제목’ 한 덩어리로 접어 둔다(눌러서 펼치기). 노트가 쌓여도 스크롤이 길어지지 않게
 function renderReleaseNotes() {
   const fragment = document.createDocumentFragment();
-  for (const release of RELEASES) {
-    const entry = document.createElement('article');
-    entry.className = 'release-entry';
+  for (const [index, release] of RELEASES.entries()) {
+    const latest = index === 0;
+    const entry = document.createElement(latest ? 'article' : 'details');
+    entry.className = latest ? 'release-entry' : 'release-entry release-old';
     const header = document.createElement('header');
     const version = document.createElement('h3');
     version.textContent = release.version;
@@ -756,7 +758,16 @@ function renderReleaseNotes() {
       item.textContent = change;
       list.append(item);
     }
-    entry.append(header, title, list);
+    if (latest) entry.append(header, title, list);
+    else {
+      const summary = document.createElement('summary');
+      const text = document.createElement('div');
+      text.className = 'release-sum';
+      text.append(header, title);
+      summary.append(text);
+      summary.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7l-7 7"/></svg>');
+      entry.append(summary, list);
+    }
     fragment.append(entry);
   }
   $('#release-list').replaceChildren(fragment);
@@ -1133,10 +1144,12 @@ async function renderStorageNote() {
   let size = '';
   try {
     const est = await navigator.storage?.estimate?.();
-    if (est?.usage) size = ` · 약 ${Math.max(1, Math.round(est.usage / 1048576))}MB`;
+    if (est?.usage) size = `(약 ${Math.max(1, Math.round(est.usage / 1048576))}MB)`;
   } catch { /* 크기는 못 보여 줘도 된다 */ }
-  const base = n ? `사진 ${n}장${size}` : '아직 남긴 사진이 없어요';
-  $('#storage-note').textContent = `${base}. 이 기기에만 보관돼요. 백업 파일을 따로 저장해 두면 다시 불러올 수 있어요.`;
+  // ‘사진 백업’ 제목 바로 아래 설명: 아래 두 버튼이 무엇을 위한 것인지 함께 읽히게 한다
+  setPhrases($('#storage-note'), n
+    ? `지금 사진 ${n}장${size}은 이 기기에만 있어요. 백업 파일로 따로 저장해 두면 나중에 되살릴 수 있어요.`
+    : '아직 남긴 사진이 없어요. 사진은 이 기기에만 보관돼요.');
 }
 
 /* ── 백업: 먼저 검증한 뒤 기존 기록에 없는 사진만 복원 ── */

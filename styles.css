@@ -451,10 +451,10 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #app-version { font-size: 13px; line-height: 20px; color: var(--ink3); }
 .set-about .pt-text-button { flex: none; }
 .release-notes { border-top: 1px solid var(--line); }
-.release-notes summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
+.release-notes > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; }
 .release-notes summary::-webkit-details-marker { display: none; }
 .release-notes summary svg { width: 16px; height: 16px; flex: none; color: var(--ink3); transition: transform .18s; }
-.release-notes[open] summary svg { transform: rotate(90deg); }
+.release-notes[open] > summary svg, .release-old[open] > summary svg { transform: rotate(90deg); }
 .release-entry { padding: 8px 0 20px; }
 .release-entry + .release-entry { border-top: 1px solid var(--line); padding-top: 20px; }
 .release-entry header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -463,6 +463,15 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .release-title { font-size: 14px; line-height: 22px; font-weight: 600; margin-bottom: 8px; }
 .release-entry ul { padding-left: 16px; color: var(--ink2); font-size: 13px; line-height: 21px; }
 .release-entry li + li { margin-top: 6px; }
+/* 이전 버전: 버전 · 날짜 · 제목만 보이고, 누르면 바뀐 내용이 펼쳐진다 */
+.release-entry + .release-old { padding: 0; }
+.release-old > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 14px 0; cursor: pointer; list-style: none; }
+.release-sum { flex: 1; min-width: 0; }
+.release-old header { margin-bottom: 2px; }
+.release-old h3 { font-size: 15px; line-height: 22px; }
+.release-old .release-title { margin-bottom: 0; font-weight: 500; color: var(--ink2); }
+.release-old[open] .release-title { color: var(--ink); }
+.release-old ul { margin: -4px 28px 0 0; padding-bottom: 16px; }
 
 /* 앱 열면 바로 카메라 */
 .pt-entry-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 18px; }
@@ -922,6 +931,10 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 }
 .backup-actions svg { width: 18px; height: 18px; flex: none; color: var(--ink3); }
 .backup-actions button:disabled { opacity: .5; }
+/* ‘사진 백업’ 제목과 설명: 다른 설정 줄과 같은 모양으로, 바로 아래 두 버튼의 머리말이 된다 */
+.backup-head { padding: 14px 0 12px; }
+.backup-head b { display: block; font-size: 16px; font-weight: 650; letter-spacing: -.02em; line-height: 1.4; }
+.backup-head p { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--ink3); word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 .backup-status { min-height: 36px; margin-top: 0; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 /* 고정 바탕이나 이미 흐려진 상단 안에서는 겹치는 유리 레이어를 만들지 않는다. */
 .today-card, .meal-card, .topbar .seg-filter, .topbar .btn-pill, .ed-fit, .ed-hint { -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -105,7 +105,7 @@ const path=require('node:path');
   await check('업데이트한 버전도 오프라인 실행',async()=>{
    await context.setOffline(true);await page.reload();await page.waitForFunction(()=>window.__tsBooted);
    assert.equal(await page.locator('#app-version').textContent(),`버전 ${nextPublicVersion}`);
-   await page.locator('#open-settings').click();await page.locator('#release-notes summary').click();
+   await page.locator('#open-settings').click();await page.locator('#release-notes > summary').click();
    assert.equal(await page.locator('.release-entry h3').first().textContent(),nextPublicVersion);
    const files=await page.evaluate(async()=>{const c=await caches.open('timestamp-art-v1');return(await c.keys()).length});
    assert.ok(files>40);

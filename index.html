@@ -12,12 +12,12 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="식단 사진에 날짜와 시각을 남기고 달력으로 돌아보는 앱">
 <title>TimeStamp</title>
-<link rel="manifest" href="manifest.webmanifest?v=147">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=147">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=147">
+<link rel="manifest" href="manifest.webmanifest?v=148">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=148">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=148">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=147">
+<link rel="stylesheet" href="styles.css?v=148">
 <script>
   // 느린 시작은 저장본을 지우거나 자동 새로고침하지 않는다.
   window.setTimeout(function () {
@@ -28,7 +28,7 @@
     if (retry) retry.hidden = false;
   }, 6000);
 </script>
-<script type="module" src="js/app.js?v=147"></script>
+<script type="module" src="js/app.js?v=148"></script>
 </head>
 <body>
 <div id="app" class="app">
@@ -173,8 +173,8 @@
           <span class="set-m"><b>셔터 소리 · 스탬프 효과</b><span id="d-effects">스탬프가 찍힐 때 소리와 움직임이 나와요. 무음 모드에서는 소리가 나지 않아요.</span></span>
           <span class="switch"><input type="checkbox" role="switch" data-setting="effects" aria-describedby="d-effects"><i aria-hidden="true"></i></span>
         </label>
-        <div class="set-backup" role="group" aria-label="사진 백업">
-          <p class="set-p" id="storage-note"></p>
+        <div class="set-backup" role="group" aria-labelledby="backup-t">
+          <div class="backup-head"><b id="backup-t">사진 백업</b><p id="storage-note"></p></div>
           <div class="backup-actions">
             <button type="button" id="backup-export"><span>백업 파일 만들기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
             <button type="button" id="backup-import"><span>백업에서 되살리기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
@@ -191,7 +191,7 @@
       </section>
       <section class="set-group set-app" aria-label="앱 정보">
         <div class="set-about">
-          <img class="about-icon" src="assets/icons/icon-192.png?v=147" alt="" aria-hidden="true" width="40" height="40">
+          <img class="about-icon" src="assets/icons/icon-192.png?v=148" alt="" aria-hidden="true" width="40" height="40">
           <div class="set-app-name"><b>TimeStamp</b><span id="app-version"></span></div>
           <button class="pt-text-button" type="button" id="refresh-now">새로고침</button>
         </div>
