@@ -12,12 +12,12 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="식단 사진에 날짜와 시각을 남기고 달력으로 돌아보는 앱">
 <title>TimeStamp</title>
-<link rel="manifest" href="manifest.webmanifest?v=152">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=152">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=152">
+<link rel="manifest" href="manifest.webmanifest?v=153">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=153">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=153">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=152">
+<link rel="stylesheet" href="styles.css?v=153">
 <script>
   // 느린 시작은 저장본을 지우거나 자동 새로고침하지 않는다.
   window.setTimeout(function () {
@@ -28,7 +28,7 @@
     if (retry) retry.hidden = false;
   }, 6000);
 </script>
-<script type="module" src="js/app.js?v=152"></script>
+<script type="module" src="js/app.js?v=153"></script>
 </head>
 <body>
 <div id="app" class="app">
@@ -181,7 +181,7 @@
             </div>
             <div class="backup-action">
               <button type="button" id="backup-import"><span>백업에서 되살리기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>
-              <p class="set-p backup-status" id="backup-status" role="status">백업 파일에서 사진을 불러와요<br>기존 사진은 그대로 남겨 둬요</p>
+              <p class="set-p backup-status" id="backup-status" role="status">저장한 백업 파일로 사진을 불러와요<br>기존 사진은 그대로, 없는 사진만 더해요</p>
             </div>
           </div>
           <input class="vh" type="file" id="input-backup" accept=".timestamp,application/octet-stream" tabindex="-1" aria-hidden="true">
@@ -195,7 +195,7 @@
       </section>
       <section class="set-group set-app" aria-label="앱 정보">
         <div class="set-about">
-          <img class="about-icon" src="assets/icons/icon-192.png?v=152" alt="" aria-hidden="true" width="40" height="40">
+          <img class="about-icon" src="assets/icons/icon-192.png?v=153" alt="" aria-hidden="true" width="40" height="40">
           <div class="set-app-name"><b>TimeStamp</b><span id="app-version"></span></div>
           <button class="pt-text-button" type="button" id="refresh-now">새로고침</button>
         </div>

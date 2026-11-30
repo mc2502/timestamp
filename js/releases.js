@@ -9,8 +9,8 @@ export const RELEASES = [
   {
     version: '1.1.5',
     date: '2026-11-30',
-    time: '14:21',
-    build: 152,
+    time: '14:25',
+    build: 153,
     title: '백업 안내와 아이콘 다듬기',
     changes: [
       '백업 아이콘을 가운데로 맞추고, 되살리기 안내를 두 줄로 정리했어요',
