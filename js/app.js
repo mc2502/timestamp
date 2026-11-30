@@ -1,20 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=148';
-import { readExifDate } from './exif.js?v=148';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=148';
-import * as db from './db.js?v=148';
-import { mealOrderIssue } from './meal-order.js?v=148';
-import { albumCaption } from './album-copy.js?v=148';
-import { createBackup, readBackup } from './backup.js?v=148';
-import { RELEASES, APP_VERSION } from './releases.js?v=148';
-import { initMealTransfer } from './meal-transfer.js?v=148';
-import { createMealRelay } from './meal-relay.js?v=148';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=148';
+} from './format.js?v=149';
+import { readExifDate } from './exif.js?v=149';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=149';
+import * as db from './db.js?v=149';
+import { mealOrderIssue } from './meal-order.js?v=149';
+import { albumCaption } from './album-copy.js?v=149';
+import { createBackup, readBackup } from './backup.js?v=149';
+import { RELEASES, APP_VERSION } from './releases.js?v=149';
+import { initMealTransfer } from './meal-transfer.js?v=149';
+import { createMealRelay } from './meal-relay.js?v=149';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=149';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '148';
+const APP_BUILD = '149';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1146,7 +1146,7 @@ async function renderStorageNote() {
     const est = await navigator.storage?.estimate?.();
     if (est?.usage) size = `(약 ${Math.max(1, Math.round(est.usage / 1048576))}MB)`;
   } catch { /* 크기는 못 보여 줘도 된다 */ }
-  // ‘사진 백업’ 제목 바로 아래 설명: 아래 두 버튼이 무엇을 위한 것인지 함께 읽히게 한다
+  // ‘백업 파일 만들기’ 바로 아래에 사진 보관·백업 안내를 표시한다
   setPhrases($('#storage-note'), n
     ? `지금 사진 ${n}장${size}은 이 기기에만 있어요. 백업 파일로 따로 저장해 두면 나중에 되살릴 수 있어요.`
     : '아직 남긴 사진이 없어요. 사진은 이 기기에만 보관돼요.');

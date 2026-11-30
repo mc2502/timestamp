@@ -931,10 +931,11 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 }
 .backup-actions svg { width: 18px; height: 18px; flex: none; color: var(--ink3); }
 .backup-actions button:disabled { opacity: .5; }
-/* ‘사진 백업’ 제목과 설명: 다른 설정 줄과 같은 모양으로, 바로 아래 두 버튼의 머리말이 된다 */
+/* 백업 안내는 ‘백업 파일 만들기’ 바로 아래에서 함께 읽히게 한다. */
 .backup-head { padding: 14px 0 12px; }
 .backup-head b { display: block; font-size: 16px; font-weight: 650; letter-spacing: -.02em; line-height: 1.4; }
-.backup-head p { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: var(--ink3); word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
+#backup-export { min-height: 44px; padding-bottom: 2px; }
+#storage-note { margin: 0; padding-bottom: 12px; font-size: 12.5px; line-height: 1.5; color: var(--ink3); word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 .backup-status { min-height: 36px; margin-top: 0; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 /* 고정 바탕이나 이미 흐려진 상단 안에서는 겹치는 유리 레이어를 만들지 않는다. */
 .today-card, .meal-card, .topbar .seg-filter, .topbar .btn-pill, .ed-fit, .ed-hint { -webkit-backdrop-filter: none; backdrop-filter: none; }
