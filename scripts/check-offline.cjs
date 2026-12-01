@@ -60,6 +60,10 @@ const path=require('node:path');
     const result={ok:r.ok,width:image.width,height:image.height};image.close();return result;
    }))));
    assert.deepEqual(completed,Array.from({length:4},()=>({ok:true,width:136,height:136})));
+   const snacks=await page.evaluate(async()=>Promise.all(['slot/snack','meal/odung-snack','meal/perpeng-snack'].map(async name=>{
+    const r=await fetch(`assets/art/${name}.png`),im=await createImageBitmap(await r.blob());const result={ok:r.ok,width:im.width,height:im.height};im.close();return result;
+   })));
+   assert.deepEqual(snacks,[{ok:true,width:168,height:168},{ok:true,width:288,height:288},{ok:true,width:288,height:288}]);
    await context.setOffline(false);
   });
   await check('배포 전환 시 같은 그림 재다운로드 없음·다른 앱 캐시 유지',async()=>{

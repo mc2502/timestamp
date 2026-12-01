@@ -82,7 +82,7 @@ server.listen(0, '127.0.0.1', async () => {
     const fb = await page.evaluate(() => ({ title: document.querySelector('#ed-feedback-title').textContent, label: document.querySelector('#ed-done-label').textContent, existing: !document.querySelector('#ed-existing-photo').hidden }));
     if (out) await page.screenshot({ path: `${out}/replace-editor.png` });
     console.log('replace editor', JSON.stringify(fb));
-    assert.deepEqual(fb, { title: '원래 사진을 새 사진으로 바꿔요', label: '사진 교체', existing: true });
+    assert.deepEqual(fb, { title: '원래 사진을 새 사진으로 바꿔요', label: '기록 교체', existing: true });
     await page.locator('#ed-done').click();
     await page.waitForSelector('#editor', { state: 'hidden' });
     await until(async () => { const rs = await window.records(); return rs.length === 1 && rs[0].id !== window.before; });
@@ -96,7 +96,7 @@ server.listen(0, '127.0.0.1', async () => {
     await replaceFromViewer();
     await page.locator('#meal-track').focus();
     await page.keyboard.press('ArrowLeft');
-    assert.equal(await page.evaluate(() => document.querySelector('#ed-done-label').textContent), '사진 교체');
+    assert.equal(await page.evaluate(() => document.querySelector('#ed-done-label').textContent), '기록 교체');
     await page.locator('#ed-done').click();
     await page.waitForSelector('#editor', { state: 'hidden' });
     await until(async () => { const rs = await window.records(); return rs.length === 1 && rs[0].id !== window.before; });

@@ -421,7 +421,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #viewer .sheet-h .ht { padding-left: 0; }
 #viewer .sheet-h b { font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
 #viewer .sheet-h span { margin-top: 3px; font-size: 13px; line-height: 18px; }
-.viewer-img { display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: var(--surface-inset); }
+.viewer-img { position: relative; display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: var(--surface-inset); }
 .viewer-img img { width: 100%; max-height: min(60dvh, 560px); object-fit: contain; }
 
 /* 설정 */
@@ -501,7 +501,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 /* 한 화면에 다 들어오게: 위는 사진 무대(남는 높이를 모두), 아래는 흰 패널 */
 .editor { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .editor::-webkit-scrollbar { display: none; }
-.ed-stage { flex: 1 1 0; min-height: 220px; display: grid; place-items: center; padding: 0 0 6px; container-type: size; }
+.ed-stage { flex: 1 1 0; min-height: 140px; display: grid; place-items: center; padding: 0 0 6px; container-type: size; }
 
 /* 사진: 폭과 남은 높이 중 작은 쪽에 맞춘 정사각형 */
 .ed-photo {
@@ -521,6 +521,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
   color: #ffffff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: opacity .5s;
 }
 .ed-hint.gone { opacity: 0; }
+@media (max-height: 680px) { .ed-hint { display: none; } }
 
 /* 꽉 채우기 ↔ 사진 전체: 사진 오른쪽 위 (오른쪽 아래는 필름 스탬프 자리, 왼쪽 아래는 도장 · 캐릭터) */
 .ed-fit {
@@ -532,6 +533,10 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .ed-fit svg { width: 20px; height: 20px; }
 .ed-fit .i-grow, .ed-fit.is-fit .i-shrink { display: none; }
 .ed-fit.is-fit .i-grow { display: block; }
+/* 회전과 전체 보기는 같은 모양의 조작부. 정사각형 사진은 회전만 보인다. */
+#ed-fit:not([hidden]) { right: 60px; }
+.ed-photo:has(#ed-fit:not([hidden])) .ed-hint { max-width: calc(100% - 126px); white-space: normal; }
+.photo-rotate:disabled { opacity: .5; cursor: wait; }
 
 /* ── 스탬프 화면 조작부: 줄마다 다른 생김새 ──
    스탬프 = 작은 그림 타일 여덟 개(가로로 넘김), 식사 = 알약 하나(세그먼트), 촬영 시각 · 글자색 = 글자와 점.
@@ -633,7 +638,8 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 
 /* 저장 · 보내기: 옅은 청색 판 하나, 그림자 · 테두리 없이 */
 .ed-actions { display: flex; gap: 8px; margin-top: 2px; }
-/* 스탬프 화면 아래 두 버튼: 앨범 저장(옅은 회색) · 완료(옅은 청색) */
+.ed-actions .btn { white-space: nowrap; padding-inline: 10px; }
+/* 기록만 남기기는 보조 버튼, 사진 저장은 오른쪽 주 버튼 */
 .btn.sub { min-height: 52px; border-radius: 16px; background: rgba(25, 31, 40, .055); color: var(--ink2); transition: background-color .15s, transform .2s; }
 .btn.sub:active { background: rgba(25, 31, 40, .1); }
 .btn.sub:disabled { color: #a9b3c0; }
@@ -867,6 +873,8 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .cal-card .cal { padding: 12px 0 0; row-gap: 2px; }
 .cal-card .cal .hd { padding: 0 0 6px; font-size: 11px; }
 .cal-card .day { height: 52px; gap: 0; padding-top: 0; border-radius: 12px; }
+.cal-card.has-six-weeks .day { height: 46px; }
+.cal-card.has-six-weeks .cal { padding-top: 8px; }
 .cal-card .num { height: 20px; font-size: 13px; border-radius: 10px; }
 /* 얼굴 자체를 잉크로 찍은 느낌: 바깥 고리·원형 바탕 없이 잉크의 미세한 빈 결만.
    multiply로 그림의 흰 부분은 카드에 섞이고, 날짜별 기울기는 다시 열어도 유지된다. */
@@ -888,6 +896,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .meal-card {
   margin: 12px var(--gr) 0 var(--gl); padding: 14px 16px; border-radius: 24px;
   background: var(--glass-fill); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  overflow: hidden;
 }
 .mc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
 .mc-head h3 { display: flex; align-items: baseline; gap: 7px; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; color: #24569f; }
@@ -900,8 +909,18 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 /* 캐릭터 발이 사진 칸 아랫선에 서도록: 칸 밑 이름 줄(6 + 18)에서 그림 아래 투명 여백(84 × 9.4% ≈ 8)을 뺀 만큼 띄운다.
    사진 칸 크기가 화면 너비 따라 바뀌어도 발은 늘 같은 선. 위쪽 -24px은 작은 화면에서 캐릭터가 카드 높이를 늘리지 않게 */
 .mc-char { width: 84px; height: 84px; align-self: end; margin: -24px 0 16px -6px; object-fit: contain; pointer-events: none; user-select: none; }
-.mc-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.slot { min-width: 0; }
+/* 기존 세 칸의 폭은 유지하고, 간격과 오른쪽 여백으로 다음 간식 칸을 살짝 보여 준다. */
+.mc-slots {
+  display: flex; gap: 4px; min-width: 0; margin-right: -16px; padding-right: 16px;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-right: 16px; scrollbar-width: none;
+}
+.mc-slots::-webkit-scrollbar { display: none; }
+.mc-slots.is-at-end {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10px);
+  mask-image: linear-gradient(to right, transparent, #000 10px);
+}
+.slot { min-width: 0; flex: 0 0 calc((100% - 16px) / 3); scroll-snap-align: end; }
 .slot-ph { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--skeleton); outline: 2px solid transparent; outline-offset: 2px; }
 .slot-ph img { width: 100%; height: 100%; object-fit: cover; }
 /* 끼니 칸은 그림을 바꾸지 않고, 누르는 순간에만 옅은 파란 테두리가 켜졌다 사라진다 (빈 칸은 올리기, 사진 칸은 바꾸기) */

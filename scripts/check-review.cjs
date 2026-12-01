@@ -66,7 +66,7 @@ const base=process.env.TEST_URL || 'http://127.0.0.1:5173/';
   await page.evaluate(()=>qa.quickSave(photo));
   assert.equal(await page.locator('#toast').isHidden(),true);
   assert.match(await page.locator('#ed-feedback-title').textContent(),/점심 사진이 있어요/);
-  assert.equal(await page.locator('#ed-done-label').textContent(),'사진 교체');
+  assert.equal(await page.locator('#ed-done-label').textContent(),'기록 교체');
   await page.evaluate(async()=>{qa.setFilter('breakfast');qa.ed.meal='snack';qa.ed.mealAuto=false;await qa.editorDone()});
   assert.equal(await page.evaluate(()=>qa.state.filter),'all');
   assert.equal(await page.locator('.tile[data-id]').count(),2);

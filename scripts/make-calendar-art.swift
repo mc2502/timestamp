@@ -14,6 +14,7 @@ import UniformTypeIdentifiers
 let args = CommandLine.arguments
 let srcDir = URL(fileURLWithPath: args[1])
 let outDir = URL(fileURLWithPath: args[2])
+let snackOnly = args.contains("--snack-only") // 기존 그림을 다시 만들지 않고 새 간식 세 장만 내보내기
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 
 func load(_ name: String) -> CGImage {
@@ -69,7 +70,7 @@ func resample(_ img: CGImage, crop: CGRect, size: Int) -> Bitmap {
 // 그림 내용의 키를 프레임의 81.6%, 발끝을 위에서 90.6%(퍼펭이 원래 자리)에 두고 가로는 가운데로
 let fitHeight: CGFloat = 0.816, fitBottom: CGFloat = 0.906
 for who in ["odung", "perpeng"] {
-  for meal in ["breakfast", "lunch", "dinner", "full"] {
+  for meal in (snackOnly ? ["snack"] : ["breakfast", "lunch", "dinner", "full", "snack"]) {
     let img = load("\(who)-meal-\(meal).png")
     let bb = bbox(Bitmap(img), thr: 40) // 메모리 좌표: y=0이 위
     let W = CGFloat(img.width)
@@ -91,6 +92,14 @@ for who in ["odung", "perpeng"] {
     save(b.image, "meal/\(who)-\(meal).png")
   }
 }
+
+// 간식 빈 칸은 사용자 확정 B안(디저트 컵). 원본 후보는 남겨 둔다.
+do {
+  let img = load("slot-snack-b.png")
+  let b = resample(img, crop: CGRect(x: 0, y: 0, width: img.width, height: img.height), size: 168)
+  save(b.image, "slot/snack.png")
+}
+if snackOnly { print("snack art ok"); exit(0) }
 
 // ── 1-1. 앨범 든 캐릭터(카메라를 길게 누르면 뜨는 동그란 버튼): 두 장을 같은 키로, 가운데에 192px ──
 for who in ["odung", "perpeng"] {

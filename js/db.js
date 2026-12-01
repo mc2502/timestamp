@@ -1,5 +1,5 @@
 // 이 기기의 사진 보관함. 쓰기는 트랜잭션 완료 뒤에만 성공으로 알린다.
-import { mealOrderIssue } from './meal-order.js?v=155';
+import { mealOrderIssue } from './meal-order.js?v=156';
 const NAME = 'timestamp';
 const VERSION = 1;
 const STORE = 'photos';
@@ -70,6 +70,20 @@ async function run(mode, action, retried = false) {
 
 export const all = () => run('readonly', (store) => store.getAll());
 export const remove = (id) => run('readwrite', (store) => store.delete(id));
+// 회전은 사진 내용만 바꾼다. 다른 창에서 삭제·수정한 사진을 오래된 내용으로 되살리지 않는다.
+export const updateImage = (id, image, revision = 0) => run('readwrite', (store, fail) => {
+  let saved;
+  const request = store.get(id);
+  request.onsuccess = () => {
+    const current = request.result;
+    if (!current || (current.imageRevision || 0) !== revision) {
+      fail(Object.assign(new Error('PHOTO_CHANGED'), {code:'PHOTO_CHANGED'})); return;
+    }
+    saved = {...current, blob:image.blob, thumb:image.thumb, width:image.width, height:image.height, imageRevision:revision + 1};
+    store.put(saved);
+  };
+  return () => saved;
+});
 export const put = (record, replaceId = null) => run('readwrite', (store, fail) => {
   let saved;
   // Read and validate in the same transaction as replacement, including other tabs' writes.

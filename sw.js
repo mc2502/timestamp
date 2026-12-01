@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '155';
+const VERSION = '156';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -50,11 +50,11 @@ const SHELL = [
   './assets/art/seal-disc-rough.png',
   './assets/art/calendar/ink-grain-v1.svg',
   ...['odung', 'perpeng'].flatMap((who) => [
-    ...['breakfast', 'lunch', 'dinner', 'full'].map((m) => `./assets/art/meal/${who}-${m}.png`),
+    ...['breakfast', 'lunch', 'dinner', 'full', 'snack'].map((m) => `./assets/art/meal/${who}-${m}.png`),
     ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v${who === 'odung' ? 4 : 2}.png`),
     `./assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`,
   ]),
-  ...['breakfast', 'lunch', 'dinner'].map((m) => `./assets/art/slot/${m}.png`),
+  ...['breakfast', 'lunch', 'dinner', 'snack'].map((m) => `./assets/art/slot/${m}.png`),
   './assets/art/album/odung.png',
   './assets/art/album/perpeng.png',
   `./assets/icons/icon-192.png?v=${VERSION}`,
@@ -88,10 +88,12 @@ const ART_HASH = {
   'assets/art/meal/odung-dinner.png': '54fd9c53dc53',
   'assets/art/meal/odung-full.png': '8179ee54c968',
   'assets/art/meal/odung-lunch.png': '3c421e4baa42',
+  'assets/art/meal/odung-snack.png': 'f8b24aece774',
   'assets/art/meal/perpeng-breakfast.png': '8816c11ec72c',
   'assets/art/meal/perpeng-dinner.png': '12d674117169',
   'assets/art/meal/perpeng-full.png': '0fe8aea53f02',
   'assets/art/meal/perpeng-lunch.png': '6b7b45f49508',
+  'assets/art/meal/perpeng-snack.png': '11320ad94f98',
   'assets/art/odung-empty.png': '4b7f1405f0be',
   'assets/art/odung-hero.png': '7da9b37a04a2',
   'assets/art/perpeng-empty.png': 'ec2037a757f9',
@@ -103,6 +105,7 @@ const ART_HASH = {
   'assets/art/slot/breakfast.png': '8428534a9978',
   'assets/art/slot/dinner.png': 'a416362bd7f9',
   'assets/art/slot/lunch.png': '15a5bbf0219f',
+  'assets/art/slot/snack.png': '6c491de649ae',
   'assets/art/stamp/odung-miss-hungry.png': '86f4a110e684',
   'assets/art/stamp/odung-miss-sad.png': 'e8860ceb0416',
   'assets/art/stamp/odung-smile.png': '71e9ba2be8cf',

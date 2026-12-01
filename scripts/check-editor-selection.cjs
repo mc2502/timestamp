@@ -47,7 +47,7 @@ const out=process.env.SCREENSHOT_DIR;
   await page.evaluate(()=>{qa.state.records.push({...qa.state.records[0],id:'fixture-lunch',meal:'lunch'},{...qa.state.records[0],id:'fixture-snack',meal:'snack'},{...qa.state.records[0],id:'fixture-none',meal:null});qa.fillFields()});
   assert.ok((await colors()).every(c=>c!=='rgba(0, 0, 0, 0)'));
   await page.locator('#meal-track').focus();await page.keyboard.press('End');
-  assert.equal(await page.locator('#ed-done-label').textContent(),'완료','끼니 없음 기록은 기존 사진을 교체하지 않음');
+  assert.equal(await page.locator('#ed-done-label').textContent(),'기록만 남기기','끼니 없음 기록은 기존 사진을 교체하지 않음');
   assert.match(await page.locator('#meal-track').getAttribute('aria-valuetext'),/사진 있음/);
   await page.evaluate(()=>{qa.state.records=qa.state.records.filter(r=>r.meal==='breakfast'||r.meal==='lunch');qa.fillFields();window.stampFrames=[]});
   await page.locator('#meal-track').focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');

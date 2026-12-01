@@ -1,20 +1,20 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=155';
-import { readExifDate } from './exif.js?v=155';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=155';
-import * as db from './db.js?v=155';
-import { mealOrderIssue } from './meal-order.js?v=155';
-import { albumCaption } from './album-copy.js?v=155';
-import { createBackup, readBackup } from './backup.js?v=155';
-import { RELEASES, APP_VERSION } from './releases.js?v=155';
-import { initMealTransfer } from './meal-transfer.js?v=155';
-import { createMealRelay } from './meal-relay.js?v=155';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=155';
+} from './format.js?v=156';
+import { readExifDate } from './exif.js?v=156';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=156';
+import * as db from './db.js?v=156';
+import { mealOrderIssue } from './meal-order.js?v=156';
+import { albumCaption } from './album-copy.js?v=156';
+import { createBackup, readBackup } from './backup.js?v=156';
+import { RELEASES, APP_VERSION } from './releases.js?v=156';
+import { initMealTransfer } from './meal-transfer.js?v=156';
+import { createMealRelay } from './meal-relay.js?v=156';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=156';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '155';
+const APP_BUILD = '156';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -430,7 +430,8 @@ function bindPull() {
   };
 
   document.addEventListener('touchstart', (e) => {
-    if (refreshing || openSheets.length || e.touches.length !== 1 || window.scrollY > 0) { startY = null; return; }
+    // 사진 칸을 옆으로 넘기는 동안 아래 방향으로 조금 흔들려도 새로고침하지 않는다.
+    if (refreshing || openSheets.length || e.touches.length !== 1 || window.scrollY > 0 || e.target.closest('#day-slots')) { startY = null; return; }
     startY = e.touches[0].clientY;
   }, { passive: true });
 
@@ -526,6 +527,7 @@ function bindEvents() {
 
   // 가운데 카메라는 바로 촬영. 앨범에서 고르기는 앨범 탭 위 버튼으로 (자주 쓰지 않으니까)
   bindAddButton();
+  bindDaySlots();
   $('#input-photo').addEventListener('change', (e) => handleFile(e.target.files?.[0]));
   $('#input-camera').addEventListener('change', (e) => handleFile(e.target.files?.[0], { camera: true }));
   for (const input of [$('#input-photo'), $('#input-camera')]) input.addEventListener('cancel', () => { pickingFile = false; pendingTarget = null; resumeReload(); });
@@ -684,7 +686,7 @@ function pickForSlot(el) {
 }
 
 // 끼니 칸에 넣은 사진이 다른 날 사진(또는 시각이 없는 사진)이면, 그 날의 끼니 시각으로 둔다. 오늘인데 아직 안 온 시각이면 지금
-const SLOT_TIME = { breakfast: [8, 0], lunch: [12, 30], dinner: [18, 30] };
+const SLOT_TIME = { breakfast: [8, 0], lunch: [12, 30], dinner: [18, 30], snack: [15, 30] };
 function slotTime({ day, meal }) {
   const d = fromDayKey(day);
   const [h, m] = SLOT_TIME[meal] || [12, 0];
@@ -702,6 +704,7 @@ function showView(view, { keepScroll = false } = {}) {
     if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
   }
   if (!keepScroll) window.scrollTo({ top: 0 });
+  if (view === 'calendar') restoreDaySlotsScroll();
   rememberPlace();
 }
 
@@ -1014,6 +1017,65 @@ function renderAlbum() {
 
 // 끼니 체크: 아침 · 점심 · 저녁 세 칸. 간식과 끼니 없는 사진은 체크에 들어가지 않는다
 const MAIN_MEALS = ['breakfast', 'lunch', 'dinner'];
+// 화면에만 간식 한 칸을 더한다. 완료 도장·연속 기록·PS.Fit는 MAIN_MEALS만 사용한다.
+const DAY_SLOTS = [...MAIN_MEALS, 'snack'];
+let daySlotsDay = null;
+let daySlotsMarkup = null;
+let daySlotsScroll = 0;
+
+function updateDaySlotsEdge() {
+  const rail = $('#day-slots');
+  rail.classList.toggle('is-at-end', rail.scrollLeft > 1 && rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1);
+}
+
+function restoreDaySlotsScroll() {
+  const rail = $('#day-slots');
+  if (!rail.clientWidth) return;
+  rail.scrollLeft = daySlotsScroll;
+  updateDaySlotsEdge();
+}
+
+function revealDaySlot(meal) {
+  const rail = $('#day-slots');
+  if (!rail.clientWidth) return;
+  if (meal === 'snack') {
+    daySlotsScroll = rail.scrollWidth - rail.clientWidth;
+    restoreDaySlotsScroll();
+  }
+}
+
+function bindDaySlots() {
+  const rail = $('#day-slots');
+  let start = null, blockUntil = 0, lastScroll = -Infinity;
+  rail.addEventListener('pointerdown', (e) => {
+    start = { x: e.clientX, y: e.clientY, moved: false };
+    // 관성 스크롤을 멈추는 탭은 사진 선택으로 이어지지 않게 한다.
+    blockUntil = performance.now() - lastScroll < 100 ? performance.now() + 450 : 0;
+  }, { passive: true });
+  rail.addEventListener('pointermove', (e) => {
+    if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) start.moved = true;
+  }, { passive: true });
+  const finish = (cancelled) => {
+    if (cancelled || start?.moved) blockUntil = performance.now() + 450;
+    start = null;
+  };
+  rail.addEventListener('pointerup', () => finish(false), { passive: true });
+  rail.addEventListener('pointercancel', () => finish(true), { passive: true });
+  rail.addEventListener('scroll', () => {
+    if (!rail.clientWidth) return;
+    daySlotsScroll = rail.scrollLeft;
+    lastScroll = performance.now();
+    updateDaySlotsEdge();
+  }, { passive: true });
+  rail.addEventListener('click', (e) => {
+    // 키보드·화면 읽기 클릭(detail=0)은 허용한다.
+    if (e.detail !== 0 && performance.now() < blockUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, { capture: true });
+  window.addEventListener('resize', restoreDaySlotsScroll, { passive: true });
+}
 
 const CALENDAR_STAMPS_KEY = 'timestamp:calendar-stamps-v2';
 let completionStamps = {};
@@ -1072,6 +1134,7 @@ function renderCalendar() {
   const firstKey = dayKey(FIRST_MONTH);
   const first = new Date(y, mo, 1).getDay();
   const last = new Date(y, mo + 1, 0).getDate();
+  $('.cal-card').classList.toggle('has-six-weeks', first + last > 35);
 
   let html = WEEKDAYS.map((w, i) => `<div class="hd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}" aria-hidden="true">${w}</div>`).join('');
   for (let i = 0; i < first; i++) html += '<div aria-hidden="true"></div>';
@@ -1119,24 +1182,34 @@ function renderDay() {
   const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
   $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${relative ? '' : ' aria-hidden="true"'}>${relative}</small>`;
   $('#day-say').textContent = daySay(got, isToday);
-  const pose = got.size === 3 ? 'full' : main.length ? main[main.length - 1].meal : null;
+  const meals = list.filter((r) => DAY_SLOTS.includes(r.meal));
+  const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');
   const src = mealArt(pose);
   if (char.getAttribute('src') !== src) char.src = src;
-  $('#day-slots').innerHTML = MAIN_MEALS.map((m) => {
+  const rail = $('#day-slots');
+  const sameDay = daySlotsDay === key;
+  if (!sameDay) { daySlotsDay = key; daySlotsScroll = 0; }
+  else if (rail.clientWidth) daySlotsScroll = rail.scrollLeft;
+  const markup = DAY_SLOTS.map((m) => {
     const label = mealLabel(m);
     const items = list.filter((r) => r.meal === m);
     if (items.length) {
       const r = items[0];
       const t = fmtClock(new Date(r.takenAt));
       const more = items.length > 1 ? `<span class="slot-more">+${items.length - 1}</span>` : '';
-      return `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}" aria-label="${label} ${t} 사진 바꾸기"><img src="${thumbUrl(r)}" alt="">${more}</button>`
+      const action = m === 'snack' ? `사진 ${items.length}장, 한 장 더 올리기` : '사진 바꾸기';
+      return `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}" aria-label="${label} ${t} ${action}"><img src="${thumbUrl(r)}" alt="">${more}</button>`
         + `<p class="slot-lb">${CHECK_SVG}${label}</p></div>`;
     }
     // 빈 칸: 아직 비어 있는 그릇 그림만 (글씨 없이). 누르면 이 끼니 사진을 올린다
     return `<div class="slot"><button class="slot-ph is-empty${isToday ? ' is-today' : ''}" type="button" data-slot="${m}" aria-label="${label} 사진 올리기"><img class="slot-dish" src="assets/art/slot/${m}.png" alt=""></button>`
       + `<p class="slot-lb is-wait">${label}</p></div>`;
   }).join('');
+  // 시계 갱신이나 다른 탭의 갱신만으로 스와이프 위치·포커스를 잃지 않게 한다.
+  if (markup !== daySlotsMarkup) { rail.innerHTML = markup; daySlotsMarkup = markup; }
+  if (!sameDay || rail.scrollLeft !== daySlotsScroll) restoreDaySlotsScroll();
+  updateDaySlotsEdge();
 }
 
 async function renderStorageNote() {
@@ -1236,20 +1309,37 @@ function canvasBlob(canvas, type, quality) {
 }
 
 // 원본 좌표의 정사각형 r을 S×S에 그린다. 사진을 줄여 전체가 보일 때는 남는 곳을 같은 사진을 흐리게 깔아 채운다.
-function drawCrop(ctx, src, k, r, S, W0, H0, backdrop) {
+function drawTurnedImage(ctx, src, turns, width, height) {
+  const odd = turns % 2;
+  const w = odd ? height : width, h = odd ? width : height;
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(turns * Math.PI / 2);
+  ctx.drawImage(src, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+function drawCrop(ctx, src, k, r, S, W0, H0, backdrop, turns = 0) {
   ctx.imageSmoothingQuality = 'high';
   const e = 1e-6;
-  if (r.x >= -e && r.y >= -e && r.x + r.side <= W0 + e && r.y + r.side <= H0 + e) {
+  const inside = r.x >= -e && r.y >= -e && r.x + r.side <= W0 + e && r.y + r.side <= H0 + e;
+  if (inside && !turns) {
     const side = Math.min(r.side, W0, H0);
     const x = clamp(r.x, 0, W0 - side);
     const y = clamp(r.y, 0, H0 - side);
     ctx.drawImage(src, x * k, y * k, side * k, side * k, 0, 0, S, S);
     return;
   }
-  if (backdrop) ctx.drawImage(backdrop, 0, 0, S, S);
-  else { ctx.fillStyle = '#eef3f9'; ctx.fillRect(0, 0, S, S); }
+  if (!inside) {
+    if (backdrop) ctx.drawImage(backdrop, 0, 0, S, S);
+    else { ctx.fillStyle = '#eef3f9'; ctx.fillRect(0, 0, S, S); }
+  }
   const s = S / r.side;
-  ctx.drawImage(src, -r.x * s, -r.y * s, W0 * s, H0 * s);
+  ctx.save();
+  ctx.translate(-r.x * s, -r.y * s);
+  ctx.scale(s, s);
+  drawTurnedImage(ctx, src, turns, W0, H0);
+  ctx.restore();
 }
 
 // 흐린 바탕: 아주 작게 줄였다가 여러 번 나눠 키우면 어느 브라우저에서나 부드럽게 번진다
@@ -1284,7 +1374,7 @@ async function renderStamped(img, rect, info, look, frame = {}) {
   c.width = S;
   c.height = S;
   const ctx = c.getContext('2d');
-  drawCrop(ctx, img, 1, rect, S, frame.W0 ?? img.naturalWidth ?? img.width, frame.H0 ?? img.naturalHeight ?? img.height, frame.backdrop);
+  drawCrop(ctx, img, 1, rect, S, frame.W0 ?? img.naturalWidth ?? img.width, frame.H0 ?? img.naturalHeight ?? img.height, frame.backdrop, frame.turns || 0);
   if (look) drawStamp(ctx, S, info, look); // look이 없으면 스탬프 없이 사진만
   const blob = await canvasBlob(c, 'image/jpeg', JPEG_QUALITY);
 
@@ -1379,6 +1469,7 @@ async function quickSave(file, { target = null } = {}) {
       window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
     renderAll();
+    if (target?.meal === 'snack' && state.selectedDay === rec.day) revealDaySlot('snack');
     if (style !== 'none') playStampSound(); // 스탬프를 찍을 때만 소리
     const done = target
       ? `${mealLabel(meal) ? `${mealLabel(meal)} ` : ''}사진을 ${replacing ? '교체했어요' : '남겼어요'}`
@@ -1405,6 +1496,7 @@ const E = {
   hint: $('#ed-hint'),
   reset: $('#crop-reset'),
   fit: $('#ed-fit'),
+  rotate: $('#ed-rotate'),
   strip: $('#style-strip'),
   swatches: $('#swatches'),
   time: $('#ed-time'),
@@ -1456,12 +1548,15 @@ async function startEdit(file, { camera = false, target = null, notice = null } 
     style: settings.stampStyle, color: settings.stampColor,
     pose: { odung: randomPose('odung'), perpeng: randomPose('perpeng') }, // 사진마다 다른 모습
     charPos: null, // 캐릭터를 옮긴 자리 (없으면 도장에 붙어 있다)
+    turns: 0, geometryVersion: 0,
   };
   ed = mine;
   fillEditorFeedback();
   E.canvas.hidden = true;
   E.skel.hidden = false;
   E.reset.hidden = true;
+  E.rotate.hidden = true;
+  E.fit.hidden = true;
   E.done.disabled = true;
   E.save.disabled = true;
   E.timeText.textContent = '';
@@ -1613,7 +1708,7 @@ function fillEditorFeedback() {
     const src = thumbUrl(shown);
     if (E.existingPhoto.getAttribute('src') !== src) E.existingPhoto.src = src;
   } else E.existingPhoto.removeAttribute('src');
-  setText(E.doneLabel, ed?.busy ? '저장 중' : shown ? '사진 교체' : '완료');
+  setText(E.doneLabel, ed?.busy ? '저장 중' : shown ? '기록 교체' : '기록만 남기기');
 }
 
 // 끼니 막대: 다섯 칸(아침 · 점심 · 저녁 · 간식 · 없음)의 이름이 막대 안에 있다.
@@ -1733,6 +1828,7 @@ function stampIn({ preview = false } = {}) {
 
 // 확대해도 흐려지지 않을 만큼만 줄인 미리보기용 사본
 function buildPreview(e) {
+  for (const key of ['base', 'backdrop']) if (e[key]) { e[key].width = e[key].height = 1; e[key] = null; }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const css = Math.max(200, E.preview.clientWidth || 402);
   const P = Math.round(css * dpr);
@@ -1746,7 +1842,7 @@ function buildPreview(e) {
   base.height = Math.max(1, Math.round(e.H0 * k));
   const bctx = base.getContext('2d');
   bctx.imageSmoothingQuality = 'high';
-  bctx.drawImage(e.img, 0, 0, base.width, base.height);
+  drawTurnedImage(bctx, e.img, e.turns || 0, base.width, base.height);
   e.base = base;
   e.baseK = base.width / e.W0;
   e.backdrop = makeBackdrop(base);
@@ -1766,6 +1862,7 @@ function cropRect(e) {
 // 사진이 정사각형이 아니면 ‘전체 보기’ 버튼을 보인다
 const isFit = (e) => e.crop.z <= minZoom(e) + 0.001;
 function fillFit() {
+  E.rotate.hidden = !ed?.ready;
   const can = ed?.ready && minZoom(ed) < 0.995;
   E.fit.hidden = !can;
   if (!can) return;
@@ -1780,12 +1877,13 @@ function toggleFit() {
   const to = isFit(ed) ? { cx: ed.W0 / 2, cy: ed.H0 / 2, z: 1 } : { cx: ed.W0 / 2, cy: ed.H0 / 2, z: minZoom(ed) };
   ed.cropMoved = to.z !== 1;
   const mine = ed;
-  const done = () => { if (ed !== mine) return; ed.crop = to; changed(); };
+  const geometry = ++mine.geometryVersion;
+  const done = () => { if (ed !== mine || mine.geometryVersion !== geometry) return; ed.crop = to; changed(); };
   if (!settings.effects || reducedMotion()) { done(); return; }
   const start = performance.now();
   const dur = 260;
   const step = (now) => {
-    if (ed !== mine) return;
+    if (ed !== mine || mine.geometryVersion !== geometry) return;
     const p = Math.min(1, (now - start) / dur);
     if (p >= 1) { done(); return; }
     const q = 1 - (1 - p) ** 3;
@@ -1795,6 +1893,17 @@ function toggleFit() {
   };
   requestAnimationFrame(step);
   setTimeout(() => { if (ed === mine && ed.crop !== to && performance.now() - start > dur + 100) done(); }, dur + 160);
+}
+
+function rotateEditor() {
+  if (!ed?.ready || ed.busy) return;
+  const {W0, H0, crop} = ed;
+  ed.geometryVersion++;
+  ed.turns = (ed.turns + 1) % 4;
+  ed.W0 = H0; ed.H0 = W0;
+  ed.crop = {cx:H0 - crop.cy, cy:crop.cx, z:crop.z};
+  buildPreview(ed);
+  changed();
 }
 
 let frame = 0;
@@ -1821,7 +1930,7 @@ function drawPreview(pop = null) {
     }
     ctx.drawImage(ed.stampLayer, 0, 0);
   }
-  E.reset.hidden = !ed.cropMoved && !ed.charPos;
+  E.reset.hidden = !ed.cropMoved && !ed.charPos && !ed.turns;
   fillFit();
 }
 
@@ -1843,7 +1952,7 @@ async function exportFor(e, v) {
   await charsReady(e.pose);
   if (POSES[e.style] && !poseImages(e.pose)[e.style]) throw new Error('art');
   if (e.job && e.job.v === v) return e.job.p;
-  const p = renderStamped(e.img, cropRect(e), infoOf(e), lookOf(e), { W0: e.W0, H0: e.H0, backdrop: e.backdrop }).then((out) => {
+  const p = renderStamped(e.img, cropRect(e), infoOf(e), lookOf(e), { W0: e.W0, H0: e.H0, backdrop: e.backdrop, turns:e.turns }).then((out) => {
     if (e.version !== v) return null;
     e.file = out.file;
     e.thumb = out.thumb;
@@ -1886,8 +1995,8 @@ async function persistEdit(e) {
 }
 
 // 스탬프 화면 아래 두 버튼과 위의 X
-//  · 완료: 앱(앨범 탭 · 달력)에 남기고 닫는다
-//  · 앨범 저장: 아이폰 공유 화면의 ‘이미지 저장’으로 사진 앱에 넣고, 앱에도 남기고 닫는다 (웹앱은 공유 화면 없이 바로 넣을 수 없다)
+//  · 기록만 남기기(왼쪽): 앱(앨범 탭 · 달력)에 남기고 닫는다
+//  · 사진 저장(오른쪽 주 버튼): 아이폰 공유 화면의 ‘이미지 저장’으로 사진 앱에 넣고, 앱에도 남기고 닫는다 (웹앱은 공유 화면 없이 바로 넣을 수 없다)
 //  · X(닫기): 남기지 않고 닫는다
 // 한 끼니에 한 장: 그날 그 끼니 사진이 이미 있으면 바꿀지 묻고, 취소하면 스탬프 화면에 그대로 남아 끼니를 고를 수 있다
 function readyToKeep(e) {
@@ -1939,8 +2048,8 @@ async function finishEditor(share = false) {
       hideToast();
       const result = await shareFiles([mine.file]);
       if (result === 'cancelled') return;
-      if (result === 'retry') { showToast('사진을 준비했어요', { detail: '앨범 저장을 한 번 더 눌러 주세요' }); return; }
-      if (result === 'error') { showToast('저장 화면을 열지 못했어요', { tone: 'error', detail: '앨범 저장을 눌러 다시 시도해 주세요' }); return; }
+      if (result === 'retry') { showToast('사진을 준비했어요', { detail: '사진 저장을 한 번 더 눌러 주세요' }); return; }
+      if (result === 'error') { showToast('저장 화면을 열지 못했어요', { tone: 'error', detail: '사진 저장을 눌러 다시 시도해 주세요' }); return; }
     }
     showToast('사진을 남기고 있어요', { stay: true, tone: 'busy' });
     const replacing = Boolean(mine.replaceId);
@@ -2053,9 +2162,16 @@ function bindEditor() {
   });
 
   E.fit.addEventListener('click', toggleFit);
+  E.rotate.addEventListener('click', rotateEditor);
 
   E.reset.addEventListener('click', () => {
     if (!ed?.ready || ed.busy) return;
+    ed.geometryVersion++;
+    if (ed.turns) {
+      ed.turns = 0;
+      ed.W0 = ed.img.naturalWidth; ed.H0 = ed.img.naturalHeight;
+      buildPreview(ed);
+    }
     ed.crop = { cx: ed.W0 / 2, cy: ed.H0 / 2, z: 1 };
     ed.cropMoved = false;
     ed.charPos = null; // 캐릭터도 도장 옆으로
@@ -2207,6 +2323,7 @@ function openViewer(id) {
   const d = new Date(rec.takenAt);
   vw = {
     rec,
+    original: rec, turns: 0,
     url: URL.createObjectURL(rec.blob),
   };
   viewerTitles(rec);
@@ -2218,10 +2335,59 @@ function openViewer(id) {
 
 
 function closeViewer() {
+  if (vw?.busy) return;
   if (vw) URL.revokeObjectURL(vw.url);
   vw = null;
   V.img.removeAttribute('src');
   closeSheet(V.sheet);
+}
+
+async function rotateViewer() {
+  if (!vw || activeWork) return;
+  const mine = vw, turns = (mine.turns + 1) % 4;
+  mine.busy = true;
+  const buttons = [...V.sheet.querySelectorAll('button')];
+  buttons.forEach(b => b.disabled = true);
+  V.img.setAttribute('aria-busy', 'true');
+  showMsg(V.msg, '', '');
+  beginWork();
+  let photo, canvas, small;
+  try {
+    let image = mine.original;
+    if (turns) {
+      photo = await loadPhoto(mine.original.blob);
+      const odd = turns % 2;
+      const width = odd ? photo.img.naturalHeight : photo.img.naturalWidth;
+      const height = odd ? photo.img.naturalWidth : photo.img.naturalHeight;
+      canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+      drawTurnedImage(canvas.getContext('2d'), photo.img, turns, width, height);
+      const blob = await canvasBlob(canvas, 'image/jpeg', JPEG_QUALITY);
+      small = document.createElement('canvas');
+      const scale = Math.min(1, 360 / Math.max(width, height));
+      small.width = Math.max(1, Math.round(width * scale)); small.height = Math.max(1, Math.round(height * scale));
+      small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+      image = {blob, thumb:await canvasBlob(small, 'image/jpeg', .8), width, height};
+    }
+    const saved = await db.updateImage(mine.rec.id, image, mine.rec.imageRevision || 0);
+    mine.rec = saved; mine.turns = turns;
+    const previousURL = mine.url;
+    mine.url = URL.createObjectURL(saved.blob); V.img.src = mine.url;
+    URL.revokeObjectURL(previousURL);
+    upsertRecord(saved); renderAll();
+    showMsg(V.msg, 'ok', '사진을 돌렸어요');
+  } catch (err) {
+    showMsg(V.msg, 'err', err.code === 'PHOTO_CHANGED'
+      ? '사진이 다른 곳에서 바뀌었어요. 닫았다가 다시 열어 주세요'
+      : '회전한 사진을 저장하지 못했어요. 다시 눌러 주세요');
+  } finally {
+    releasePhoto(photo);
+    if (canvas) canvas.width = canvas.height = 1;
+    if (small) small.width = small.height = 1;
+    mine.busy = false;
+    buttons.forEach(b => b.disabled = false);
+    V.img.removeAttribute('aria-busy');
+    endWork();
+  }
 }
 
 // 바꾸기: 이 사진 자리에 새 사진을 넣는다 (앱에 이미 남아 있는 사진이라 ‘저장’ 대신).
@@ -2253,6 +2419,7 @@ async function viewerDelete() {
 }
 
 function bindViewer() {
+  $('#vw-rotate').addEventListener('click', rotateViewer);
   $('#vw-replace').addEventListener('click', viewerReplace);
   $('#vw-del').addEventListener('click', viewerDelete);
 }
