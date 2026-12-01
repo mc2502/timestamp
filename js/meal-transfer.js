@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=159';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=159';
+import { transferStore } from './meal-transfer-store.js?v=160';
+import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=160';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -203,7 +203,11 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     } catch (err) {
       if (generation !== version) return;
       if (err.message === 'AUTH') { if (data.panel !== 'account') returnTo = 'batch'; data.account = null; data.panel = 'account'; }
-      data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요' : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요') : '연결 상태를 확인하지 못했어요. 다시 확인해 주세요';
+      data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요'
+        : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요')
+        : err.message === 'PROVIDER_CHANGED' ? 'PS.Fit 식단 화면을 읽지 못했어요. 잠시 뒤 다시 확인해 주세요'
+        : err.message === 'PROVIDER_UNAVAILABLE' ? 'PS.Fit에서 식단 화면을 가져오지 못했어요. 잠시 뒤 다시 확인해 주세요'
+        : '식단 등록 여부를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요';
     } finally { if (generation === version) { data.busy = false; render(); } }
   }
   async function open({settings = false} = {}) {

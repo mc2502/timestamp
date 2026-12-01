@@ -40,6 +40,7 @@ const server = http.createServer((req, res) => {
       inspect: async (day, requestId) => {
         if (fake.delayedDay === day) { window.delayedStarted=true; await new Promise(r=>window.finishDelayed=r);window.delayedFinished=true;return {...empty(day),conflicts:['lunch']}; }
         if (fake.mode === 'offline') throw new Error('network');
+        if (['PROVIDER_CHANGED','PROVIDER_UNAVAILABLE'].includes(fake.mode)) throw new Error(fake.mode);
         if (fake.mode === 'wrong-account') return {...empty(day),accountId:'another-account'};
         const status = structuredClone(fake.jobs[`${fake.id}:${day}`] || empty(day));
         if (fake.mode === 'conflict') status.conflicts = ['lunch'];
@@ -204,6 +205,19 @@ const server = http.createServer((req, res) => {
       await click('.transfer-close');await page.locator('.transfer-photo').first().click();assert.equal(await page.locator('#transfer-comment').inputValue(),'밥은 반 공기 먹었어요');
       await page.locator('#transfer-comment').fill('');await click('.transfer-primary');await idle();assert.equal(await page.locator('.transfer-caption').count(),0);
       await page.locator('.transfer-photo').first().click();await page.locator('#transfer-comment').fill('밥은 반 공기 먹었어요');await click('.transfer-primary');await idle();await close();
+    });
+    await check('unreadable provider pages stay on the meal screen without requesting reconnection or enabling sends', async () => {
+      const sent=await page.evaluate(()=>fake.calls.length);
+      for(const [mode,message] of [['PROVIDER_CHANGED','식단 화면을 읽지 못했어요'],['PROVIDER_UNAVAILABLE','식단 화면을 가져오지 못했어요'],['offline','식단 등록 여부를 확인하지 못했어요']]){
+        await page.evaluate(mode=>fake.mode=mode,mode);await open();
+        assert(await page.locator('[data-panel="batch"]').isVisible());
+        assert(!(await page.locator('.transfer-login').isVisible()));
+        assert((await page.locator('.transfer-message').textContent()).includes(message));
+        assert(!(await page.locator('.transfer-message').textContent()).includes('연결'));
+        assert.equal(await page.locator('.transfer-primary').textContent(),'다시 확인하기');
+        await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.calls.length),sent);await close();
+      }
+      await page.evaluate(()=>fake.mode='normal');
     });
     await check('missing meal and remote conflict block upload', async () => {
       await page.evaluate(async()=>{window.savedDinner=(await transferQA.db.all()).find(r=>r.meal==='dinner');await transferQA.db.remove(savedDinner.id)});await open();assert.equal(await page.locator('.transfer-primary').isDisabled(),true);assert.match(await page.locator('.transfer-message').textContent(),/저녁/);

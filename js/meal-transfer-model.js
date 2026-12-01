@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=159';
+import { mealBatchIssue } from './meal-order.js?v=160';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
@@ -63,7 +63,7 @@ export function transferView({day, today, photos, status, pending, busy, error, 
     ? {...base, title: 'PS.Fit에\n등록하고 있어요', disabled: true, label: '등록하고 있어요', message: ''}
     : {...base, disabled: true, label: '확인하고 있어요'};
   if (error) return {...base, message: error, label: '다시 확인하기', action: 'refresh'};
-  if (!status) return {...base, disabled: true, label: '연결 확인 중'};
+  if (!status) return {...base, disabled: true, label: '식단 확인 중'};
   if (status.completed || receipt === 'completed') return {...base, title: '식단 등록 완료', label: '확인', action: 'close', message: '피드백은 PS.Fit에서 확인해 주세요'};
   if (status.completeUnknown) return {...base, title: '등록 결과를\n확인해 주세요', message: '최종 등록이 끝났는지 아직 확인하지 못했어요', label: '결과 확인하기', action: 'refresh'};
   if (status.eligible === false) return {...base, message: 'PS.Fit에 사진을 올릴 수 있는 날짜가 아니에요', label: '확인', action: 'close'};

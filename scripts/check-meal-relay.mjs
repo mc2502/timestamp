@@ -14,3 +14,10 @@ test('sequential uploads skip registered meals and do not retry lost requests',a
  items[1].state=items[2].state='failed';mode='lost';await assert.rejects(s.api.send(batch,photos),/network/);assert.equal(n,3);assert(!s.calls.some(c=>c.url.endsWith('/complete')));
 });
 test('disconnect revokes first; failure does not silently discard the device token',async()=>{let fail=false;const s=setup(url=>url.endsWith('/connect')?{token,account}:fail?{status:503,body:{error:'UNAVAILABLE'}}:{ok:true});await s.api.connect({});fail=true;await assert.rejects(s.api.disconnect());assert.equal(s.api.needsLogin(),false);fail=false;await s.api.disconnect();assert(s.api.needsLogin());});
+test('provider parse failures preserve the connection and never retry or upload',async()=>{
+ const s=setup(url=>url.endsWith('/connect')?{token,account}:url.endsWith('/account')?account:{status:502,body:{error:'PROVIDER_CHANGED',reason:'tile-meal'}});
+ await s.api.connect({});await assert.rejects(s.api.inspect('2026-12-01'),/PROVIDER_CHANGED/);
+ assert.equal(s.api.needsLogin(),false);assert.deepEqual(await s.api.account(),account);
+ assert.equal(s.calls.filter(c=>c.url.includes('/inspect?')).length,1);
+ assert(!s.calls.some(c=>/\/photo\?|\/prepare$|\/complete$/.test(c.url)));
+});
