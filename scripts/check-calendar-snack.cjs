@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    await page.waitForFunction(()=>document.querySelector('#open-meal-transfer').textContent==='식단 보내기');
    assert.equal(await page.locator('#open-meal-transfer').isDisabled(),false);assert.match(await page.locator('#day-char').getAttribute('src'),/full.png$/);
    assert.equal(await page.locator('[data-day="2026-12-01"] .day-seal').count(),1);
-   const payload=await page.evaluate(async()=>{const{selectMeals}=await import('./js/meal-transfer-model.js?v='+document.querySelector('script[src*="app.js"]').src.split('?v=')[1]);return selectMeals(snackQA.state.records,'2026-12-01').map(r=>r.meal)});assert.deepEqual(payload,['breakfast','lunch','dinner']);
+   const payload=await page.evaluate(async()=>{const{selectMeals}=await import('./js/meal-transfer-model.js?v='+document.querySelector('script[src*="app.js"]').src.split('?v=')[1]);return selectMeals(snackQA.state.records,'2026-12-01').map(r=>r.meal)});assert.deepEqual(payload,['breakfast','lunch','dinner','snack','snack']);
    await page.locator('#mon-prev').click();await page.locator('[data-day="2026-11-30"]').click();assert.equal(await page.locator('#day-slots').evaluate(s=>s.scrollLeft),0,'new day starts at breakfast');await end();
    await page.locator('[data-slot="snack"]').tap();await page.waitForFunction(()=>snackQA.state.records.some(r=>r.day==='2026-11-30')&&!snackQA.active);
    assert.equal(await page.evaluate(()=>new Date(snackQA.state.records.find(r=>r.day==='2026-11-30').takenAt).toISOString()),'2026-11-30T06:30:00.000Z');

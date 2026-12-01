@@ -10,7 +10,7 @@ export const RELEASES = [
     version: '1.1.5',
     date: '2026-12-01',
     time: '14:51',
-    build: 164,
+    build: 165,
     title: '간식 기록과 사진 저장을 더 편하게',
     changes: [
       '달력의 사진 칸을 옆으로 밀면 간식 칸이 보여요',

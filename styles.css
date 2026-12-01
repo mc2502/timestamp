@@ -908,6 +908,12 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 }
 .day-seal img { display: block; width: 28px; height: 28px; max-width: none; object-fit: contain; }
 .day-seal.is-miss { opacity: .42; }
+.day-seal.is-birthday.is-miss { filter: grayscale(1); }
+.day.is-birthday .num { color: #78628a; }
+.day.is-birthday[aria-pressed="true"] { --day-fill: #eee5f3; }
+.day.is-birthday[aria-pressed="true"] .num { color: #6a537e; }
+.day.is-birthday .num { position: relative; }
+.birthday-cake-mark { position: absolute; left: calc(50% + 9px); top: 2px; width: 12px; height: 12px; pointer-events: none; }
 /* 끼니 체크: 달력 칸의 점 세 개 (아침 · 점심 · 저녁 순), 남긴 끼니만 하늘색 */
 .day-dots { display: flex; align-items: center; gap: 3px; height: 30px; }
 .day-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(25, 31, 40, .14); }
@@ -925,6 +931,15 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 /* Keep the same text baseline when the relative date is absent. */
 .mc-head h3 small:empty::before { content: '\00a0'; }
 .mc-head > span { width: 150px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink3); white-space: nowrap; text-align: right; }
+.meal-card.is-birthday { background: linear-gradient(115deg, rgba(255,248,251,.94), rgba(245,250,255,.92)); }
+.meal-card.is-birthday .mc-head h3 { color: #78628a; }
+.meal-card.is-birthday .mc-head h3 small { width: auto; color: #78628a; }
+.meal-card.is-birthday .mc-head > span { text-align: right; } /* 좁은 화면에서도 축하 문구가 캐릭터 머리에 닿지 않게 */
+.meal-card.is-birthday .slot-ph.is-empty { border-color: rgba(152,130,166,.3); }
+.meal-card.is-birthday .slot-ph.is-empty:is(:active, .is-tapped, :focus-visible) { border-color: transparent; }
+.meal-card.is-birthday .slot-ph:disabled { cursor: default; }
+.meal-card.is-birthday .slot-ph:disabled:active { outline-color: transparent; border-color: rgba(152,130,166,.3); }
+#view-calendar.is-birthday-preview .meal-send { visibility: hidden; }
 @media (max-width: 374px) { .mc-head > span { width: 100%; text-align: left; } }
 .mc-body { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; margin-top: 10px; }
 /* 캐릭터 발이 사진 칸 아랫선에 서도록: 칸 밑 이름 줄(6 + 18)에서 그림 아래 투명 여백(84 × 9.4% ≈ 8)을 뺀 만큼 띄운다.

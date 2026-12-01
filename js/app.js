@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=164';
-import { readExifDate } from './exif.js?v=164';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=164';
-import * as db from './db.js?v=164';
-import { mealOrderIssue } from './meal-order.js?v=164';
-import { albumCaption } from './album-copy.js?v=164';
-import { calendarCaption } from './calendar-copy.js?v=164';
-import { createBackup, readBackup } from './backup.js?v=164';
-import { RELEASES, APP_VERSION } from './releases.js?v=164';
-import { initMealTransfer } from './meal-transfer.js?v=164';
-import { createMealRelay } from './meal-relay.js?v=164';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=164';
+} from './format.js?v=165';
+import { readExifDate } from './exif.js?v=165';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=165';
+import * as db from './db.js?v=165';
+import { mealOrderIssue } from './meal-order.js?v=165';
+import { albumCaption } from './album-copy.js?v=165';
+import { calendarCaption } from './calendar-copy.js?v=165';
+import { createBackup, readBackup } from './backup.js?v=165';
+import { RELEASES, APP_VERSION } from './releases.js?v=165';
+import { initMealTransfer } from './meal-transfer.js?v=165';
+import { createMealRelay } from './meal-relay.js?v=165';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=165';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '164';
+const APP_BUILD = '165';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -692,6 +692,8 @@ const slotOpenNote = (meal, at) => {
 };
 
 function pickForSlot(el) {
+  // 미래 생일은 테마 미리보기만. 사진의 날짜를 미래로 저장하지 않는다.
+  if (el.disabled || state.selectedDay > dayKey(new Date())) return;
   const meal = el.dataset.slot;
   const opens = slotOpensAt(state.selectedDay, meal);
   if (opens) { showToast(slotOpenNote(meal, opens)); return; }
@@ -1163,17 +1165,19 @@ function renderCalendar() {
     const full = got?.size === 3;
     const future = key > todayKey;
     const selected = key === state.selectedDay;
-    const cls = ['num', key === todayKey && 'today', selected && 'selected', future && 'off', got && 'has'].filter(Boolean).join(' ');
+    const birthday = isBirthday(key);
+    const cls = ['num', key === todayKey && 'today', selected && 'selected', future && !birthday && 'off', got && 'has'].filter(Boolean).join(' ');
     // 지난날인데 세 끼를 다 못 채웠으면 ‘못 채운 날’ 도장 (오늘 · 앞날은 아직 아니다)
     const missed = !full && key < todayKey && key >= firstKey;
     const said = full ? ', 세 끼 다 남김'
       : got?.size ? `, ${MAIN_MEALS.filter((m) => got.has(m)).map(mealLabel).join(' · ')} 남김`
         : got ? ', 간식만 남김' : '';
-    const st = full || missed ? calendarStamp(key, full, completionStamps) : null;
-    const mark = st ? `<span class="day-seal is-${st.who}${missed ? ' is-miss' : ''}" style="--stamp-angle:${calendarStampAngle(key)}deg" aria-hidden="true"><img class="day-face" src="${st.src}" alt="" width="28" height="28"></span>`
+    // 생일 도장만 앱을 열 때 고른 친구로 바뀐다. 기존 날짜의 저장된 도장은 그대로 둔다.
+    const st = birthday || full || missed ? calendarStamp(key, full, completionStamps, state.family) : null;
+    const mark = st ? `<span class="day-seal is-${st.who}${missed || (birthday && !full) ? ' is-miss' : ''}${birthday ? ` is-birthday${!full && !missed ? ' is-preview' : ''}` : ''}" style="--stamp-angle:${calendarStampAngle(key)}deg" aria-hidden="true"><img class="day-face" src="${st.src}" alt="" width="28" height="28"></span>`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
-    html += `<button class="day" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${said}${missed ? ', 못 채운 날' : ''}"${future ? ' disabled' : ''}>`
-      + `<span class="${cls}">${d}</span>${mark}</button>`;
+    html += `<button class="day${birthday ? ' is-birthday' : ''}" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${birthday ? ', 일군이 생일' : ''}${said}${missed ? ', 못 채운 날' : ''}${future && birthday ? ', 생일 미리보기' : ''}"${!canSelectCalendarDay(key, todayKey) ? ' disabled' : ''}>`
+      + `<span class="${cls}">${d}${birthday ? '<img class="birthday-cake-mark" src="assets/art/birthday/cake-mark-v1.svg" width="12" height="12" alt="" aria-hidden="true">' : ''}</span>${mark}</button>`;
   }
   $('#cal').innerHTML = html;
 }
@@ -1182,18 +1186,23 @@ function renderCalendar() {
 function renderDay() {
   const key = state.selectedDay;
   const d = fromDayKey(key);
+  const birthday = isBirthday(key);
+  const future = key > dayKey(new Date());
+  $('.meal-card').classList.toggle('is-birthday', birthday);
+  $('#view-calendar').classList.toggle('is-birthday-preview', birthday && future);
   const list = recordsOn(key); // 이른 사진부터
   const isToday = key === dayKey(new Date());
   const main = list.filter((r) => MAIN_MEALS.includes(r.meal));
   const got = new Set(main.map((r) => r.meal));
   mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:list.filter(r => [...MAIN_MEALS,'snack'].includes(r.meal)).map(r => r.id).join('|')});
   const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
-  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${relative ? '' : ' aria-hidden="true"'}>${relative}</small>`;
-  $('#day-say').textContent = calendarCaption(key, got, list.some(r => r.meal === 'snack'), isToday);
+  const dayTag = birthday ? '일군이 생일' : relative;
+  $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${dayTag ? '' : ' aria-hidden="true"'}>${dayTag}</small>`;
+  $('#day-say').textContent = birthday ? (future ? '미리 축하해요' : '생일 축하해요') : calendarCaption(key, got, list.some(r => r.meal === 'snack'), isToday);
   const meals = list.filter((r) => DAY_SLOTS.includes(r.meal));
   const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');
-  const src = mealArt(pose);
+  const src = birthday ? `assets/art/birthday/${state.family}-cake-v1.png` : mealArt(pose);
   if (char.getAttribute('src') !== src) char.src = src;
   const rail = $('#day-slots');
   const sameDay = daySlotsDay === key;
@@ -1207,11 +1216,12 @@ function renderDay() {
       const t = fmtClock(new Date(r.takenAt));
       const more = items.length > 1 ? `<span class="slot-more">+${items.length - 1}</span>` : '';
       const action = m === 'snack' ? `사진 ${items.length}장, 한 장 더 올리기` : '사진 바꾸기';
-      return `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}" aria-label="${label} ${t} ${action}"><img src="${thumbUrl(r)}" alt="">${more}</button>`
+      return `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}"${future ? ' disabled' : ''} aria-label="${label} ${t} ${action}"><img src="${thumbUrl(r)}" alt="">${more}</button>`
         + `<p class="slot-lb">${CHECK_SVG}${label}</p></div>`;
     }
     // 빈 칸: 아직 비어 있는 그릇 그림만 (글씨 없이). 누르면 이 끼니 사진을 올린다
-    return `<div class="slot"><button class="slot-ph is-empty${isToday ? ' is-today' : ''}" type="button" data-slot="${m}" aria-label="${label} 사진 올리기"><img class="slot-dish" src="assets/art/slot/${m}.png" alt=""></button>`
+    const dish = birthday ? `assets/art/birthday/slot-${m}-v1.png` : `assets/art/slot/${m}.png`;
+    return `<div class="slot"><button class="slot-ph is-empty${isToday ? ' is-today' : ''}" type="button" data-slot="${m}"${future ? ' disabled' : ''} aria-label="${label} ${future ? '사진은 해당 날짜부터 올릴 수 있어요' : '사진 올리기'}"><img class="slot-dish" src="${dish}" alt=""></button>`
       + `<p class="slot-lb is-wait">${label}</p></div>`;
   }).join('');
   // 시계 갱신이나 다른 탭의 갱신만으로 스와이프 위치·포커스를 잃지 않게 한다.

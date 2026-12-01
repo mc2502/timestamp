@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '164';
+const VERSION = '165';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -50,6 +50,12 @@ const SHELL = [
   './assets/art/seal-ring-rough.png',
   './assets/art/seal-disc-rough.png',
   './assets/art/calendar/ink-grain-v1.svg',
+  './assets/art/birthday/cake-mark-v1.svg',
+  ...['odung', 'perpeng'].flatMap(who => [
+    `./assets/art/birthday/${who}-cake-v1.png`,
+    `./assets/art/birthday/${who}-stamp-v1.png`,
+  ]),
+  ...['breakfast', 'lunch', 'dinner', 'snack'].map(meal => `./assets/art/birthday/slot-${meal}-v1.png`),
   ...['odung', 'perpeng'].flatMap((who) => [
     ...['breakfast', 'lunch', 'dinner', 'full', 'snack'].map((m) => `./assets/art/meal/${who}-${m}.png`),
     ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v${who === 'odung' ? 4 : 2}.png`),
@@ -66,6 +72,15 @@ const SHELL = [
 const ART_HASH = {
   'assets/art/album/odung.png': '04ebdeb66f0e',
   'assets/art/album/perpeng.png': 'badc585df962',
+  'assets/art/birthday/cake-mark-v1.svg': 'a6f381fe7fb1',
+  'assets/art/birthday/odung-cake-v1.png': '7c54a7563711',
+  'assets/art/birthday/odung-stamp-v1.png': '74e3857d5163',
+  'assets/art/birthday/perpeng-cake-v1.png': '986b952ccea5',
+  'assets/art/birthday/perpeng-stamp-v1.png': '5016d23bc34c',
+  'assets/art/birthday/slot-breakfast-v1.png': 'd5f18bb21fd7',
+  'assets/art/birthday/slot-dinner-v1.png': '3be5e710ad15',
+  'assets/art/birthday/slot-lunch-v1.png': '7f5a231a9e15',
+  'assets/art/birthday/slot-snack-v1.png': '07c6a16aae54',
   'assets/art/calendar/ink-grain-v1.svg': '86fc0d21d7ad',
   'assets/art/calendar/odung-complete-smile-v1.png': '332406da921f',
   'assets/art/calendar/odung-complete-smile-v2.png': 'a430a1b9f1b3',

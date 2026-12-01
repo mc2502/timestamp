@@ -17,6 +17,17 @@ const isDay = key => typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key)
   && new Date(`${key}T00:00:00Z`).toISOString().slice(0, 10) === key;
 const isVariant = i => Number.isInteger(i) && i >= 0 && i < COMPLETION_STAMPS.length;
 
+// 생일은 매년 같은 날짜. 미리 구경해도 실제 식사 완료 기록에는 영향을 주지 않는다.
+export const isBirthday = key => isDay(key) && key.slice(5) === '12-11';
+export const canSelectCalendarDay = (key, today) => isDay(key) && isDay(today) && (key <= today || isBirthday(key));
+
+function birthdayStamp(key, stamp, birthdayFamily) {
+  const who = ['odung', 'perpeng'].includes(birthdayFamily) ? birthdayFamily : stamp.who;
+  return isBirthday(key)
+    ? {...stamp, who, birthday: true, src: `assets/art/birthday/${who}-stamp-v1.png`}
+    : stamp;
+}
+
 // 실제 완료한 날 사이에서 적게 나온 도장을 먼저 고른다. 날짜를 추가하거나 지워도
 // 이미 정한 표정은 유지하고, 지웠다가 다시 채운 날에도 같은 도장을 돌려준다.
 export function assignCompletionStamps(days, previous = {}) {
@@ -38,11 +49,11 @@ export function assignCompletionStamps(days, previous = {}) {
   return assignments;
 }
 
-export function calendarStamp(key, complete, assignments) {
+export function calendarStamp(key, complete, assignments, birthdayFamily) {
   if (complete) {
     const i = assignments[key];
-    return COMPLETION_STAMPS[isVariant(i) ? i : Math.floor(dayHash(key) * COMPLETION_STAMPS.length)];
+    return birthdayStamp(key, COMPLETION_STAMPS[isVariant(i) ? i : Math.floor(dayHash(key) * COMPLETION_STAMPS.length)], birthdayFamily);
   }
   const who = dayHash(`${key}:incomplete`) < .5 ? 'odung' : 'perpeng';
-  return {who, face:'incomplete', src:`assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`};
+  return birthdayStamp(key, {who, face:'incomplete', src:`assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`}, birthdayFamily);
 }

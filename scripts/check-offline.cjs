@@ -64,6 +64,16 @@ const path=require('node:path');
     const r=await fetch(`assets/art/${name}.png`),im=await createImageBitmap(await r.blob());const result={ok:r.ok,width:im.width,height:im.height};im.close();return result;
    })));
    assert.deepEqual(snacks,[{ok:true,width:168,height:168},{ok:true,width:288,height:288},{ok:true,width:288,height:288}]);
+   const birthday=await page.evaluate(async()=>Promise.all([
+    ...['odung','perpeng'].flatMap(who=>[`${who}-cake-v1`,`${who}-stamp-v1`]),
+    ...['breakfast','lunch','dinner','snack'].map(meal=>`slot-${meal}-v1`),
+   ].map(async name=>{
+    const r=await fetch(`assets/art/birthday/${name}.png`),im=await createImageBitmap(await r.blob());
+    const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+    const result={ok:r.ok,width:im.width,height:im.height,cornerAlpha:x.getImageData(0,0,1,1).data[3]};im.close();return result;
+   })));
+   assert.deepEqual(birthday,[288,120,288,120,168,168,168,168].map(size=>({ok:true,width:size,height:size,cornerAlpha:0})));
+   assert.equal(await page.evaluate(async()=>(await fetch('assets/art/birthday/cake-mark-v1.svg')).ok),true);
    await context.setOffline(false);
   });
   await check('배포 전환 시 같은 그림 재다운로드 없음·다른 앱 캐시 유지',async()=>{
