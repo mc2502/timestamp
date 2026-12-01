@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=171';
-import { readExifDate } from './exif.js?v=171';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=171';
-import * as db from './db.js?v=171';
-import { mealOrderIssue } from './meal-order.js?v=171';
-import { albumCaption } from './album-copy.js?v=171';
-import { calendarCaption } from './calendar-copy.js?v=171';
-import { createBackup, readBackup } from './backup.js?v=171';
-import { RELEASES, APP_VERSION } from './releases.js?v=171';
-import { initMealTransfer } from './meal-transfer.js?v=171';
-import { createMealRelay } from './meal-relay.js?v=171';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=171';
+} from './format.js?v=172';
+import { readExifDate } from './exif.js?v=172';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=172';
+import * as db from './db.js?v=172';
+import { mealOrderIssue } from './meal-order.js?v=172';
+import { albumCaption } from './album-copy.js?v=172';
+import { calendarCaption } from './calendar-copy.js?v=172';
+import { createBackup, readBackup } from './backup.js?v=172';
+import { RELEASES, APP_VERSION } from './releases.js?v=172';
+import { initMealTransfer } from './meal-transfer.js?v=172';
+import { createMealRelay } from './meal-relay.js?v=172';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=172';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '171';
+const APP_BUILD = '172';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -982,11 +982,6 @@ function renderTodayCard(has, todayKey) {
   card.classList.toggle('is-done', done);
 }
 
-// 날짜 머리글: 오늘 · 어제는 그 말이 제목이고 날짜는 옆에 작게, 그 밖의 날은 날짜만
-function dayHeading(d) {
-  const rel = relDay(d);
-  return rel === '오늘' || rel === '어제' ? `${rel}<small>${monthDay(d)}</small>` : monthDay(d);
-}
 
 function tileHtml(r, animate) {
   const t = new Date(r.takenAt);
@@ -996,7 +991,7 @@ function tileHtml(r, animate) {
 }
 
 
-// 앨범: 윗줄엔 끼니 칩과 설정만. 오늘 날짜는 첫 묶음 머리글로 한 번만 (크게, 이게 화면의 제목)
+// 앨범: 윗줄엔 끼니 고르기와 설정만. 그 아래 오늘 카드와 사진 벽 (날짜 머리글 없이)
 function renderAlbum() {
   const has = state.records.length > 0;
   $('#album-intro').hidden = has || !state.loaded || !state.dbOk;
@@ -1018,28 +1013,27 @@ function renderAlbum() {
   const list = state.records.filter((r) => state.filter === 'all' || r.meal === state.filter);
   // 위 오른쪽 장수: 전체는 모든 사진, 끼니를 고르면 그 끼니 사진 수
   $('#album-meta').textContent = !has ? '' : state.filter === 'all' ? `총 ${state.records.length}장` : `${mealLabel(state.filter)} ${list.length}장`;
-  const byDay = new Map();
-  for (const r of list) {
-    if (!byDay.has(r.day)) byDay.set(r.day, []);
-    byDay.get(r.day).push(r);
-  }
   const todayKey = dayKey(new Date());
-  const keys = [...byDay.keys()].sort().reverse();
   renderTodayCard(has, todayKey);
   const animate = settings.effects && !reducedMotion();
-  // 끼니를 고르면 날짜로 나누지 않는다: 그 끼니 사진만 최신 순으로 세 칸씩 채워 내려간다 (칸 크기는 같다)
-  if (state.filter !== 'all') {
-    const tiles = list.slice().sort((a, b) => b.takenAt - a.takenAt).map((r) => tileHtml(r, animate)).join('');
-    $('#album-grid').innerHTML = list.length
-      ? `<section class="filtered" aria-label="${mealLabel(state.filter)} 사진"><div class="grid is-wrap">${tiles}</div></section>` : '';
-  } else $('#album-grid').innerHTML = keys.map((key) => {
-    const items = (byDay.get(key) || []).sort((a, b) => a.takenAt - b.takenAt); // 하루 안에서는 아침 → 점심 → 저녁 순
-    const d = fromDayKey(key);
-    const count = items.length ? `<b>${items.length}</b>장` : '아직 없어요';
-    const tiles = items.map((r) => tileHtml(r, animate)).join('');
-    return `<section aria-label="${monthDay(d)}"><div class="grid-day${key === todayKey ? ' is-today' : ''}"><h2>${dayHeading(d)}</h2><span>${count}</span></div>`
-      + `<div class="grid">${tiles}</div></section>`;
+  // 사진 벽: 앨범은 날짜로 묶지 않는다(날짜는 달력이 맡는다). 최신 사진부터 화면 끝까지 세 칸씩 꽉 채우고,
+  // 날짜는 사진 속 시간 스탬프가 말해 준다. 달이 바뀔 때만 작게 ‘11월’ (맨 위가 이번 달이면 생략).
+  // 끼니를 고르면 그 끼니 사진만 같은 벽으로
+  const now = new Date();
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+  let month = null;
+  const wall = list.slice().sort((a, b) => b.takenAt - a.takenAt).map((r) => {
+    const d = new Date(r.takenAt);
+    const m = d.getFullYear() * 12 + d.getMonth();
+    let head = '';
+    if (m !== month) {
+      if (month !== null || m !== thisMonth) head = `<h2 class="wall-month">${d.getFullYear() !== now.getFullYear() ? `${d.getFullYear()}년 ` : ''}${d.getMonth() + 1}월</h2>`;
+      month = m;
+    }
+    return head + tileHtml(r, animate);
   }).join('');
+  $('#album-grid').innerHTML = list.length
+    ? `<section class="wall" aria-label="${state.filter === 'all' ? '모든 사진' : `${mealLabel(state.filter)} 사진`}">${wall}</section>` : '';
 
   const emptyFilter = has && list.length === 0;
   $('#filter-empty').hidden = !emptyFilter;
