@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=158';
-import { readExifDate } from './exif.js?v=158';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=158';
-import * as db from './db.js?v=158';
-import { mealOrderIssue } from './meal-order.js?v=158';
-import { albumCaption } from './album-copy.js?v=158';
-import { calendarCaption } from './calendar-copy.js?v=158';
-import { createBackup, readBackup } from './backup.js?v=158';
-import { RELEASES, APP_VERSION } from './releases.js?v=158';
-import { initMealTransfer } from './meal-transfer.js?v=158';
-import { createMealRelay } from './meal-relay.js?v=158';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=158';
+} from './format.js?v=159';
+import { readExifDate } from './exif.js?v=159';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=159';
+import * as db from './db.js?v=159';
+import { mealOrderIssue } from './meal-order.js?v=159';
+import { albumCaption } from './album-copy.js?v=159';
+import { calendarCaption } from './calendar-copy.js?v=159';
+import { createBackup, readBackup } from './backup.js?v=159';
+import { RELEASES, APP_VERSION } from './releases.js?v=159';
+import { initMealTransfer } from './meal-transfer.js?v=159';
+import { createMealRelay } from './meal-relay.js?v=159';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=159';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '158';
+const APP_BUILD = '159';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1886,11 +1886,11 @@ function toggleFit() {
   setTimeout(() => { if (ed === mine && ed.crop !== to && performance.now() - start > dur + 100) done(); }, dur + 160);
 }
 
-const PHOTO_TURN_MS = 190;
+const PHOTO_TURN_MS = 240;
 function editorTurnAngle(e) {
   if (!e?.turnMotion) return 0;
   const p = clamp((performance.now() - e.turnMotion.start) / PHOTO_TURN_MS, 0, 1);
-  return e.turnMotion.from * (1 - p) ** 3;
+  return e.turnMotion.from * (1 + Math.cos(Math.PI * p)) / 2;
 }
 
 function stopEditorTurn(e) {
@@ -1902,7 +1902,8 @@ function stopEditorTurn(e) {
 
 function animateEditorTurn(e, from) {
   stopEditorTurn(e);
-  if (!settings.effects || reducedMotion()) return;
+  // 직접 돌리는 사진의 움직임은 ‘셔터 소리 · 스탬프 효과’ 설정과 별개다.
+  if (reducedMotion()) return;
   const motion = e.turnMotion = { from, start: performance.now() };
   const finish = () => {
     if (ed !== e || e.turnMotion !== motion) return;
@@ -2389,7 +2390,7 @@ async function showViewerTurn(mine, next) {
   const holder = V.img.parentElement;
   const before = V.img.getBoundingClientRect();
   const oldScale = Math.min(before.width / V.img.naturalWidth, before.height / V.img.naturalHeight);
-  const animate = settings.effects && !reducedMotion() && V.img.animate && Number.isFinite(oldScale) && oldScale > 0;
+  const animate = !reducedMotion() && V.img.animate && Number.isFinite(oldScale) && oldScale > 0;
   let copy, motion, resize;
   if (animate) {
     copy = V.img.cloneNode(false);
@@ -2412,7 +2413,7 @@ async function showViewerTurn(mine, next) {
     const scale = Math.min(after.width / next.img.naturalWidth, after.height / next.img.naturalHeight) / oldScale;
     holder.style.height = `${before.height}px`;
     V.img.style.height = `${after.height}px`;
-    const timing = { duration: PHOTO_TURN_MS, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'both' };
+    const timing = { duration: PHOTO_TURN_MS, easing: 'ease-in-out', fill: 'both' };
     motion = copy.animate([
       { transform: 'translate(-50%, -50%) rotate(0deg) scale(1)' },
       { transform: `translate(-50%, -50%) rotate(90deg) scale(${scale})` },

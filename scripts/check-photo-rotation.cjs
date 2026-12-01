@@ -32,7 +32,8 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
    if(width===402){
     await page.emulateMedia({reducedMotion:'no-preference'});
     const motion=await page.evaluate(async()=>{
-     qa.settings.effects=true;qa.ed.style='basic';qa.changed();
+     // The setting is specifically for stamp/sound effects, not manual photo rotation.
+     qa.settings.effects=false;qa.ed.style='basic';qa.changed();
      const canvas=document.querySelector('#preview-canvas'),ctx=canvas.getContext('2d');
      const stamp=qa.ed.stampLayer.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
      const frames=[];
@@ -89,13 +90,14 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
    if(width===402){
     await page.evaluate(async()=>{const rec={id:'landscape',day:'2026-12-01',meal:'snack',takenAt:Date.now(),createdAt:Date.now()-1000,style:'none',blob:photo,thumb:photo,width:800,height:600};await qa.db.put(rec);qa.state.records=await qa.db.all();qa.openViewer(rec.id);window.original=rec;});
     await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.evaluate(()=>qa.settings.effects=false);
     await page.locator('#vw-img').evaluate(img=>img.decode());
     for(const [i,colors] of [['B','R','Y','G'],['Y','B','G','R'],['G','Y','R','B'],['R','G','B','Y']].entries()){
      await page.locator('#vw-rotate').click();
      if(i===0){
       await page.waitForSelector('.photo-turn-preview',{state:'attached'});
       const duration=await page.locator('.photo-turn-preview').evaluate(el=>el.getAnimations()[0]?.effect.getTiming().duration);
-      assert.ok(duration>0&&duration<=220,'saved photo has a brief turn animation');
+      assert.ok(duration>0&&duration<=280,'saved photo has a brief turn animation even with stamp effects off');
      }
      await page.waitForFunction(()=>!qa.vw.busy);
      assert.equal(await page.locator('.photo-turn-preview').count(),0);
