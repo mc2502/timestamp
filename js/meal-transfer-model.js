@@ -1,7 +1,9 @@
-import { mealBatchIssue } from './meal-order.js?v=168';
+import { mealBatchIssue } from './meal-order.js?v=169';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
+// PS.Fit에는 간식을 두 장까지 보낸다: 그날 먼저 남긴 간식 1 · 간식 2 (달력 칸 이름과 같은 순서)
+export const SNACK_LIMIT = 2;
 export const transferMealName = i => i < 3 ? MEAL_NAMES[i] : `간식 ${i - 2}`;
 // Calendar days, independent of daylight-saving offsets; today is supplied by the app.
 export function recentMealDay(day, today) {
@@ -39,7 +41,7 @@ export function selectMeals(records, day, frozenItems = null) {
     return found[0] || null;
   });
   const snacks = local.filter(r => r.meal === 'snack').sort((a,b) => (a.takenAt || 0) - (b.takenAt || 0) || String(a.id).localeCompare(String(b.id)));
-  return [...meals, ...snacks];
+  return [...meals, ...snacks.slice(0, SNACK_LIMIT)];
 }
 export async function photoHash(blob) {
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());

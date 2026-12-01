@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=168';
-import { readExifDate } from './exif.js?v=168';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=168';
-import * as db from './db.js?v=168';
-import { mealOrderIssue } from './meal-order.js?v=168';
-import { albumCaption } from './album-copy.js?v=168';
-import { calendarCaption } from './calendar-copy.js?v=168';
-import { createBackup, readBackup } from './backup.js?v=168';
-import { RELEASES, APP_VERSION } from './releases.js?v=168';
-import { initMealTransfer } from './meal-transfer.js?v=168';
-import { createMealRelay } from './meal-relay.js?v=168';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=168';
+} from './format.js?v=169';
+import { readExifDate } from './exif.js?v=169';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=169';
+import * as db from './db.js?v=169';
+import { mealOrderIssue } from './meal-order.js?v=169';
+import { albumCaption } from './album-copy.js?v=169';
+import { calendarCaption } from './calendar-copy.js?v=169';
+import { createBackup, readBackup } from './backup.js?v=169';
+import { RELEASES, APP_VERSION } from './releases.js?v=169';
+import { initMealTransfer } from './meal-transfer.js?v=169';
+import { createMealRelay } from './meal-relay.js?v=169';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=169';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '168';
+const APP_BUILD = '169';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1213,19 +1213,20 @@ function renderDay() {
   else if (rail.clientWidth) daySlotsScroll = rail.scrollLeft;
   const disabled = future ? ' disabled' : '';
   // 사진이 있는 칸: 누르면 사진 보기에서 지우거나 바꾼다
-  const filled = (m, r, more = 0) => `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}" data-photo="${r.id}"${disabled} aria-label="${mealLabel(m)} ${fmtClock(new Date(r.takenAt))} 사진 보기, 지우거나 바꾸기"><img src="${thumbUrl(r)}" alt="">${more ? `<span class="slot-more">+${more}</span>` : ''}</button>`
-    + `<p class="slot-lb">${CHECK_SVG}${mealLabel(m)}</p></div>`;
+  const filled = (m, r, more = 0, label = mealLabel(m)) => `<div class="slot"><button class="slot-ph" type="button" data-slot="${m}" data-photo="${r.id}"${disabled} aria-label="${label} ${fmtClock(new Date(r.takenAt))} 사진 보기, 지우거나 바꾸기"><img src="${thumbUrl(r)}" alt="">${more ? `<span class="slot-more">+${more}</span>` : ''}</button>`
+    + `<p class="slot-lb">${CHECK_SVG}${label}</p></div>`;
   // 빈 칸: 아직 비어 있는 그릇 그림만 (글씨 없이). 누르면 이 끼니 사진을 올린다
-  const empty = (m, dish) => `<div class="slot"><button class="slot-ph is-empty${isToday ? ' is-today' : ''}" type="button" data-slot="${m}"${disabled} aria-label="${mealLabel(m)} ${future ? '사진은 해당 날짜부터 올릴 수 있어요' : '사진 올리기'}"><img class="slot-dish" src="${dish}" alt=""></button>`
-    + `<p class="slot-lb is-wait">${mealLabel(m)}</p></div>`;
+  const empty = (m, dish, label = mealLabel(m)) => `<div class="slot"><button class="slot-ph is-empty${isToday ? ' is-today' : ''}" type="button" data-slot="${m}"${disabled} aria-label="${label} ${future ? '사진은 해당 날짜부터 올릴 수 있어요' : '사진 올리기'}"><img class="slot-dish" src="${dish}" alt=""></button>`
+    + `<p class="slot-lb is-wait">${label}</p></div>`;
   const markup = MAIN_MEALS.map((m) => {
     const items = list.filter((r) => r.meal === m);
     return items.length ? filled(m, items[0], items.length - 1)
       : empty(m, birthday ? `assets/art/birthday/slot-${m}-v1.png` : `assets/art/slot/${m}.png`);
   }).join('')
     // 간식은 사진마다 한 칸, 그 뒤에 빈 간식 칸 하나. 빈 칸 그림은 디저트 컵 · 쿠키 병을 번갈아
-    + snacks.map((r) => filled('snack', r)).join('')
-    + empty('snack', birthday ? 'assets/art/birthday/slot-snack-v1.png' : `assets/art/slot/${snacks.length % 2 ? 'snack-2' : 'snack'}.png`);
+    // 간식 칸이 하나뿐이면 ‘간식’, 둘 이상이면 ‘간식 1’ · ‘간식 2’ …
+    + snacks.map((r, i) => filled('snack', r, 0, `간식 ${i + 1}`)).join('')
+    + empty('snack', birthday ? 'assets/art/birthday/slot-snack-v1.png' : `assets/art/slot/${snacks.length % 2 ? 'snack-2' : 'snack'}.png`, snacks.length ? `간식 ${snacks.length + 1}` : '간식');
   // 시계 갱신이나 다른 탭의 갱신만으로 스와이프 위치·포커스를 잃지 않게 한다.
   if (markup !== daySlotsMarkup) { rail.innerHTML = markup; daySlotsMarkup = markup; }
   if (!sameDay || rail.scrollLeft !== daySlotsScroll) restoreDaySlotsScroll();

@@ -40,15 +40,22 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    if(out&&width===402)await page.screenshot({path:path.join(out,`${engine}-calendar-snack-end.png`)});
    // A real tap still works after dragging. Each snack gets its own slot, followed by one empty slot.
    const emptySnack='[data-slot="snack"]:not([data-photo])',dish=()=>page.locator(emptySnack+' .slot-dish').getAttribute('src');
+   const snackLabels=()=>page.locator('[data-slot="snack"]').evaluateAll(b=>b.map(e=>e.closest('.slot').querySelector('.slot-lb').textContent.trim()));
+   assert.deepEqual(await snackLabels(),['간식'],'a lone snack slot is just 간식');
    assert.match(await dish(),/slot\/snack\.png$/);
    await page.evaluate(()=>autoPhoto=true);
    await page.locator(emptySnack).tap();await page.waitForFunction(()=>snackQA.state.records.length===1&&!snackQA.active);
    const firstId=await page.evaluate(()=>snackQA.state.records[0].id);
    assert.equal(await page.locator('[data-slot="snack"]').count(),2);assert.equal(await page.locator(emptySnack).count(),1);
    assert.match(await dish(),/slot\/snack-2\.png$/,'the next empty snack slot shows the other dish');
+   assert.deepEqual(await snackLabels(),['간식 1','간식 2'],'two or more snack slots are numbered');
    await page.waitForTimeout(240);await page.locator(emptySnack).tap();await page.waitForFunction(()=>snackQA.state.records.length===2&&!snackQA.active);
    assert.ok(await page.evaluate(id=>snackQA.state.records.some(r=>r.id===id),firstId));
    assert.equal(await page.locator('[data-slot="snack"]').count(),3);assert.equal(await page.locator('#day-slots .slot-more').count(),0);
+   assert.deepEqual(await snackLabels(),['간식 1','간식 2','간식 3']);
+   // Labels stay inside their own tile, even on the narrowest screen.
+   const fits=await page.locator('#day-slots .slot').evaluateAll(slots=>slots.map(slot=>{const t=slot.getBoundingClientRect(),l=slot.querySelector('.slot-lb'),r=document.createRange();r.selectNodeContents(l);const b=r.getBoundingClientRect();return b.left>=t.left-0.5&&b.right<=t.right+0.5}));
+   assert.ok(fits.every(Boolean),'every slot label fits its tile: '+JSON.stringify(fits));
    assert.match(await dish(),/slot\/snack\.png$/);
    assert.match(await page.locator(`[data-photo="${firstId}"]`).getAttribute('aria-label'),/지우거나 바꾸기/);
    // A photo slot opens the photo viewer instead of the picker; replacing from there stays stamp-free and in place.

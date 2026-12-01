@@ -53,7 +53,7 @@ test('minimal sent receipts survive reload, remain account/date scoped and canno
   assert.deepEqual([...values.values()],['completed']);delete globalThis.localStorage;
 });
 
-test('all snacks join the three main meals in stable time order; frozen jobs keep their exact list',async()=>{
+test('up to two snacks join the three main meals in stable time order; frozen jobs keep their exact list',async()=>{
  const {selectMeals}=await import('../js/meal-transfer-model.js');
  const main=['breakfast','lunch','dinner'].map((meal,i)=>({meal,id:'p'+i,day:status.day,takenAt:i}));
  const snacks=[{meal:'snack',id:'s2',day:status.day,takenAt:5},{meal:'snack',id:'s1',day:status.day,takenAt:4}];
@@ -64,6 +64,9 @@ test('all snacks join the three main meals in stable time order; frozen jobs kee
  const next=selectMeals([...main,...snacks.slice(0,1),{...snacks[0],id:'new-snack'}],status.day,items);
  assert.deepEqual(next.map(p=>p?.id),['p0','p1','p2',undefined,'s2']);
  assert.deepEqual(selectMeals([...main,...snacks],status.day,items.slice(0,3)).map(p=>p.id),['p0','p1','p2']);
+ // A third snack stays on the device: only the first two by time are sent.
+ const third={meal:'snack',id:'s0',day:status.day,takenAt:9};
+ assert.deepEqual(selectMeals([...main,third,...snacks],status.day).map(p=>p.id),['p0','p1','p2','s1','s2']);
 });
 test('variable snack status, dynamic confirmation count and missing frozen snack are handled safely',()=>{
  const items=['breakfast','lunch','dinner','snack','snack'].map((meal,i)=>({meal,state:'registered',photoId:'p'+i,hash:'h',comment:''}));

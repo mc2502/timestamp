@@ -270,16 +270,17 @@ const server = http.createServer((req, res) => {
       await page.evaluate(async()=>{const p=(await transferQA.db.all()).find(r=>r.meal==='dinner');await transferQA.db.put({...p,id:'changed-dinner'},p.id)});
       await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.calls.length),n);assert.match(await page.locator('.transfer-message').textContent(),/사진이 바뀌었어요/);await close();
     });
-    await check('all snack photos and separate comments survive partial sends without duplicating or extending the frozen batch', async () => {
+    await check('the first two snack photos and separate comments survive partial sends without duplicating or extending the frozen batch', async () => {
       await page.evaluate(async()=>{
         fake.id='snack-account';fake.mode='normal';window.baseSnackRecords=await transferQA.db.all();
         const p=baseSnackRecords.find(r=>r.meal==='dinner');
         for(let i=0;i<4;i++)await transferQA.db.put({...p,meal:'snack',id:'extra-snack-'+i,takenAt:p.takenAt+100+i});
       });
-      await open();assert.equal(await page.locator('.transfer-photo').count(),7);
-      assert.deepEqual(await page.locator('.transfer-photo b').allTextContents(),['아침','점심','저녁','1','2','3','4']);
-      assert.match(await page.locator('.transfer-photo').nth(6).getAttribute('aria-label'),/간식 4 사진 코멘트/);
-      assert.equal(await page.locator('.transfer-snack-heading span').textContent(),'4장');
+      // Four snacks on the device, but PS.Fit gets only the first two by time (간식 1 · 2).
+      await open();assert.equal(await page.locator('.transfer-photo').count(),5);
+      assert.deepEqual(await page.locator('.transfer-photo b').allTextContents(),['아침','점심','저녁','1','2']);
+      assert.match(await page.locator('.transfer-photo').nth(4).getAttribute('aria-label'),/간식 2 사진 코멘트/);
+      assert.equal(await page.locator('.transfer-snack-heading span').textContent(),'2장');
       for(const [width,height] of [[320,568],[402,874]]){
         await page.setViewportSize({width,height});await page.locator('.transfer-primary').scrollIntoViewIfNeeded();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -288,18 +289,19 @@ const server = http.createServer((req, res) => {
         if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`snacks-${width}.png`)});
       }
       await page.setViewportSize({width:402,height:874});
-      for(let i=3;i<7;i++){
+      for(let i=3;i<5;i++){
         await page.locator('.transfer-photo').nth(i).click();assert.equal(await page.locator('#transfer-comment-title').textContent(),`간식 ${i-2} 사진`);
         await page.locator('#transfer-comment').fill(`간식 메모 ${i-2}`);await click('.transfer-primary');await idle();
       }
-      await close();await open();assert.deepEqual((await page.locator('.transfer-caption').allTextContents()).slice(-4),['간식 메모 1','간식 메모 2','간식 메모 3','간식 메모 4']);
+      await close();await open();assert.deepEqual((await page.locator('.transfer-caption').allTextContents()).slice(-2),['간식 메모 1','간식 메모 2']);
       await page.evaluate(()=>fake.mode='partial-snack');await click('.transfer-primary');await idle();
       assert.equal(await page.locator('.transfer-primary').textContent(),'남은 사진 1장 보내기');
-      const first=await page.evaluate(()=>fake.calls.at(-1));assert.equal(first.items.length,7);assert.equal(first.items[6].meal,'snack');assert.equal(first.items[6].comment,'간식 메모 4');
+      const first=await page.evaluate(()=>fake.calls.at(-1));assert.equal(first.items.length,5);assert.equal(first.items[4].meal,'snack');assert.equal(first.items[4].comment,'간식 메모 2');
+      assert.deepEqual(first.items.slice(3).map(i=>i.photoId),['extra-snack-0','extra-snack-1']);
       await close();await page.evaluate(async()=>{const p=(await transferQA.db.all()).find(r=>r.meal==='snack');await transferQA.db.put({...p,id:'later-snack'});fake.mode='normal'});
-      await open();assert.equal(await page.locator('.transfer-photo').count(),7);
-      await click('.transfer-primary');await idle();const last=await page.evaluate(()=>fake.calls.at(-1));assert.deepEqual(last.photoIds,['extra-snack-3']);assert.equal(last.requestId,first.requestId);
-      assert.equal(await page.locator('.transfer-primary').textContent(),'최종 등록하기');assert.match(await page.locator('.transfer-message').textContent(),/7장/);
+      await open();assert.equal(await page.locator('.transfer-photo').count(),5);
+      await click('.transfer-primary');await idle();const last=await page.evaluate(()=>fake.calls.at(-1));assert.deepEqual(last.photoIds,['extra-snack-1']);assert.equal(last.requestId,first.requestId);
+      assert.equal(await page.locator('.transfer-primary').textContent(),'최종 등록하기');assert.match(await page.locator('.transfer-message').textContent(),/5장/);
       const n=await page.evaluate(()=>fake.completeCalls);await click('.transfer-primary');assert.equal(await page.evaluate(()=>fake.completeCalls),n);await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.completeCalls),n+1);
       await close();await page.evaluate(async()=>{for(const p of await transferQA.db.all())if(p.meal==='snack')await transferQA.db.remove(p.id);fake.id='fresh-account';fake.mode='normal'});
     });
