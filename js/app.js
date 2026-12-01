@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=170';
-import { readExifDate } from './exif.js?v=170';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=170';
-import * as db from './db.js?v=170';
-import { mealOrderIssue } from './meal-order.js?v=170';
-import { albumCaption } from './album-copy.js?v=170';
-import { calendarCaption } from './calendar-copy.js?v=170';
-import { createBackup, readBackup } from './backup.js?v=170';
-import { RELEASES, APP_VERSION } from './releases.js?v=170';
-import { initMealTransfer } from './meal-transfer.js?v=170';
-import { createMealRelay } from './meal-relay.js?v=170';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=170';
+} from './format.js?v=171';
+import { readExifDate } from './exif.js?v=171';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=171';
+import * as db from './db.js?v=171';
+import { mealOrderIssue } from './meal-order.js?v=171';
+import { albumCaption } from './album-copy.js?v=171';
+import { calendarCaption } from './calendar-copy.js?v=171';
+import { createBackup, readBackup } from './backup.js?v=171';
+import { RELEASES, APP_VERSION } from './releases.js?v=171';
+import { initMealTransfer } from './meal-transfer.js?v=171';
+import { createMealRelay } from './meal-relay.js?v=171';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=171';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '170';
+const APP_BUILD = '171';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -449,8 +449,8 @@ function bindPull() {
   };
 
   document.addEventListener('touchstart', (e) => {
-    // 사진 칸을 옆으로 넘기는 동안 아래 방향으로 조금 흔들려도 새로고침하지 않는다.
-    if (refreshing || openSheets.length || e.touches.length !== 1 || window.scrollY > 0 || e.target.closest('#day-slots')) { startY = null; return; }
+    // 사진 칸을 옆으로 넘기거나 흰 막대를 끄는 동안 아래 방향으로 조금 흔들려도 새로고침하지 않는다.
+    if (refreshing || openSheets.length || e.touches.length !== 1 || window.scrollY > 0 || e.target.closest('#day-slots, #filters, .tabs')) { startY = null; return; }
     startY = e.touches[0].clientY;
   }, { passive: true });
 
@@ -547,6 +547,7 @@ function bindEvents() {
   // 가운데 카메라는 바로 촬영. 앨범에서 고르기는 앨범 탭 위 버튼으로 (자주 쓰지 않으니까)
   bindAddButton();
   bindDaySlots();
+  bindPillDrags();
   $('#input-photo').addEventListener('change', (e) => handleFile(e.target.files?.[0]));
   $('#input-camera').addEventListener('change', (e) => handleFile(e.target.files?.[0], { camera: true }));
   for (const input of [$('#input-photo'), $('#input-camera')]) input.addEventListener('cancel', () => { pickingFile = false; pendingTarget = null; resumeReload(); });
@@ -1073,6 +1074,76 @@ function revealDaySlot(meal) {
     daySlotsScroll = rail.scrollWidth - rail.clientWidth;
     restoreDaySlotsScroll();
   }
+}
+
+// 흰 막대 끌기: 앨범 끼니 거르기 · 아래 앨범 ↔ 달력 탭. 막대 위에서 손가락을 옆으로 움직이면 흰 손잡이가 따라오고,
+// 놓으면 가까운 칸에 붙어 그 칸으로 바뀐다. 거의 움직이지 않은 누르기는 원래처럼 누르기로 둔다.
+function dragPill(bar, { skip = () => false, at, paint, pick, settle }) {
+  let start = null, moved = false, blockClick = 0;
+  bar.addEventListener('pointerdown', (e) => {
+    blockClick = 0; // 새로 누르면 바로 누르기로 받는다
+    if (e.button > 0 || skip(e)) return;
+    start = { id: e.pointerId, x: e.clientX };
+    moved = false;
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    if (!moved) {
+      if (Math.abs(e.clientX - start.x) < 8) return;
+      moved = true;
+      try { bar.setPointerCapture(e.pointerId); } catch { /* 잡지 못해도 움직임은 받는다 */ }
+      bar.classList.add('is-dragging');
+    }
+    paint(at(e));
+  });
+  const end = (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dragged = moved;
+    start = null;
+    moved = false;
+    if (!dragged) return;
+    // 끈 뒤 손을 뗀 자리의 누르기는 받지 않는다 (바꾸기는 여기서 한 번만)
+    blockClick = performance.now() + 400;
+    bar.classList.toggle('is-dragging', false);
+    if (e.type === 'pointerup') pick(Math.round(at(e)));
+    settle();
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', (e) => {
+    if (performance.now() < blockClick) { e.preventDefault(); e.stopPropagation(); }
+  }, { capture: true });
+}
+
+function bindPillDrags() {
+  const near = (els, i) => els.forEach((el, k) => el.classList.toggle('is-near', k === i));
+  // 끼니 거르기: 다섯 칸 (전체 · 아침 · 점심 · 저녁 · 간식)
+  const filters = $('#filters');
+  const n = FILTERS.length;
+  dragPill(filters, {
+    at: (e) => {
+      const r = filters.getBoundingClientRect();
+      const w = (r.width - 8) / n; // 한 칸 너비 = 손잡이 너비
+      return clamp((e.clientX - r.left - 4 - w / 2) / Math.max(1, w * (n - 1)), 0, 1) * (n - 1);
+    },
+    paint: (p) => { filters.style.setProperty('--i', p.toFixed(3)); near($$('[data-filter]', filters), Math.round(p)); },
+    pick: (i) => { if (FILTERS[i][0] !== state.filter) setFilter(FILTERS[i][0]); },
+    settle: () => {
+      filters.style.setProperty('--i', String(Math.max(0, FILTERS.findIndex(([id]) => id === state.filter))));
+      near($$('[data-filter]', filters), -1);
+    },
+  });
+  // 아래 탭: 앨범 ↔ 달력 (가운데 카메라 버튼은 원래대로 누르기 · 길게 누르기)
+  const bar = $('.tabs-in');
+  const tabs = [$('.tab[data-view="album"]'), $('.tab[data-view="calendar"]')];
+  const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  dragPill(bar, {
+    skip: (e) => Boolean(e.target.closest('.add, .add-pop')),
+    at: (e) => clamp((e.clientX - mid(tabs[0])) / Math.max(1, mid(tabs[1]) - mid(tabs[0])), 0, 1),
+    paint: (t) => { bar.style.setProperty('--t', t.toFixed(3)); near(tabs, Math.round(t)); },
+    pick: (i) => { const view = i ? 'calendar' : 'album'; if (view !== state.view) showView(view); },
+    settle: () => near(tabs, -1),
+  });
 }
 
 function bindDaySlots() {
