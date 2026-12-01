@@ -31,3 +31,20 @@ test('snacks use immutable photo identity, skip only the matching uploaded snack
  await s.api.connect({});await s.api.send({accountId:account.id,day:'2026-11-29',requestId:'r',items},[{photoId:'p4',blob:new Blob(['photo'])}]);
  assert.equal(s.calls.filter(c=>c.url.includes('/photo?')).length,1);
 });
+test('calendar and sheet share in-flight inspection; different days wait without caching results',async()=>{
+ const pending=[];const s=setup(async url=>{
+  if(url.endsWith('/connect'))return {token,account};
+  return new Promise(resolve=>pending.push({url,resolve}));
+ });await s.api.connect({});
+ const a=s.api.inspect('2026-12-01'),b=s.api.inspect('2026-12-01'),c=s.api.inspect('2026-11-30');
+ assert.equal(a,b);await new Promise(setImmediate);assert.equal(pending.length,1);
+ pending[0].resolve({day:'2026-12-01'});assert.deepEqual(await b,{day:'2026-12-01'});await new Promise(setImmediate);assert.equal(pending.length,2);
+ pending[1].resolve({day:'2026-11-30'});await c;
+ const again=s.api.inspect('2026-12-01');await new Promise(setImmediate);assert.equal(pending.length,3);pending[2].resolve({fresh:true});assert.deepEqual(await again,{fresh:true});
+});
+test('queued inspection never adopts a different account and failed reads are not cached',async()=>{
+ let finish,reads=0;const s=setup(url=>url.endsWith('/connect')?{token,account}:new Promise(resolve=>{reads++;finish=resolve}));await s.api.connect({});
+ const first=s.api.inspect('2026-12-01'),next=s.api.inspect('2026-11-30');const rejected=assert.rejects(next,/ACCOUNT_CHANGED/);await new Promise(setImmediate);
+ s.storage.setItem('timestamp-meal-connection',JSON.stringify({token:'b'.repeat(43),account:{id:'other'}}));finish({status:502,body:{error:'PROVIDER_CHANGED'}});await assert.rejects(first,/PROVIDER_CHANGED/);await rejected;assert.equal(reads,1);
+ const fresh=s.api.inspect('2026-12-01');await new Promise(setImmediate);assert.equal(reads,2);finish({ok:true});assert.deepEqual(await fresh,{ok:true});
+});

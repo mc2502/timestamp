@@ -40,7 +40,7 @@ const server = http.createServer((req, res) => {
       inspect: async (day, requestId) => {
         if (fake.delayedDay === day) { window.delayedStarted=true; await new Promise(r=>window.finishDelayed=r);window.delayedFinished=true;return {...empty(day),conflicts:['lunch']}; }
         if (fake.mode === 'offline') throw new Error('network');
-        if (['PROVIDER_CHANGED','PROVIDER_UNAVAILABLE'].includes(fake.mode)) throw new Error(fake.mode);
+        if (['PROVIDER_CHANGED','PROVIDER_UNAVAILABLE','BUSY'].includes(fake.mode)) throw new Error(fake.mode);
         if (fake.mode === 'wrong-account') return {...empty(day),accountId:'another-account'};
         const status = structuredClone(fake.jobs[`${fake.id}:${day}`] || empty(day));
         if (fake.mode === 'conflict') status.conflicts = ['lunch'];
@@ -208,11 +208,12 @@ const server = http.createServer((req, res) => {
     });
     await check('unreadable provider pages stay on the meal screen without requesting reconnection or enabling sends', async () => {
       const sent=await page.evaluate(()=>fake.calls.length);
-      for(const [mode,message] of [['PROVIDER_CHANGED','식단 화면을 읽지 못했어요'],['PROVIDER_UNAVAILABLE','식단 화면을 가져오지 못했어요'],['offline','식단 등록 여부를 확인하지 못했어요']]){
+      for(const [mode,message] of [['PROVIDER_CHANGED','식단 화면을 읽지 못했어요'],['PROVIDER_UNAVAILABLE','식단 화면을 가져오지 못했어요'],['offline','식단 등록 여부를 확인하지 못했어요'],['BUSY','앞선 식단 확인이 아직 끝나지 않았어요']]){
         await page.evaluate(mode=>fake.mode=mode,mode);await open();
         assert(await page.locator('[data-panel="batch"]').isVisible());
         assert(!(await page.locator('.transfer-login').isVisible()));
         assert.equal(await page.locator('.transfer-account strong').textContent(),await page.evaluate(()=>fake.name));
+        assert.equal(await page.locator('.transfer-thumb img').count(),3,'remote failures must preserve all local photo previews');
         assert((await page.locator('.transfer-message').textContent()).includes(message));
         assert(!(await page.locator('.transfer-message').textContent()).includes('연결'));
         assert.equal(await page.locator('.transfer-primary').textContent(),'다시 확인하기');

@@ -17,6 +17,24 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
     return value;
   }
   const json = (path, body, options = {}) => request(path, {method:'POST', body:JSON.stringify(body), headers:{'Content-Type':'application/json'}, ...options});
+  const inspections = new Map();
+  let inspectionTail = Promise.resolve();
+  function inspect(day, requestId) {
+    const identity = saved()?.token;
+    const key = JSON.stringify([identity, day, requestId || null]);
+    if (inspections.has(key)) return inspections.get(key);
+    // Calendar checks and the opened sheet share one in-flight read. Different
+    // dates wait their turn, so they cannot collide on the account's session.
+    const task = inspectionTail.then(() => {
+      if (saved()?.token !== identity) throw new Error('ACCOUNT_CHANGED');
+      return request(`/v1/inspect?${new URLSearchParams({day, ...(requestId ? {requestId} : {})})}`);
+    });
+    inspections.set(key, task);
+    inspectionTail = task.then(() => {}, () => {});
+    void task.then(() => inspections.delete(key), () => inspections.delete(key));
+    return task;
+  }
+
   return {
     needsLogin: () => !saved(),
     connectionId: () => saved()?.account?.id || null,
@@ -33,7 +51,7 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
       return value.account;
     },
     async disconnect() { await json('/v1/disconnect', {}); storage.removeItem(STORAGE); },
-    inspect: (day, requestId) => request(`/v1/inspect?${new URLSearchParams({day, ...(requestId ? {requestId} : {})})}`),
+    inspect,
     async send(batch, photos) {
       let status = await json('/v1/prepare', batch);
       // One request per photo bounds memory and CPU on the free server plan.

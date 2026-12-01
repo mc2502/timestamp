@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=161';
-import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=161';
+import { transferStore } from './meal-transfer-store.js?v=162';
+import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=162';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -194,6 +194,13 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     const version = generation;
     data.busy = true; data.error = ''; render();
     try {
+      if (data.panel === 'batch' || returnTo === 'batch') {
+        const local = await records();
+        if (generation !== version) return;
+        // Remote lookup failure must not make saved local photographs disappear.
+        data.photos = selectMeals(local, data.day, data.pending?.items || (data.status?.requestId ? data.status.items : null));
+        render();
+      }
       const account = await authenticate();
       if (generation !== version) return;
       data.account = account; // 식단 조회가 실패해도 이미 확인한 연결 계정은 유지한다.
@@ -214,6 +221,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (err.message === 'AUTH') { if (data.panel !== 'account') returnTo = 'batch'; data.account = null; data.panel = 'account'; }
       data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요'
         : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요')
+        : err.message === 'BUSY' ? '앞선 식단 확인이 아직 끝나지 않았어요. 잠시 뒤 다시 확인해 주세요'
         : err.message === 'PROVIDER_CHANGED' ? 'PS.Fit 식단 화면을 읽지 못했어요. 잠시 뒤 다시 확인해 주세요'
         : err.message === 'PROVIDER_UNAVAILABLE' ? 'PS.Fit에서 식단 화면을 가져오지 못했어요. 잠시 뒤 다시 확인해 주세요'
         : '식단 등록 여부를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요';
