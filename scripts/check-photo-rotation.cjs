@@ -29,6 +29,43 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
     await begin();
    });
 
+   if(width===402){
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const motion=await page.evaluate(async()=>{
+     qa.settings.effects=true;qa.ed.style='basic';qa.changed();
+     const canvas=document.querySelector('#preview-canvas'),ctx=canvas.getContext('2d');
+     const stamp=qa.ed.stampLayer.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+     const frames=[];
+     document.querySelector('#ed-rotate').click();
+     const start=performance.now();
+     while(performance.now()-start<260){
+      await new Promise(requestAnimationFrame);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      let stampOK=true,opaque=0,hash=0;
+      for(let i=0;i<pixels.length;i+=4){
+       if(stamp[i+3]===255){opaque++;if(pixels[i]!==stamp[i]||pixels[i+1]!==stamp[i+1]||pixels[i+2]!==stamp[i+2])stampOK=false;}
+       if(i%196===0)hash=(hash*31+pixels[i]+pixels[i+1]*3+pixels[i+2]*7)>>>0;
+      }
+      frames.push({stampOK,opaque,hash});
+     }
+     return frames;
+    });
+    assert.ok(motion.every(f=>f.stampOK&&f.opaque>0),'the stamp stays upright on every rotation frame');
+    assert.ok(new Set(motion.map(f=>f.hash)).size>2,'photo visibly moves through intermediate angles');
+    await page.evaluate(()=>{qa.ed.style='none';qa.changed();document.querySelector('#crop-reset').click()});
+    // Four quick taps must keep all four turns and settle back on the original pixels.
+    await page.evaluate(async()=>{for(let n=0;n<4;n++){document.querySelector('#ed-rotate').click();await new Promise(r=>setTimeout(r,25))}});
+    await page.waitForTimeout(300);const rapid=await page.evaluate(()=>readPhoto());
+    assert.equal(rapid.turns,0);assert.deepEqual(rapid.preview.colors,['R','G','B','Y']);assert.deepEqual(rapid.output.colors,rapid.preview.colors);
+    await page.evaluate(()=>{document.querySelector('#ed-rotate').click();document.querySelector('#crop-reset').click()});
+    await page.waitForTimeout(300);assert.deepEqual((await page.evaluate(()=>readPhoto())).preview.colors,['R','G','B','Y']);
+    // A closed editor cannot paint into a newly opened photo.
+    await page.evaluate(async()=>{document.querySelector('#ed-rotate').click();qa.closeEditor();qa.settings.effects=false;await begin()});
+    await page.waitForTimeout(300);assert.deepEqual((await page.evaluate(()=>readPhoto())).preview.colors,['R','G','B','Y']);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(()=>qa.settings.effects=true);
+   }
+
    // A visible clockwise button rotates pixels, not the timestamp or the UI.
    for(const colors of [['B','R','Y','G'],['Y','B','G','R'],['G','Y','R','B'],['R','G','B','Y']]){
     await page.locator('#ed-rotate').click();const p=await page.evaluate(()=>readPhoto());assert.deepEqual(p.preview.colors,colors);assert.deepEqual(p.output.colors,colors);
@@ -51,12 +88,23 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
    await page.evaluate(async()=>{await begin();navigator.share=()=>{throw Error('secondary must not share')}});await page.locator('#ed-done').click();await page.waitForSelector('#editor',{state:'hidden'});assert.equal(await page.evaluate(async()=>(await qa.db.all()).length),2);
    if(width===402){
     await page.evaluate(async()=>{const rec={id:'landscape',day:'2026-12-01',meal:'snack',takenAt:Date.now(),createdAt:Date.now()-1000,style:'none',blob:photo,thumb:photo,width:800,height:600};await qa.db.put(rec);qa.state.records=await qa.db.all();qa.openViewer(rec.id);window.original=rec;});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.locator('#vw-img').evaluate(img=>img.decode());
     for(const [i,colors] of [['B','R','Y','G'],['Y','B','G','R'],['G','Y','R','B'],['R','G','B','Y']].entries()){
-     await page.locator('#vw-rotate').click();await page.waitForFunction(()=>!qa.vw.busy);
+     await page.locator('#vw-rotate').click();
+     if(i===0){
+      await page.waitForSelector('.photo-turn-preview',{state:'attached'});
+      const duration=await page.locator('.photo-turn-preview').evaluate(el=>el.getAnimations()[0]?.effect.getTiming().duration);
+      assert.ok(duration>0&&duration<=220,'saved photo has a brief turn animation');
+     }
+     await page.waitForFunction(()=>!qa.vw.busy);
+     assert.equal(await page.locator('.photo-turn-preview').count(),0);
+     assert.equal(await page.locator('#vw-img').evaluate(el=>el.style.visibility||el.style.height||el.parentElement.style.height),'');
      const rec=await page.evaluate(async()=>{const r=(await qa.db.all()).find(r=>r.id==='landscape');return{...(await sample(r.blob)),id:r.id,day:r.day,meal:r.meal,takenAt:r.takenAt,createdAt:r.createdAt,revision:r.imageRevision,metadata:r.day===original.day&&r.meal===original.meal&&r.takenAt===original.takenAt&&r.createdAt===original.createdAt}});
      assert.deepEqual(rec.colors,colors);assert.equal(rec.width,i%2===0?600:800);assert.equal(rec.height,i%2===0?800:600);assert.equal(rec.revision,i+1);assert.equal(rec.metadata,true);
     }
     assert.equal(await page.evaluate(async()=>{const r=(await qa.db.all()).find(r=>r.id==='landscape');return JSON.stringify([...new Uint8Array(await r.blob.arrayBuffer())])===JSON.stringify([...new Uint8Array(await photo.arrayBuffer())])}),true,'four turns restore original bytes');
+    await page.emulateMedia({reducedMotion:'reduce'});
     // Simulated transaction failure preserves the stored photo and on-screen orientation.
     await page.evaluate(()=>{window.realPut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(r){const q=realPut.call(this,r);if(r.id==='landscape')q.addEventListener('success',()=>this.transaction.abort());return q}});
     await page.locator('#vw-rotate').click();await page.waitForFunction(()=>!qa.vw.busy);assert.match(await page.locator('#vw-msg').textContent(),/저장하지 못했어요/);assert.equal(await page.evaluate(()=>qa.vw.turns),0);assert.equal(await page.evaluate(async()=>(await qa.db.all()).find(r=>r.id==='landscape').imageRevision),4);
