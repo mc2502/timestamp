@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=169';
-import { readExifDate } from './exif.js?v=169';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=169';
-import * as db from './db.js?v=169';
-import { mealOrderIssue } from './meal-order.js?v=169';
-import { albumCaption } from './album-copy.js?v=169';
-import { calendarCaption } from './calendar-copy.js?v=169';
-import { createBackup, readBackup } from './backup.js?v=169';
-import { RELEASES, APP_VERSION } from './releases.js?v=169';
-import { initMealTransfer } from './meal-transfer.js?v=169';
-import { createMealRelay } from './meal-relay.js?v=169';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=169';
+} from './format.js?v=170';
+import { readExifDate } from './exif.js?v=170';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=170';
+import * as db from './db.js?v=170';
+import { mealOrderIssue } from './meal-order.js?v=170';
+import { albumCaption } from './album-copy.js?v=170';
+import { calendarCaption } from './calendar-copy.js?v=170';
+import { createBackup, readBackup } from './backup.js?v=170';
+import { RELEASES, APP_VERSION } from './releases.js?v=170';
+import { initMealTransfer } from './meal-transfer.js?v=170';
+import { createMealRelay } from './meal-relay.js?v=170';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=170';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '169';
+const APP_BUILD = '170';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -933,10 +933,18 @@ function upsertRecord(rec) {
   state.records.sort((a, b) => a.takenAt - b.takenAt);
 }
 
-// 한 끼니에 한 장: 같은 날 같은 끼니(아침 · 점심 · 저녁)에 이미 있는 사진. 간식 · 끼니 없음은 여러 장이어도 된다
+// 한 끼니에 한 장: 같은 날 같은 끼니(아침 · 점심 · 저녁)에 이미 있는 사진. 간식은 따로 두 장까지, 끼니 없음은 여러 장이어도 된다
 function mealTaken(day, meal, exceptId = null) {
   if (!['breakfast', 'lunch', 'dinner'].includes(meal)) return null;
   return state.records.find((r) => r.day === day && r.meal === meal && r.id !== exceptId) || null;
+}
+
+// 간식은 하루 두 장까지 (달력 간식 칸 두 개 · PS.Fit에 보내는 간식 두 장과 같다).
+// except: 지금 다루는 사진과 바뀔 사진은 세지 않는다
+const SNACK_MAX = 2;
+const SNACK_FULL_NOTE = '간식은 하루 두 장까지 남길 수 있어요';
+function snackFull(day, meal, ...except) {
+  return meal === 'snack' && state.records.filter((r) => r.day === day && r.meal === 'snack' && !except.includes(r.id)).length >= SNACK_MAX;
 }
 
 function forgetRecord(id) {
@@ -1203,6 +1211,7 @@ function renderDay() {
   $('#day-say').textContent = birthday ? (future ? '미리 축하해요' : '생일 축하해요') : calendarCaption(key, got, list.some(r => r.meal === 'snack'), isToday);
   const meals = list.filter((r) => DAY_SLOTS.includes(r.meal));
   const snacks = list.filter((r) => r.meal === 'snack');
+  const snackSlots = Math.max(snacks.length, Math.min(snacks.length + 1, SNACK_MAX));
   const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');
   const src = birthday ? `assets/art/birthday/${state.family}-cake-v1.png` : mealArt(pose);
@@ -1223,10 +1232,10 @@ function renderDay() {
     return items.length ? filled(m, items[0], items.length - 1)
       : empty(m, birthday ? `assets/art/birthday/slot-${m}-v1.png` : `assets/art/slot/${m}.png`);
   }).join('')
-    // 간식은 사진마다 한 칸, 그 뒤에 빈 간식 칸 하나. 빈 칸 그림은 디저트 컵 · 쿠키 병을 번갈아
-    // 간식 칸이 하나뿐이면 ‘간식’, 둘 이상이면 ‘간식 1’ · ‘간식 2’ …
-    + snacks.map((r, i) => filled('snack', r, 0, `간식 ${i + 1}`)).join('')
-    + empty('snack', birthday ? 'assets/art/birthday/slot-snack-v1.png' : `assets/art/slot/${snacks.length % 2 ? 'snack-2' : 'snack'}.png`, snacks.length ? `간식 ${snacks.length + 1}` : '간식');
+    // 간식은 하루 두 칸까지: 사진마다 한 칸, 두 장이 안 되면 뒤에 빈 간식 칸 하나 (첫 칸 디저트 컵 · 둘째 칸 쿠키 병).
+    // 간식 칸이 하나뿐이면 ‘간식’, 두 칸이면 ‘간식 1’ · ‘간식 2’
+    + snacks.map((r, i) => filled('snack', r, 0, snackSlots > 1 ? `간식 ${i + 1}` : '간식')).join('')
+    + (snacks.length < SNACK_MAX ? empty('snack', birthday ? 'assets/art/birthday/slot-snack-v1.png' : `assets/art/slot/${snacks.length ? 'snack-2' : 'snack'}.png`, snacks.length ? `간식 ${snacks.length + 1}` : '간식') : '');
   // 시계 갱신이나 다른 탭의 갱신만으로 스와이프 위치·포커스를 잃지 않게 한다.
   if (markup !== daySlotsMarkup) { rail.innerHTML = markup; daySlotsMarkup = markup; }
   if (!sameDay || rail.scrollLeft !== daySlotsScroll) restoreDaySlotsScroll();
@@ -1443,7 +1452,8 @@ async function quickSave(file, { target = null } = {}) {
     const replacing = prev;
     const orderIssue = mealOrderIssue({day:dayKey(photo.takenAt), meal, takenAt:+photo.takenAt}, state.records, [replacing?.id]);
     if (orderIssue) { showToast(orderIssue.message, {tone:'error', detail:orderIssue.detail}); return; }
-    if (!target && mealTaken(dayKey(photo.takenAt), meal)) {
+    if (target && snackFull(dayKey(photo.takenAt), meal, replacing?.id)) { showToast(SNACK_FULL_NOTE); return; }
+    if (!target && (mealTaken(dayKey(photo.takenAt), meal) || snackFull(dayKey(photo.takenAt), meal))) {
       releasePhoto(photo);
       photo = null;
       await startEdit(file);
@@ -1716,6 +1726,9 @@ function fillEditorFeedback() {
   if (ready && replacing && !clash) {
     title = '원래 사진을 새 사진으로 바꿔요';
     detail = TIME_NOTES[ed.timeSource] || '';
+  } else if (ready && snackFull(dayKey(ed.takenAt), ed.meal, ed.id, ed.replaceOf)) {
+    title = '간식 사진이 두 장 있어요';
+    detail = '간식은 하루 두 장까지예요. 다른 끼니를 골라 주세요';
   } else if (ready) {
     title = taken ? `${meal} 사진이 있어요` : meal ? `${meal} 사진으로 남겨요` : '끼니 구분 없이 남겨요';
     detail = clash ? '다른 끼니를 골라 주세요' : TIME_NOTES[ed.timeSource] || (taken ? '새 사진으로 교체할 수 있어요' : '');
@@ -2075,6 +2088,7 @@ function readyToKeep(e) {
   if (opens) { showToast(slotOpenNote(e.meal, opens)); return false; }
   const orderIssue = mealOrderIssue({id:e.id, day, meal:e.meal, takenAt:+e.takenAt}, state.records, [e.replaceOf]);
   if (orderIssue) { showToast(orderIssue.message, {tone:'error', detail:orderIssue.detail}); return false; }
+  if (snackFull(day, e.meal, e.id, e.replaceOf)) { showToast(SNACK_FULL_NOTE, { detail: '다른 끼니를 고르거나 있던 간식 사진을 바꿔 주세요' }); return false; }
   const taken = mealTaken(day, e.meal, e.id);
   // 사진 보기의 ‘사진 교체하기’: 보던 사진을 바꾼다. 다른 사진이 있는 끼니로 옮기면 두 장이 한꺼번에 사라지지 않게 막는다
   if (e.replaceOf) {

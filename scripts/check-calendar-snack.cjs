@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    const context=await browser.newContext({viewport:{width,height:874},deviceScaleFactor:2,hasTouch:true,timezoneId:'Asia/Seoul',serviceWorkers:'block',reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    await page.clock.setFixedTime(new Date('2026-12-01T16:00:00+09:00'));
-   await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.snackQA={state,db,renderAll,renderDay,showView,quickSave,slotOpensAt,mealsByDay,fullStreak,get active(){return activeWork}};'});});
+   await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.snackQA={state,db,renderAll,renderDay,showView,quickSave,slotOpensAt,mealsByDay,fullStreak,readyToKeep,closeEditor,get ed(){return ed},get active(){return activeWork}};'});});
    await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.__tsBooted&&snackQA.state.loaded);
    await page.addStyleTag({content:':root{--st:62px;--sb:34px}'});
    await page.locator('.tab[data-view="calendar"]').click();
@@ -51,12 +51,17 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.deepEqual(await snackLabels(),['간식 1','간식 2'],'two or more snack slots are numbered');
    await page.waitForTimeout(240);await page.locator(emptySnack).tap();await page.waitForFunction(()=>snackQA.state.records.length===2&&!snackQA.active);
    assert.ok(await page.evaluate(id=>snackQA.state.records.some(r=>r.id===id),firstId));
-   assert.equal(await page.locator('[data-slot="snack"]').count(),3);assert.equal(await page.locator('#day-slots .slot-more').count(),0);
-   assert.deepEqual(await snackLabels(),['간식 1','간식 2','간식 3']);
+   // Two snacks fill both snack slots: no third empty slot.
+   assert.equal(await page.locator('[data-slot="snack"]').count(),2);assert.equal(await page.locator(emptySnack).count(),0);assert.equal(await page.locator('#day-slots .slot-more').count(),0);
+   assert.deepEqual(await snackLabels(),['간식 1','간식 2']);
+   // A third snack from instant save opens the stamp screen instead, and keeping it there is refused.
+   await page.evaluate(()=>snackQA.quickSave(testPhoto));await page.waitForFunction(()=>snackQA.ed?.ready&&!snackQA.active);
+   assert.equal(await page.evaluate(()=>snackQA.ed.meal),'snack');assert.match(await page.locator('#ed-feedback').textContent(),/간식\s*사진이\s*두\s*장/);
+   assert.equal(await page.evaluate(()=>snackQA.readyToKeep(snackQA.ed)),false);assert.equal(await page.evaluate(()=>snackQA.state.records.length),2);
+   await page.evaluate(()=>snackQA.closeEditor());await page.waitForSelector('#editor',{state:'hidden'});
    // Labels stay inside their own tile, even on the narrowest screen.
    const fits=await page.locator('#day-slots .slot').evaluateAll(slots=>slots.map(slot=>{const t=slot.getBoundingClientRect(),l=slot.querySelector('.slot-lb'),r=document.createRange();r.selectNodeContents(l);const b=r.getBoundingClientRect();return b.left>=t.left-0.5&&b.right<=t.right+0.5}));
    assert.ok(fits.every(Boolean),'every slot label fits its tile: '+JSON.stringify(fits));
-   assert.match(await dish(),/slot\/snack\.png$/);
    assert.match(await page.locator(`[data-photo="${firstId}"]`).getAttribute('aria-label'),/지우거나 바꾸기/);
    // A photo slot opens the photo viewer instead of the picker; replacing from there stays stamp-free and in place.
    const calls=await page.evaluate(()=>pickerCalls);
