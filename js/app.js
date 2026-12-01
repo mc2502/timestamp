@@ -1,20 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=156';
-import { readExifDate } from './exif.js?v=156';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=156';
-import * as db from './db.js?v=156';
-import { mealOrderIssue } from './meal-order.js?v=156';
-import { albumCaption } from './album-copy.js?v=156';
-import { createBackup, readBackup } from './backup.js?v=156';
-import { RELEASES, APP_VERSION } from './releases.js?v=156';
-import { initMealTransfer } from './meal-transfer.js?v=156';
-import { createMealRelay } from './meal-relay.js?v=156';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=156';
+} from './format.js?v=157';
+import { readExifDate } from './exif.js?v=157';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=157';
+import * as db from './db.js?v=157';
+import { mealOrderIssue } from './meal-order.js?v=157';
+import { albumCaption } from './album-copy.js?v=157';
+import { calendarCaption } from './calendar-copy.js?v=157';
+import { createBackup, readBackup } from './backup.js?v=157';
+import { RELEASES, APP_VERSION } from './releases.js?v=157';
+import { initMealTransfer } from './meal-transfer.js?v=157';
+import { createMealRelay } from './meal-relay.js?v=157';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=157';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '156';
+const APP_BUILD = '157';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1159,18 +1160,7 @@ function renderCalendar() {
   $('#cal').innerHTML = html;
 }
 
-// 밥상 카드 오른쪽 위 한 줄 (아침 · 점심 · 저녁은 모두 받침이 있어 ‘이 · 을’)
-function daySay(got, isToday) {
-  if (got.size === 3) return '세 끼 다 채웠어요';
-  if (!got.size) return isToday ? '첫 끼를 찍어 볼까요?' : '남긴 끼니가 없어요';
-  if (isToday) {
-    const left = MAIN_MEALS.filter((m) => !got.has(m)).map(mealLabel);
-    return `${left.join(' · ')}${left.length === 1 ? '만' : '이'} 남았어요`;
-  }
-  return `${MAIN_MEALS.filter((m) => got.has(m)).map(mealLabel).join(' · ')}을 남겼어요`;
-}
-
-// 고른 날의 밥상: 캐릭터 + 세 칸. 사진이 있으면 그 사진과 체크(누르면 바꾸기), 없으면 그릇 그림(누르면 올리기)
+// 고른 날의 밥상: 캐릭터 + 옆으로 넘기는 식사·간식 칸.
 function renderDay() {
   const key = state.selectedDay;
   const d = fromDayKey(key);
@@ -1181,7 +1171,7 @@ function renderDay() {
   mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:main.map(r => r.id).join('|')});
   const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
   $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${relative ? '' : ' aria-hidden="true"'}>${relative}</small>`;
-  $('#day-say').textContent = daySay(got, isToday);
+  $('#day-say').textContent = calendarCaption(key, got, list.some(r => r.meal === 'snack'), isToday);
   const meals = list.filter((r) => DAY_SLOTS.includes(r.meal));
   const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');

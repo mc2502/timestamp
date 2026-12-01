@@ -904,14 +904,15 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .mc-head h3 small:empty { visibility: hidden; }
 /* Keep the same text baseline when the relative date is absent. */
 .mc-head h3 small:empty::before { content: '\00a0'; }
-.mc-head > span { font-size: 12px; font-weight: 600; color: var(--ink3); white-space: nowrap; }
+.mc-head > span { width: 150px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink3); white-space: nowrap; text-align: right; }
+@media (max-width: 374px) { .mc-head > span { width: 100%; text-align: left; } }
 .mc-body { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; margin-top: 10px; }
 /* 캐릭터 발이 사진 칸 아랫선에 서도록: 칸 밑 이름 줄(6 + 18)에서 그림 아래 투명 여백(84 × 9.4% ≈ 8)을 뺀 만큼 띄운다.
    사진 칸 크기가 화면 너비 따라 바뀌어도 발은 늘 같은 선. 위쪽 -24px은 작은 화면에서 캐릭터가 카드 높이를 늘리지 않게 */
 .mc-char { width: 84px; height: 84px; align-self: end; margin: -24px 0 16px -6px; object-fit: contain; pointer-events: none; user-select: none; }
 /* 기존 세 칸의 폭은 유지하고, 간격과 오른쪽 여백으로 다음 간식 칸을 살짝 보여 준다. */
 .mc-slots {
-  display: flex; gap: 4px; min-width: 0; margin-right: -16px; padding-right: 16px;
+  display: flex; gap: 5px; min-width: 0; margin-right: -16px; padding-right: 16px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; scroll-padding-right: 16px; scrollbar-width: none;
 }
@@ -921,12 +922,14 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
   mask-image: linear-gradient(to right, transparent, #000 10px);
 }
 .slot { min-width: 0; flex: 0 0 calc((100% - 16px) / 3); scroll-snap-align: end; }
-.slot-ph { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--skeleton); outline: 2px solid transparent; outline-offset: 2px; }
+.slot-ph { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--skeleton); outline: 2px solid transparent; outline-offset: -2px; }
 .slot-ph img { width: 100%; height: 100%; object-fit: cover; }
 /* 끼니 칸은 그림을 바꾸지 않고, 누르는 순간에만 옅은 파란 테두리가 켜졌다 사라진다 (빈 칸은 올리기, 사진 칸은 바꾸기) */
 .slot-ph:active { outline-color: rgba(27, 100, 218, .4); }
 .slot-ph.is-tapped { animation: slot-tap .7s ease-out; }
 @keyframes slot-tap { 0%, 35% { outline-color: rgba(27, 100, 218, .4); } 100% { outline-color: transparent; } }
+/* 테두리를 사진 안쪽에 그려 스크롤 영역에서 잘리지 않게 한다. 키보드 포커스는 계속 유지한다. */
+.slot-ph:focus-visible { outline-color: var(--blue); outline-offset: -2px; animation: none; }
 /* 빈 칸: 그릇 그림만, 점선은 옅게 */
 .slot-ph.is-empty {
   display: flex; align-items: center; justify-content: center;
