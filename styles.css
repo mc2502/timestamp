@@ -440,9 +440,8 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 #viewer .sheet-h .ht { padding-left: 0; }
 #viewer .sheet-h b { font-size: 20px; line-height: 28px; letter-spacing: -.03em; }
 #viewer .sheet-h span { margin-top: 3px; font-size: 13px; line-height: 18px; }
-.viewer-img { position: relative; display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: var(--surface-inset); }
+.viewer-img { display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: var(--surface-inset); }
 .viewer-img img { width: 100%; max-height: min(60dvh, 560px); object-fit: contain; }
-.viewer-img .photo-turn-preview { position: absolute; left: 50%; top: 50%; max-height: none; transform: translate(-50%, -50%); pointer-events: none; }
 
 /* 설정 */
 .set-group { margin-bottom: 12px; padding: 2px 16px; border-radius: 18px; background: var(--surface-inset); }

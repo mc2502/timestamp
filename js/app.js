@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=166';
-import { readExifDate } from './exif.js?v=166';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=166';
-import * as db from './db.js?v=166';
-import { mealOrderIssue } from './meal-order.js?v=166';
-import { albumCaption } from './album-copy.js?v=166';
-import { calendarCaption } from './calendar-copy.js?v=166';
-import { createBackup, readBackup } from './backup.js?v=166';
-import { RELEASES, APP_VERSION } from './releases.js?v=166';
-import { initMealTransfer } from './meal-transfer.js?v=166';
-import { createMealRelay } from './meal-relay.js?v=166';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=166';
+} from './format.js?v=167';
+import { readExifDate } from './exif.js?v=167';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=167';
+import * as db from './db.js?v=167';
+import { mealOrderIssue } from './meal-order.js?v=167';
+import { albumCaption } from './album-copy.js?v=167';
+import { calendarCaption } from './calendar-copy.js?v=167';
+import { createBackup, readBackup } from './backup.js?v=167';
+import { RELEASES, APP_VERSION } from './releases.js?v=167';
+import { initMealTransfer } from './meal-transfer.js?v=167';
+import { createMealRelay } from './meal-relay.js?v=167';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=167';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '166';
+const APP_BUILD = '167';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -2394,7 +2394,6 @@ function openViewer(id) {
   const d = new Date(rec.takenAt);
   vw = {
     rec,
-    original: rec, turns: 0,
     url: URL.createObjectURL(rec.blob),
   };
   viewerTitles(rec);
@@ -2406,107 +2405,10 @@ function openViewer(id) {
 
 
 function closeViewer() {
-  if (vw?.busy) return;
   if (vw) URL.revokeObjectURL(vw.url);
   vw = null;
   V.img.removeAttribute('src');
   closeSheet(V.sheet);
-}
-
-async function showViewerTurn(mine, next) {
-  const previousURL = mine.url;
-  const holder = V.img.parentElement;
-  const before = V.img.getBoundingClientRect();
-  const oldScale = Math.min(before.width / V.img.naturalWidth, before.height / V.img.naturalHeight);
-  const animate = !reducedMotion() && V.img.animate && Number.isFinite(oldScale) && oldScale > 0;
-  let copy, motion, resize;
-  if (animate) {
-    copy = V.img.cloneNode(false);
-    copy.removeAttribute('id'); copy.removeAttribute('aria-busy');
-    copy.alt = ''; copy.setAttribute('aria-hidden', 'true');
-    copy.className = 'photo-turn-preview';
-    copy.style.width = `${before.width}px`; copy.style.height = `${before.height}px`;
-    holder.insertBefore(copy, V.img);
-    holder.style.height = `${before.height}px`;
-    V.img.style.visibility = 'hidden';
-  }
-  mine.url = next.url;
-  V.img.src = next.url;
-  try {
-    await V.img.decode();
-    if (!animate) return;
-    // 가로·세로가 바뀌는 사진은 틀의 높이와 사진을 함께 움직인다.
-    holder.style.height = '';
-    const after = V.img.getBoundingClientRect();
-    const scale = Math.min(after.width / next.img.naturalWidth, after.height / next.img.naturalHeight) / oldScale;
-    holder.style.height = `${before.height}px`;
-    V.img.style.height = `${after.height}px`;
-    const timing = { duration: PHOTO_TURN_MS, easing: 'ease-in-out', fill: 'both' };
-    motion = copy.animate([
-      { transform: 'translate(-50%, -50%) rotate(0deg) scale(1)' },
-      { transform: `translate(-50%, -50%) rotate(90deg) scale(${scale})` },
-    ], timing);
-    resize = holder.animate([{height:`${before.height}px`}, {height:`${after.height}px`}], timing);
-    let timer;
-    await Promise.race([
-      Promise.all([motion.finished, resize.finished]),
-      new Promise(resolve => { timer = setTimeout(resolve, PHOTO_TURN_MS + 80); }),
-    ]).finally(() => clearTimeout(timer));
-  } catch { /* 저장된 사진은 유지하고, 애니메이션이 중단돼도 최종 모습으로 돌아간다. */ }
-  finally {
-    motion?.cancel(); resize?.cancel(); copy?.remove();
-    holder.style.height = ''; V.img.style.height = ''; V.img.style.visibility = '';
-    URL.revokeObjectURL(previousURL);
-  }
-}
-
-async function rotateViewer() {
-  if (!vw || activeWork) return;
-  const mine = vw, turns = (mine.turns + 1) % 4;
-  mine.busy = true;
-  const buttons = [...V.sheet.querySelectorAll('button')];
-  buttons.forEach(b => b.disabled = true);
-  V.img.setAttribute('aria-busy', 'true');
-  showMsg(V.msg, '', '');
-  beginWork();
-  let photo, preview, canvas, small;
-  try {
-    let image = mine.original;
-    if (turns) {
-      photo = await loadPhoto(mine.original.blob);
-      const odd = turns % 2;
-      const width = odd ? photo.img.naturalHeight : photo.img.naturalWidth;
-      const height = odd ? photo.img.naturalWidth : photo.img.naturalHeight;
-      canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-      drawTurnedImage(canvas.getContext('2d'), photo.img, turns, width, height);
-      const blob = await canvasBlob(canvas, 'image/jpeg', JPEG_QUALITY);
-      small = document.createElement('canvas');
-      const scale = Math.min(1, 360 / Math.max(width, height));
-      small.width = Math.max(1, Math.round(width * scale)); small.height = Math.max(1, Math.round(height * scale));
-      small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
-      image = {blob, thumb:await canvasBlob(small, 'image/jpeg', .8), width, height};
-    }
-    preview = await loadPhoto(image.blob);
-    const saved = await db.updateImage(mine.rec.id, image, mine.rec.imageRevision || 0);
-    mine.rec = saved; mine.turns = turns;
-    upsertRecord(saved); renderAll();
-    await showViewerTurn(mine, preview);
-    preview = null; // 새 사진 URL은 사진 보기가 닫힐 때 해제한다.
-    showMsg(V.msg, 'ok', '사진을 돌렸어요');
-  } catch (err) {
-    showMsg(V.msg, 'err', err.code === 'PHOTO_CHANGED'
-      ? '사진이 다른 곳에서 바뀌었어요. 닫았다가 다시 열어 주세요'
-      : '회전한 사진을 저장하지 못했어요. 다시 눌러 주세요');
-  } finally {
-    releasePhoto(photo);
-    releasePhoto(preview);
-    if (canvas) canvas.width = canvas.height = 1;
-    if (small) small.width = small.height = 1;
-    mine.busy = false;
-    buttons.forEach(b => b.disabled = false);
-    V.img.removeAttribute('aria-busy');
-    endWork();
-  }
 }
 
 // 바꾸기: 이 사진 자리에 새 사진을 넣는다 (앱에 이미 남아 있는 사진이라 ‘저장’ 대신).
@@ -2538,7 +2440,6 @@ async function viewerDelete() {
 }
 
 function bindViewer() {
-  $('#vw-rotate').addEventListener('click', rotateViewer);
   $('#vw-replace').addEventListener('click', viewerReplace);
   $('#vw-del').addEventListener('click', viewerDelete);
 }

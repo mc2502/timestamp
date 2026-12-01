@@ -11,7 +11,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.error(m.text())});page.on('dialog',d=>d.accept());
    await page.clock.setFixedTime(new Date('2026-12-01T16:00:00+09:00'));
    await page.route('**/js/db.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace('export const put =','const realPut =')+'\nexport const put=async(...args)=>{try{return await realPut(...args)}catch(e){console.error(e.name,e.message);throw e}}'});});
-   await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.qa={state,settings,db,startEdit,closeEditor,changed,exportFor,openViewer,closeViewer,rotateViewer,renderAll,get ed(){return ed},get vw(){return vw}};'});});
+   await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.qa={state,settings,db,startEdit,closeEditor,changed,exportFor,openViewer,closeViewer,renderAll,get ed(){return ed},get vw(){return vw}};'});});
    await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
    await page.evaluate(async()=>{
     document.documentElement.style.setProperty('--st','47px');document.documentElement.style.setProperty('--sb','34px');
@@ -88,34 +88,14 @@ const base=process.env.TEST_URL||'http://127.0.0.1:4197/',out=process.env.SCREEN
    // Secondary action records without opening the share sheet.
    await page.evaluate(async()=>{await begin();navigator.share=()=>{throw Error('secondary must not share')}});await page.locator('#ed-done').click();await page.waitForSelector('#editor',{state:'hidden'});assert.equal(await page.evaluate(async()=>(await qa.db.all()).length),2);
    if(width===402){
-    await page.evaluate(async()=>{const rec={id:'landscape',day:'2026-12-01',meal:'snack',takenAt:Date.now(),createdAt:Date.now()-1000,style:'none',blob:photo,thumb:photo,width:800,height:600};await qa.db.put(rec);qa.state.records=await qa.db.all();qa.openViewer(rec.id);window.original=rec;});
-    await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.evaluate(()=>qa.settings.effects=false);
-    await page.locator('#vw-img').evaluate(img=>img.decode());
-    for(const [i,colors] of [['B','R','Y','G'],['Y','B','G','R'],['G','Y','R','B'],['R','G','B','Y']].entries()){
-     await page.locator('#vw-rotate').click();
-     if(i===0){
-      await page.waitForSelector('.photo-turn-preview',{state:'attached'});
-      const duration=await page.locator('.photo-turn-preview').evaluate(el=>el.getAnimations()[0]?.effect.getTiming().duration);
-      assert.ok(duration>0&&duration<=280,'saved photo has a brief turn animation even with stamp effects off');
-     }
-     await page.waitForFunction(()=>!qa.vw.busy);
-     assert.equal(await page.locator('.photo-turn-preview').count(),0);
-     assert.equal(await page.locator('#vw-img').evaluate(el=>el.style.visibility||el.style.height||el.parentElement.style.height),'');
-     const rec=await page.evaluate(async()=>{const r=(await qa.db.all()).find(r=>r.id==='landscape');return{...(await sample(r.blob)),id:r.id,day:r.day,meal:r.meal,takenAt:r.takenAt,createdAt:r.createdAt,revision:r.imageRevision,metadata:r.day===original.day&&r.meal===original.meal&&r.takenAt===original.takenAt&&r.createdAt===original.createdAt}});
-     assert.deepEqual(rec.colors,colors);assert.equal(rec.width,i%2===0?600:800);assert.equal(rec.height,i%2===0?800:600);assert.equal(rec.revision,i+1);assert.equal(rec.metadata,true);
-    }
-    assert.equal(await page.evaluate(async()=>{const r=(await qa.db.all()).find(r=>r.id==='landscape');return JSON.stringify([...new Uint8Array(await r.blob.arrayBuffer())])===JSON.stringify([...new Uint8Array(await photo.arrayBuffer())])}),true,'four turns restore original bytes');
-    await page.emulateMedia({reducedMotion:'reduce'});
-    // Simulated transaction failure preserves the stored photo and on-screen orientation.
-    await page.evaluate(()=>{window.realPut=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(r){const q=realPut.call(this,r);if(r.id==='landscape')q.addEventListener('success',()=>this.transaction.abort());return q}});
-    await page.locator('#vw-rotate').click();await page.waitForFunction(()=>!qa.vw.busy);assert.match(await page.locator('#vw-msg').textContent(),/저장하지 못했어요/);assert.equal(await page.evaluate(()=>qa.vw.turns),0);assert.equal(await page.evaluate(async()=>(await qa.db.all()).find(r=>r.id==='landscape').imageRevision),4);
-    await page.evaluate(()=>IDBObjectStore.prototype.put=realPut);
-    // Another tab's rotation is not overwritten; a deleted record is not recreated.
-    await page.evaluate(async()=>{const r=(await qa.db.all()).find(r=>r.id==='landscape');await qa.db.updateImage(r.id,r,r.imageRevision)});await page.locator('#vw-rotate').click();await page.waitForFunction(()=>!qa.vw.busy);assert.match(await page.locator('#vw-msg').textContent(),/다른 곳/);
-    await page.evaluate(async()=>{await qa.db.remove('landscape');await qa.rotateViewer()});assert.equal(await page.evaluate(async()=>(await qa.db.all()).some(r=>r.id==='landscape')),false);
+    // Saved photos are not rotated from the photo viewer; rotation lives only on the stamp screen.
+    await page.evaluate(async()=>{const rec={id:'landscape',day:'2026-12-01',meal:'snack',takenAt:Date.now(),createdAt:Date.now()-1000,style:'none',blob:photo,thumb:photo,width:800,height:600};await qa.db.put(rec);qa.state.records=await qa.db.all();qa.openViewer(rec.id);});
+    await page.waitForSelector('#viewer',{state:'visible'});
+    assert.equal(await page.locator('#viewer .photo-rotate').count(),0,'photo viewer has no rotate button');
+    assert.equal(await page.evaluate(()=>typeof qa.db.updateImage),'undefined');
+    await page.evaluate(()=>qa.closeViewer());
    }
-   assert.deepEqual(errors,[]);results.push({width,height,editorRotation:true,fitAndReset:true,shareAndCancel:true,appOnly:true,layout:bounds,savedRotation:width===402});await context.close();
+   assert.deepEqual(errors,[]);results.push({width,height,editorRotation:true,fitAndReset:true,shareAndCancel:true,appOnly:true,layout:bounds,viewerWithoutRotate:width===402});await context.close();
   }
   console.log(JSON.stringify(results,null,2));
  }finally{await browser.close()}
