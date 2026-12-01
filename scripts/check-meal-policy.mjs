@@ -52,3 +52,26 @@ test('minimal sent receipts survive reload, remain account/date scoped and canno
   const {transferStore:reloaded}=await import('../js/meal-transfer-store.js?receipt-test-2');assert.equal(reloaded.receipt('a','2026-11-28'),'completed');assert.equal(reloaded.receipt('b','2026-11-28'),null);assert.equal(reloaded.receipt('a','2026-11-29'),null);
   assert.deepEqual([...values.values()],['completed']);delete globalThis.localStorage;
 });
+
+test('all snacks join the three main meals in stable time order; frozen jobs keep their exact list',async()=>{
+ const {selectMeals}=await import('../js/meal-transfer-model.js');
+ const main=['breakfast','lunch','dinner'].map((meal,i)=>({meal,id:'p'+i,day:status.day,takenAt:i}));
+ const snacks=[{meal:'snack',id:'s2',day:status.day,takenAt:5},{meal:'snack',id:'s1',day:status.day,takenAt:4}];
+ const all=selectMeals([...main,...snacks,{...snacks[0],id:'other-day',day:'2026-11-28'}],status.day);
+ assert.deepEqual(all.map(p=>p.id),['p0','p1','p2','s1','s2']);
+ assert.equal(selectMeals([...main.slice(0,2),...snacks],status.day)[2],null);
+ const items=all.map(p=>({meal:p.meal,photoId:p.id}));
+ const next=selectMeals([...main,...snacks.slice(0,1),{...snacks[0],id:'new-snack'}],status.day,items);
+ assert.deepEqual(next.map(p=>p?.id),['p0','p1','p2',undefined,'s2']);
+ assert.deepEqual(selectMeals([...main,...snacks],status.day,items.slice(0,3)).map(p=>p.id),['p0','p1','p2']);
+});
+test('variable snack status, dynamic confirmation count and missing frozen snack are handled safely',()=>{
+ const items=['breakfast','lunch','dinner','snack','snack'].map((meal,i)=>({meal,state:'registered',photoId:'p'+i,hash:'h',comment:''}));
+ const full={...status,requestId:'r',items};assert.equal(validateStatus(full,'a',status.day),full);
+ assert.match(transferView({...args,status:full}).message,/5장/);
+ const partial={...full,items:items.map((p,i)=>({...p,state:i===4?'failed':p.state}))};
+ assert.equal(transferView({...args,photos:[{},{},{},{},{}],status:partial,pending:{requestId:'r'}}).label,'남은 사진 1장 보내기');
+ const missing=transferView({...args,photos:[{},{},{},{},null],status:partial,pending:{requestId:'r'}});assert(missing.disabled);assert.match(missing.message,/간식 2/);
+ for(const corrupt of [[...items.slice(0,4),items[3]],[...items,{meal:'snack',state:'empty'}],items.slice(0,2)])assert.throws(()=>validateStatus({...full,items:corrupt},'a',status.day));
+ assert.match(transferView({...args,status:{...status,conflicts:['snack']}}).message,/간식/);
+});

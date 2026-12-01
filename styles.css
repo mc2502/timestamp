@@ -362,6 +362,9 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-account span { color: var(--ink3); }
 .transfer-account strong { font-weight: 600; }
 .transfer-meals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.transfer-snack-heading { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 12px 0 2px; padding-top: 16px; border-top: 1px solid var(--line); }
+.transfer-snack-heading b { font-size: 14px; font-weight: 600; }
+.transfer-snack-heading span { font-size: 12px; color: var(--ink3); }
 .transfer-meal { min-width: 0; text-align: center; }
 .transfer-photo { display: block; width: 100%; padding: 0; text-align: center; border-radius: 15px; }
 .transfer-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 15px; overflow: hidden; background: #edf3fa; color: var(--ink3); font-size: 12px; }

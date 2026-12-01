@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=160';
-import { MEAL_IDS, MEAL_NAMES, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=160';
+import { transferStore } from './meal-transfer-store.js?v=161';
+import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=161';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
@@ -44,8 +44,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <dl>
           <dt>내 계정으로 연결해요</dt><dd>본인의 PS.Fit 아이디와 비밀번호로 연결하면 이 기기에서 계속 사용할 수 있어요.</dd>
           <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
-          <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식은 포함하지 않아요. 보내기 화면에서 사진을 누르면 끼니별 코멘트도 남길 수 있어요.</dd>
-          <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 남은 사진만 이어 보내요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
+          <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식 사진이 있으면 함께 보내며, 여러 장도 모두 포함해요. 보내기 화면에서 사진마다 코멘트를 남길 수 있어요.</dd>
+          <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 처음 고른 사진 중 남은 것만 이어 보내요. 전송을 시작한 뒤 추가한 사진은 포함되지 않아요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
           <dt>최종 등록까지 마쳐 주세요</dt><dd>사진을 보낸 다음 최종 등록을 확정해야 PS.Fit에 식단이 제출돼요. PS.Fit의 ‘피드백 요청하기’에 해당하며, 확정 후에는 사진을 추가로 보낼 수 없어요. 이후 피드백은 PS.Fit에서 확인해 주세요.</dd>
         </dl>
       </section>
@@ -125,11 +125,11 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       const item = document.createElement('div'); item.className = 'transfer-meal';
       const button = document.createElement('button'); button.type = 'button'; button.className = 'transfer-photo';
       button.disabled = !photo || Boolean(busy) || !account;
-      button.setAttribute('aria-label', `${MEAL_NAMES[i]} 사진 코멘트 ${isLocked(i) ? '보기' : '작성 및 수정'}`);
+      button.setAttribute('aria-label', `${transferMealName(i)} 사진 코멘트 ${isLocked(i) ? '보기' : '작성 및 수정'}`);
       const frame = document.createElement('span'); frame.className = 'transfer-thumb';
       if (photo) { const img = document.createElement('img'); img.src = photoURL(photo); img.alt = ''; frame.append(img); }
       else frame.textContent = '사진 없음';
-      const label = document.createElement('b'); label.textContent = MEAL_NAMES[i];
+      const label = document.createElement('b'); label.textContent = transferMealName(i);
       button.append(frame, label);
       if (comments[i]) { const text = document.createElement('span'); text.className = 'transfer-caption'; text.textContent = comments[i]; button.append(text); }
       button.onclick = () => { editing = i; returnTo = 'batch'; data.panel = 'comment'; data.error = ''; render(); $('#transfer-comment').focus({preventScroll: true}); };
@@ -138,13 +138,20 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (state && state !== 'empty') { const note = document.createElement('small'); note.textContent = ({registered: status.completed ? '등록 완료' : '전송됨', failed: '전송 실패', unknown: '결과 확인 중'})[state]; item.append(note); }
       return item;
     });
-    $('.transfer-meals').replaceChildren(...meals);
+    const blocks = [...meals.slice(0,3)];
+    if (meals.length > 3) {
+      const heading = document.createElement('p'); heading.className = 'transfer-snack-heading';
+      const title = document.createElement('b'); title.textContent = '간식';
+      const count = document.createElement('span'); count.textContent = `${meals.length - 3}장`;
+      heading.append(title, count); blocks.push(heading, ...meals.slice(3));
+    }
+    $('.transfer-meals').replaceChildren(...blocks);
     $('.transfer-guide').textContent = data.pending ? '사진을 누르면 남긴 코멘트를 볼 수 있어요' : '사진을 눌러 코멘트를 남겨 보세요';
     $('.transfer-primary').textContent = view.label;
     $('.transfer-primary').disabled = view.disabled;
     let message = view.message;
     if (panel === 'comment') {
-      $('#transfer-comment-title').textContent = `${MEAL_NAMES[editing]} 사진`;
+      $('#transfer-comment-title').textContent = `${transferMealName(editing)} 사진`;
       $('.transfer-context img').src = photoURL(photos[editing]);
       $('.transfer-context b').textContent = `${account.displayName}의 식단`;
       $('.transfer-context p').textContent = dateText(day);
@@ -188,13 +195,15 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data.busy = true; data.error = ''; render();
     try {
       const account = await authenticate();
-      if (data.panel === 'account' && returnTo !== 'batch') { data.account = account; return; }
+      if (generation !== version) return;
+      data.account = account; // 식단 조회가 실패해도 이미 확인한 연결 계정은 유지한다.
+      if (data.panel === 'account' && returnTo !== 'batch') return;
       const pending = await store.batch(account.id, data.day);
       const status = validateStatus(await api.inspect(data.day, pending?.requestId), account.id, data.day);
-      const photos = selectMeals(await records(), data.day);
+      const photos = selectMeals(await records(), data.day, pending?.items || (status.requestId ? status.items : null));
       const comments = await Promise.all(photos.map((p, i) => {
         if (pending) return pending.items[i].comment;
-        if (status.items[i].state === 'registered') return status.items[i].comment;
+        if (status.items[i]?.state === 'registered') return status.items[i].comment;
         return p ? store.draft(account.id, data.day, p.id) : '';
       }));
       if (generation !== version) return;
@@ -225,7 +234,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data.busy = true; data.error = ''; render(); beginWork();
     try {
       await authenticate();
-      const current = selectMeals(await records(), data.day)[editing];
+      const current = (await records()).find(p => p.day === data.day && p.id === photo.id);
       if (!current || current.id !== photo.id) throw new Error('PHOTO_CHANGED');
       await store.saveDraft(account.id, data.day, photo.id, value);
       data.comments[editing] = value; data.panel = 'batch';
@@ -245,22 +254,22 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       await authenticate();
       const pending = await store.batch(data.account.id, data.day);
       const status = validateStatus(await api.inspect(data.day, pending?.requestId), data.account.id, data.day);
-      const photos = selectMeals(await records(), data.day);
-      if (photos.some((p, i) => status.items[i].state !== 'registered' && p?.id !== data.photos[i]?.id)) throw new Error('PHOTO_CHANGED');
+      const photos = selectMeals(await records(), data.day, pending?.items || (status.requestId ? status.items : null));
+      if (photos.length !== data.photos.length || photos.some((p, i) => status.items[i]?.state !== 'registered' && p?.id !== data.photos[i]?.id)) throw new Error('PHOTO_CHANGED');
       Object.assign(data, {status, pending, photos});
       rememberEntry(status);
       if (transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).action !== 'send' || transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).disabled) return;
       const items = await Promise.all(photos.map(async (photo, i) => {
-        if (status.items[i].state === 'registered') return pending.items[i];
+        if (status.items[i]?.state === 'registered') return pending.items[i];
         const hash = await photoHash(photo.blob);
         if (pending && (pending.items[i].photoId !== photo.id || pending.items[i].hash !== hash)) throw new Error('PHOTO_CHANGED');
-        return {meal: MEAL_IDS[i], photoId: photo.id, hash, comment: pending ? pending.items[i].comment : (await store.draft(data.account.id, data.day, photo.id) || '').trim()};
+        return {meal: i < 3 ? MEAL_IDS[i] : 'snack', photoId: photo.id, hash, comment: pending ? pending.items[i].comment : (await store.draft(data.account.id, data.day, photo.id) || '').trim()};
       }));
       const batch = pending || {requestId: crypto.randomUUID(), day: data.day, items};
       // Persist BEFORE any write. A lost response keeps this same request ID.
       await store.saveBatch(data.account.id, data.day, batch); data.pending = batch;
       data.comments = batch.items.map(i => i.comment);
-      const uploads = photos.filter((p, i) => status.items[i].state !== 'registered').map(p => ({photoId: p.id, blob: p.blob}));
+      const uploads = photos.filter((p, i) => status.items[i]?.state !== 'registered').map(p => ({photoId: p.id, blob: p.blob}));
       // This is an identity precondition, never an authorization selector: the
       // relay must reject it if the signed-in account changed in another tab.
       data.status = validateStatus(await api.send({...batch, accountId: data.account.id}, uploads), data.account.id, data.day);

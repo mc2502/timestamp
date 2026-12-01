@@ -39,10 +39,10 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
       // One request per photo bounds memory and CPU on the free server plan.
       // A lost response stops here; the next tap reconciles instead of retrying.
       for (const item of batch.items) {
-        if (status.items.find(i => i.meal === item.meal)?.state === 'registered') continue;
+        if (status.items.find(i => i.photoId === item.photoId)?.state === 'registered') continue;
         const photo = photos.find(p => p.photoId === item.photoId);
         if (!photo || status.completed || status.conflicts.length || status.items.some(i => i.state === 'unknown')) break;
-        status = await request(`/v1/photo?${new URLSearchParams({day:batch.day, requestId:batch.requestId, meal:item.meal})}`, {
+        status = await request(`/v1/photo?${new URLSearchParams({day:batch.day, requestId:batch.requestId, meal:item.meal, photoId:item.photoId})}`, {
           method:'POST', body:photo.blob, headers:{'Content-Type':'image/jpeg','X-TimeStamp-Account':batch.accountId},
         });
       }

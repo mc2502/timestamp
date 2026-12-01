@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=160';
-import { readExifDate } from './exif.js?v=160';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=160';
-import * as db from './db.js?v=160';
-import { mealOrderIssue } from './meal-order.js?v=160';
-import { albumCaption } from './album-copy.js?v=160';
-import { calendarCaption } from './calendar-copy.js?v=160';
-import { createBackup, readBackup } from './backup.js?v=160';
-import { RELEASES, APP_VERSION } from './releases.js?v=160';
-import { initMealTransfer } from './meal-transfer.js?v=160';
-import { createMealRelay } from './meal-relay.js?v=160';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=160';
+} from './format.js?v=161';
+import { readExifDate } from './exif.js?v=161';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=161';
+import * as db from './db.js?v=161';
+import { mealOrderIssue } from './meal-order.js?v=161';
+import { albumCaption } from './album-copy.js?v=161';
+import { calendarCaption } from './calendar-copy.js?v=161';
+import { createBackup, readBackup } from './backup.js?v=161';
+import { RELEASES, APP_VERSION } from './releases.js?v=161';
+import { initMealTransfer } from './meal-transfer.js?v=161';
+import { createMealRelay } from './meal-relay.js?v=161';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle } from './calendar-stamps.js?v=161';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '160';
+const APP_BUILD = '161';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1168,7 +1168,7 @@ function renderDay() {
   const isToday = key === dayKey(new Date());
   const main = list.filter((r) => MAIN_MEALS.includes(r.meal));
   const got = new Set(main.map((r) => r.meal));
-  mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:main.map(r => r.id).join('|')});
+  mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:list.filter(r => [...MAIN_MEALS,'snack'].includes(r.meal)).map(r => r.id).join('|')});
   const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
   $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${relative ? '' : ' aria-hidden="true"'}>${relative}</small>`;
   $('#day-say').textContent = calendarCaption(key, got, list.some(r => r.meal === 'snack'), isToday);

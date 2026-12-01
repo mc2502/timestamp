@@ -21,3 +21,13 @@ test('provider parse failures preserve the connection and never retry or upload'
  assert.equal(s.calls.filter(c=>c.url.includes('/inspect?')).length,1);
  assert(!s.calls.some(c=>/\/photo\?|\/prepare$|\/complete$/.test(c.url)));
 });
+test('snacks use immutable photo identity, skip only the matching uploaded snack',async()=>{
+ const items=['breakfast','lunch','dinner','snack','snack'].map((meal,i)=>({meal,photoId:'p'+i,state:i<4?'registered':'failed'}));
+ const s=setup((url,options)=>{
+  if(url.endsWith('/connect'))return {token,account};
+  if(url.endsWith('/prepare'))return {items,completed:false,conflicts:[]};
+  const q=new URL(url).searchParams;assert.equal(q.get('meal'),'snack');assert.equal(q.get('photoId'),'p4');items[4].state='registered';return {items,completed:false,conflicts:[]};
+ });
+ await s.api.connect({});await s.api.send({accountId:account.id,day:'2026-11-29',requestId:'r',items},[{photoId:'p4',blob:new Blob(['photo'])}]);
+ assert.equal(s.calls.filter(c=>c.url.includes('/photo?')).length,1);
+});

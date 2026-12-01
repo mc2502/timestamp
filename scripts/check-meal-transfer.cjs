@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
         fake.calls.push({account:fake.id,requestId:batch.requestId,photoIds:photos.map(p=>p.photoId),items:structuredClone(batch.items)});
         if (fake.mode === 'unknown') throw new Error('lost response');
         await new Promise(r => setTimeout(r, 80));
-        const status = {accountId:fake.id,day:batch.day,completed:false,conflicts:[],requestId:batch.requestId,items:batch.items.map((i,n)=>({...i,state:fake.mode==='partial'&&n===2?'failed':'registered'}))};
+        const status = {accountId:fake.id,day:batch.day,completed:false,conflicts:[],requestId:batch.requestId,items:batch.items.map((i,n)=>({...i,state:(fake.mode==='partial'&&n===2)||(fake.mode==='partial-snack'&&n===batch.items.length-1)?'failed':'registered'}))};
         fake.jobs[`${fake.id}:${batch.day}`] = status;
         if (fake.mode === 'lost-response') throw new Error('response lost after commit');
         return structuredClone(status);
@@ -80,7 +80,7 @@ const server = http.createServer((req, res) => {
       const ctx=canvas.getContext('2d'); ctx.fillStyle='#f3e4bf';ctx.fillRect(0,0,240,240);ctx.fillStyle='#b3c9a1';ctx.beginPath();ctx.arc(120,120,75,0,2*Math.PI);ctx.fill();
       const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg'));
       window.testBlob=blob;
-      for (const [i,meal] of ['breakfast','lunch','dinner','snack'].entries()) await transferQA.db.put({id:`photo-${meal}`,day:fake.day,meal,takenAt:Date.now()+i,createdAt:Date.now(),blob,thumb:blob});
+      for (const [i,meal] of ['breakfast','lunch','dinner'].entries()) await transferQA.db.put({id:`photo-${meal}`,day:fake.day,meal,takenAt:Date.now()+i,createdAt:Date.now(),blob,thumb:blob});
       transferQA.state.records=await transferQA.db.all();transferQA.renderAll();
     });
     await click('[data-view="calendar"]');
@@ -212,6 +212,7 @@ const server = http.createServer((req, res) => {
         await page.evaluate(mode=>fake.mode=mode,mode);await open();
         assert(await page.locator('[data-panel="batch"]').isVisible());
         assert(!(await page.locator('.transfer-login').isVisible()));
+        assert.equal(await page.locator('.transfer-account strong').textContent(),await page.evaluate(()=>fake.name));
         assert((await page.locator('.transfer-message').textContent()).includes(message));
         assert(!(await page.locator('.transfer-message').textContent()).includes('연결'));
         assert.equal(await page.locator('.transfer-primary').textContent(),'다시 확인하기');
@@ -267,6 +268,38 @@ const server = http.createServer((req, res) => {
       await page.evaluate(()=>{fake.mode='normal'});await open();const n=await page.evaluate(()=>fake.calls.length);
       await page.evaluate(async()=>{const p=(await transferQA.db.all()).find(r=>r.meal==='dinner');await transferQA.db.put({...p,id:'changed-dinner'},p.id)});
       await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.calls.length),n);assert.match(await page.locator('.transfer-message').textContent(),/사진이 바뀌었어요/);await close();
+    });
+    await check('all snack photos and separate comments survive partial sends without duplicating or extending the frozen batch', async () => {
+      await page.evaluate(async()=>{
+        fake.id='snack-account';fake.mode='normal';window.baseSnackRecords=await transferQA.db.all();
+        const p=baseSnackRecords.find(r=>r.meal==='dinner');
+        for(let i=0;i<4;i++)await transferQA.db.put({...p,meal:'snack',id:'extra-snack-'+i,takenAt:p.takenAt+100+i});
+      });
+      await open();assert.equal(await page.locator('.transfer-photo').count(),7);
+      assert.deepEqual(await page.locator('.transfer-photo b').allTextContents(),['아침','점심','저녁','간식 1','간식 2','간식 3','간식 4']);
+      assert.equal(await page.locator('.transfer-snack-heading span').textContent(),'4장');
+      for(const [width,height] of [[320,568],[402,874]]){
+        await page.setViewportSize({width,height});await page.locator('.transfer-primary').scrollIntoViewIfNeeded();
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        assert(await page.locator('.transfer-primary').isVisible());
+        const b=await page.locator('.transfer-primary').boundingBox();assert(b.y>=0&&b.y+b.height<=height);
+        if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`snacks-${width}.png`)});
+      }
+      await page.setViewportSize({width:402,height:874});
+      for(let i=3;i<7;i++){
+        await page.locator('.transfer-photo').nth(i).click();assert.equal(await page.locator('#transfer-comment-title').textContent(),`간식 ${i-2} 사진`);
+        await page.locator('#transfer-comment').fill(`간식 메모 ${i-2}`);await click('.transfer-primary');await idle();
+      }
+      await close();await open();assert.deepEqual((await page.locator('.transfer-caption').allTextContents()).slice(-4),['간식 메모 1','간식 메모 2','간식 메모 3','간식 메모 4']);
+      await page.evaluate(()=>fake.mode='partial-snack');await click('.transfer-primary');await idle();
+      assert.equal(await page.locator('.transfer-primary').textContent(),'남은 사진 1장 보내기');
+      const first=await page.evaluate(()=>fake.calls.at(-1));assert.equal(first.items.length,7);assert.equal(first.items[6].meal,'snack');assert.equal(first.items[6].comment,'간식 메모 4');
+      await close();await page.evaluate(async()=>{const p=(await transferQA.db.all()).find(r=>r.meal==='snack');await transferQA.db.put({...p,id:'later-snack'});fake.mode='normal'});
+      await open();assert.equal(await page.locator('.transfer-photo').count(),7);
+      await click('.transfer-primary');await idle();const last=await page.evaluate(()=>fake.calls.at(-1));assert.deepEqual(last.photoIds,['extra-snack-3']);assert.equal(last.requestId,first.requestId);
+      assert.equal(await page.locator('.transfer-primary').textContent(),'최종 등록하기');assert.match(await page.locator('.transfer-message').textContent(),/7장/);
+      const n=await page.evaluate(()=>fake.completeCalls);await click('.transfer-primary');assert.equal(await page.evaluate(()=>fake.completeCalls),n);await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.completeCalls),n+1);
+      await close();await page.evaluate(async()=>{for(const p of await transferQA.db.all())if(p.meal==='snack')await transferQA.db.remove(p.id);fake.id='fresh-account';fake.mode='normal'});
     });
     await check('past dates have appropriate title; production entry requires actual connection', async () => {
       await page.evaluate(()=>transferQA.state.selectedDay='2026-11-28');await open();assert.equal(await page.locator('#transfer-title').textContent(),'남겨 둔 식단을\n보내볼까요?');await close();
