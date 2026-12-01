@@ -38,14 +38,29 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    }
    const end=async()=>{await page.locator('#day-slots').evaluate(s=>s.scrollLeft=s.scrollWidth);await page.waitForTimeout(220)};await end();
    if(out&&width===402)await page.screenshot({path:path.join(out,`${engine}-calendar-snack-end.png`)});
-   // A real tap still works after dragging; the same slot appends rather than replacing.
+   // A real tap still works after dragging. Each snack gets its own slot, followed by one empty slot.
+   const emptySnack='[data-slot="snack"]:not([data-photo])',dish=()=>page.locator(emptySnack+' .slot-dish').getAttribute('src');
+   assert.match(await dish(),/slot\/snack\.png$/);
    await page.evaluate(()=>autoPhoto=true);
-   await page.locator('[data-slot="snack"]').tap();await page.waitForFunction(()=>snackQA.state.records.length===1&&!snackQA.active);
+   await page.locator(emptySnack).tap();await page.waitForFunction(()=>snackQA.state.records.length===1&&!snackQA.active);
    const firstId=await page.evaluate(()=>snackQA.state.records[0].id);
-   await page.waitForTimeout(240);await page.locator('[data-slot="snack"]').tap();await page.waitForFunction(()=>snackQA.state.records.length===2&&!snackQA.active);
+   assert.equal(await page.locator('[data-slot="snack"]').count(),2);assert.equal(await page.locator(emptySnack).count(),1);
+   assert.match(await dish(),/slot\/snack-2\.png$/,'the next empty snack slot shows the other dish');
+   await page.waitForTimeout(240);await page.locator(emptySnack).tap();await page.waitForFunction(()=>snackQA.state.records.length===2&&!snackQA.active);
    assert.ok(await page.evaluate(id=>snackQA.state.records.some(r=>r.id===id),firstId));
-   assert.equal(await page.locator('[data-slot="snack"] .slot-more').textContent(),'+1');
-   assert.match(await page.locator('[data-slot="snack"]').getAttribute('aria-label'),/한 장 더 올리기/);
+   assert.equal(await page.locator('[data-slot="snack"]').count(),3);assert.equal(await page.locator('#day-slots .slot-more').count(),0);
+   assert.match(await dish(),/slot\/snack\.png$/);
+   assert.match(await page.locator(`[data-photo="${firstId}"]`).getAttribute('aria-label'),/지우거나 바꾸기/);
+   // A photo slot opens the photo viewer instead of the picker; replacing from there stays stamp-free and in place.
+   const calls=await page.evaluate(()=>pickerCalls);
+   await page.waitForTimeout(240);await page.locator(`[data-photo="${firstId}"]`).tap();await page.waitForSelector('#viewer',{state:'visible'});
+   assert.equal(await page.evaluate(()=>pickerCalls),calls,'tapping a photo slot does not open the picker');
+   assert.equal(await page.locator('#vw-del').isVisible(),true);assert.equal(await page.locator('#vw-replace').isVisible(),true);
+   if(out&&width===402)await page.screenshot({path:path.join(out,`${engine}-snack-viewer.png`)});
+   await page.locator('#vw-replace').click();await page.waitForFunction(id=>!snackQA.active&&!snackQA.state.records.some(r=>r.id===id),firstId);
+   assert.equal(await page.evaluate(()=>snackQA.state.records.length),2);
+   assert.deepEqual(await page.evaluate(()=>snackQA.state.records.map(r=>[r.meal,r.style])),[['snack','none'],['snack','none']]);
+   assert.equal(await page.locator('#editor').isVisible(),false,'calendar replacement does not open the stamp screen');
    assert.equal(await page.locator('[data-day="2026-12-01"] .day-dots i.on').count(),0);
    assert.equal(await page.locator('[data-day="2026-12-01"] .day-seal').count(),0);
    assert.equal(await page.locator('#open-meal-transfer').isDisabled(),true);
@@ -59,6 +74,12 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.equal(await page.locator('#open-meal-transfer').isDisabled(),false);assert.match(await page.locator('#day-char').getAttribute('src'),/full.png$/);
    assert.equal(await page.locator('[data-day="2026-12-01"] .day-seal').count(),1);
    const payload=await page.evaluate(async()=>{const{selectMeals}=await import('./js/meal-transfer-model.js?v='+document.querySelector('script[src*="app.js"]').src.split('?v=')[1]);return selectMeals(snackQA.state.records,'2026-12-01').map(r=>r.meal)});assert.deepEqual(payload,['breakfast','lunch','dinner','snack','snack']);
+   // Main-meal photo slots also open the viewer; deleting there removes just that photo.
+   await page.locator('[data-slot="lunch"]').scrollIntoViewIfNeeded();await page.waitForTimeout(240);await page.locator('[data-slot="lunch"]').tap();await page.waitForSelector('#viewer',{state:'visible'});assert.match(await page.locator('#vw-t').textContent(),/점심/);
+   await page.locator('#viewer [data-close]').click();await page.waitForSelector('#viewer',{state:'hidden'});
+   const lastSnack=await page.evaluate(()=>snackQA.state.records.filter(r=>r.meal==='snack').at(-1).id);
+   await page.locator(`[data-photo="${lastSnack}"]`).scrollIntoViewIfNeeded();await page.waitForTimeout(240);await page.locator(`[data-photo="${lastSnack}"]`).tap();await page.waitForSelector('#viewer',{state:'visible'});await page.locator('#vw-del').click();await page.waitForSelector('#viewer',{state:'hidden'});
+   assert.equal(await page.evaluate(()=>snackQA.state.records.filter(r=>r.meal==='snack').length),1);assert.equal(await page.locator('[data-slot="snack"]').count(),2);
    await page.locator('#mon-prev').click();await page.locator('[data-day="2026-11-30"]').click();assert.equal(await page.locator('#day-slots').evaluate(s=>s.scrollLeft),0,'new day starts at breakfast');await end();
    await page.locator('[data-slot="snack"]').tap();await page.waitForFunction(()=>snackQA.state.records.some(r=>r.day==='2026-11-30')&&!snackQA.active);
    assert.equal(await page.evaluate(()=>new Date(snackQA.state.records.find(r=>r.day==='2026-11-30').takenAt).toISOString()),'2026-11-30T06:30:00.000Z');
@@ -70,7 +91,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    if(out)await page.screenshot({path:path.join(out,`${engine}-six-weeks-${width}.png`)});
    assert.equal(bounds.body,width);assert.ok(bounds.height<=bounds.viewport+1,'calendar fits vertically: '+JSON.stringify(bounds));assert.ok(bounds.sendBottom+8<=bounds.tabsTop,'send button has breathing room above navigation: '+JSON.stringify(bounds));
    await end();const right=await page.locator('[data-slot="snack"]').evaluate(e=>{const r=e.getBoundingClientRect(),s=e.closest('#day-slots').getBoundingClientRect();return{right:r.right,left:r.left,viewportRight:s.right,viewportLeft:s.left}});assert.ok(right.right<=right.viewportRight&&right.left>=right.viewportLeft);
-   assert.deepEqual(errors,[]);reports.push({engine,width,snackAppend:true,mainMealsOnly:true,scrollStable:true,bounds});await context.close();
+   assert.deepEqual(errors,[]);reports.push({engine,width,snackSlots:true,photoSlotViewer:true,mainMealsOnly:true,scrollStable:true,bounds});await context.close();
   }
   console.log(JSON.stringify(reports,null,2));
  }finally{await browser.close();server.close();server.closeAllConnections()}

@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '167';
+const VERSION = '168';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -61,7 +61,7 @@ const SHELL = [
     ...['smile', 'wink'].map((f) => `./assets/art/calendar/${who}-complete-${f}-v${who === 'odung' ? 4 : 2}.png`),
     `./assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`,
   ]),
-  ...['breakfast', 'lunch', 'dinner', 'snack'].map((m) => `./assets/art/slot/${m}.png`),
+  ...['breakfast', 'lunch', 'dinner', 'snack', 'snack-2'].map((m) => `./assets/art/slot/${m}.png`),
   './assets/art/album/odung.png',
   './assets/art/album/perpeng.png',
   `./assets/icons/icon-192.png?v=${VERSION}`,
@@ -121,6 +121,7 @@ const ART_HASH = {
   'assets/art/slot/breakfast.png': '8428534a9978',
   'assets/art/slot/dinner.png': 'a416362bd7f9',
   'assets/art/slot/lunch.png': '15a5bbf0219f',
+  'assets/art/slot/snack-2.png': '27abc82055d5',
   'assets/art/slot/snack.png': '6c491de649ae',
   'assets/art/stamp/odung-miss-hungry.png': '86f4a110e684',
   'assets/art/stamp/odung-miss-sad.png': 'e8860ceb0416',

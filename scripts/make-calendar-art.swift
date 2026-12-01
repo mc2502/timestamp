@@ -2,7 +2,7 @@
 // Build: swiftc -O -o /tmp/mkcal scripts/make-calendar-art.swift && /tmp/mkcal assets/astro/calendar assets/art
 //  - 밥상 캐릭터 8장 → art/meal/{who}-{breakfast,lunch,dinner,full}.png (288px, 거의 불투명한 곳은 완전히 불투명하게)
 //  - 앨범 든 캐릭터 2장 → art/album/{odung,perpeng}.png (192px, 카메라 길게 누르기 버튼)
-//  - 빈 끼니 칸 그림 3장 → art/slot/{breakfast,lunch,dinner}.png (168px)
+//  - 빈 끼니 칸 그림 → art/slot/{breakfast,lunch,dinner,snack,snack-2}.png (168px)
 //  - 달력 도장 6장 → art/stamp/{who}-{smile,yum,wink}.png (120px, 오둥이 하늘 잉크 · 퍼펭이 민트 잉크로 칠함)
 //  - 못 채운 날 도장 4장 → art/stamp/{who}-miss-{sad,hungry}.png (120px, 회색 잉크)
 //  - 사진 도장 고리 → art/seal-ring-rough.png (512px, 검정) + 고리 바깥선으로 만든 원판 art/seal-disc-rough.png
@@ -98,6 +98,9 @@ do {
   let img = load("slot-snack-b.png")
   let b = resample(img, crop: CGRect(x: 0, y: 0, width: img.width, height: img.height), size: 168)
   save(b.image, "slot/snack.png")
+  // 간식을 한 장 올릴 때마다 빈 간식 칸이 하나 더 생긴다. 이어지는 빈 칸은 A안(쿠키 병)과 번갈아 보여 준다
+  let jar = load("slot-snack-a.png")
+  save(resample(jar, crop: CGRect(x: 0, y: 0, width: jar.width, height: jar.height), size: 168).image, "slot/snack-2.png")
 }
 if snackOnly { print("snack art ok"); exit(0) }
 

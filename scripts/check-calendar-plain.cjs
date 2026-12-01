@@ -62,13 +62,16 @@ server.listen(0, '127.0.0.1', async () => {
     assert.equal(a.meal, 'lunch');
     assert.ok(a.ink.offRatio < 0.001, '달력 사진에 스탬프가 없어야 함');
     assert.ok(a.thumb.offRatio < 0.001);
-    // 2) 같은 칸을 다시 눌러 교체해도 스탬프 없음
+    // 2) 사진이 있는 칸은 사진 보기를 열고, 거기서 교체해도 스탬프 없음 (스탬프 화면도 열지 않음)
     await page.locator('.slot-ph[data-slot="lunch"]').click();
+    await page.waitForSelector('#viewer:not([hidden])');
+    await page.locator('#vw-replace').click();
     await until(async () => { const rs = await window.records(); return rs.length === 1 && document.querySelector('#toast-text').textContent.includes('교체'); });
     const b = await page.evaluate(async () => { const [r] = await window.records(); return { style: r.style, ink: await window.inkOf(r.blob) }; });
     console.log('calendar replace', JSON.stringify(b));
     assert.equal(b.style, 'none');
     assert.ok(b.ink.offRatio < 0.001);
+    assert.equal(await page.locator('#editor').isVisible(), false);
     // 3) 사진 보기의 ‘사진 교체하기’는 스탬프 화면을 열고, 완료하면 보던 사진 대신 스탬프 찍힌 새 사진이 들어간다
     const replaceFromViewer = async () => {
       await page.locator('.tab[data-view="album"]').click();
