@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=163';
+import { mealBatchIssue } from './meal-order.js?v=164';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
@@ -62,13 +62,15 @@ export function validateStatus(value, accountId, day) {
       (value.absentRequestId != null && typeof value.absentRequestId !== 'string')) throw new Error('INVALID_STATUS');
   return value;
 }
-export function transferView({day, today, photos, status, pending, busy, error, confirming, receipt}) {
+export function transferView({day, today, photos, status, pending, busy, phase, error, confirming, receipt}) {
   const subject = day === today ? '오늘의 식단을' : '남겨 둔 식단을';
-  const base = { title: `${subject}\n보내볼까요?`, label: '사진 보내기', message: '사진을 보낸 뒤 최종 등록까지 마쳐 주세요', disabled: false, action: 'send' };
+  const base = { title: '식단 보내기', label: '사진 보내기', message: '사진을 보낸 뒤 최종 등록까지 마쳐 주세요', disabled: false, action: 'send' };
   if (!recentMealDay(day, today)) return {...base, label:'최근 7일 식단만 보낼 수 있어요', disabled:true, action:'blocked', message:'오늘을 포함한 최근 7일의 식단만 보낼 수 있어요'};
   if (busy) return confirming
     ? {...base, title: 'PS.Fit에\n등록하고 있어요', disabled: true, label: '등록하고 있어요', message: ''}
-    : {...base, disabled: true, label: '확인하고 있어요'};
+    : phase === 'photos'
+      ? {...base, title:'사진을 보내고 있어요', disabled:true, label:'사진 보내는 중', message:'창을 닫지 말고 잠시 기다려 주세요'}
+      : {...base, disabled: true, label: '등록 여부 확인 중', message:''};
   if (error) return {...base, message: error, label: '다시 확인하기', action: 'refresh'};
   if (!status) return {...base, disabled: true, label: '식단 확인 중'};
   if (status.completed || receipt === 'completed') return {...base, title: '식단 등록 완료', label: '확인', action: 'close', message: '피드백은 PS.Fit에서 확인해 주세요'};

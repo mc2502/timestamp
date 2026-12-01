@@ -1,5 +1,5 @@
-import { transferStore } from './meal-transfer-store.js?v=163';
-import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=163';
+import { transferStore } from './meal-transfer-store.js?v=164';
+import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=164';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
@@ -16,9 +16,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     <div class="sheet-b transfer-body">
       <section data-panel="batch">
         <div class="transfer-hero"><div><h2 id="transfer-title"></h2><p class="transfer-date"></p>
-          <button class="transfer-account" type="button"><span>연결 계정</span><strong></strong><span aria-hidden="true">›</span></button></div>
-          <img class="transfer-mascot" alt="" width="144" height="144"></div>
-        <div class="transfer-meals"></div><p class="transfer-guide"></p>
+          <button class="transfer-account" type="button"><span>PS.Fit</span><strong></strong><span aria-hidden="true">›</span></button></div>
+          <img class="transfer-mascot" alt="" width="112" height="112"></div>
+        <div class="transfer-photos-heading"><h3>보낼 사진</h3><p class="transfer-guide"></p></div>
+        <div class="transfer-meals"></div>
       </section>
       <section data-panel="comment" hidden>
         <h2 id="transfer-comment-title"></h2><div class="transfer-context"><img alt=""><div><b></b><p></p></div></div>
@@ -36,11 +37,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
           <p>암호는 로그인할 때만 쓰고 저장하지 않아요<br>이 기기의 연결은 유지돼요</p>
         </form>
       </section>
-      <p class="transfer-message" role="status" aria-live="polite" hidden></p>
-      <button type="button" class="btn primary transfer-primary"></button>
-      <button type="button" class="transfer-later" hidden>사진 다시 보기</button>
-      <section class="transfer-rules" aria-labelledby="transfer-rules-title" hidden>
-        <h3 id="transfer-rules-title">식단 보내기 안내</h3>
+      <details class="transfer-rules" hidden>
+        <summary>식단 보내기 안내</summary>
         <dl>
           <dt>내 계정으로 연결해요</dt><dd>본인의 PS.Fit 아이디와 비밀번호로 연결하면 이 기기에서 계속 사용할 수 있어요.</dd>
           <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
@@ -48,7 +46,12 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
           <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 처음 고른 사진 중 남은 것만 이어 보내요. 전송을 시작한 뒤 추가한 사진은 포함되지 않아요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
           <dt>최종 등록까지 마쳐 주세요</dt><dd>사진을 보낸 다음 최종 등록을 확정해야 PS.Fit에 식단이 제출돼요. PS.Fit의 ‘피드백 요청하기’에 해당하며, 확정 후에는 사진을 추가로 보낼 수 없어요. 이후 피드백은 PS.Fit에서 확인해 주세요.</dd>
         </dl>
-      </section>
+      </details>
+    </div>
+    <div class="transfer-footer">
+      <p class="transfer-message" role="status" aria-live="polite" hidden></p>
+      <button type="button" class="btn primary transfer-primary"></button>
+      <button type="button" class="transfer-later" hidden>돌아가기</button>
     </div></div>`;
   document.body.append(sheet);
   const $ = s => sheet.querySelector(s);
@@ -104,11 +107,12 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   sheet.onRequestClose = close;
   sheet.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
-    const focusable = [...sheet.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled)')].filter(el => !el.closest('[hidden]'));
+    const focusable = [...sheet.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), summary')].filter(el => !el.closest('[hidden]'));
     const index = focusable.indexOf(document.activeElement);
-    if (index < 0 || (!e.shiftKey && index === focusable.length - 1) || (e.shiftKey && index === 0)) {
-      e.preventDefault(); (e.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
-    }
+    // Safari may otherwise skip buttons according to its keyboard preference.
+    e.preventDefault();
+    const next = index < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+    focusable[next]?.focus();
   });
   function currentReceipt() { return data.account ? store.receipt?.(data.account.id, data.day) : null; }
   function render() {
@@ -119,6 +123,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     $('.transfer-account').disabled = Boolean(busy);
     $('.transfer-account strong').textContent = account?.displayName || '연결하기';
     const view = transferView({...data, today: today(), receipt:currentReceipt()}); data.action = view.action;
+    sheet.dataset.activePanel = panel;
+    $('.transfer-footer').classList.toggle('has-error', Boolean(error));
     $('#transfer-title').textContent = view.title;
     $('.transfer-date').textContent = day ? dateText(day) : '';
     $('.transfer-mascot').src = `assets/art/send/${family() === 'perpeng' ? 'perpeng' : 'odung'}-v1.png`;
@@ -131,7 +137,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       const frame = document.createElement('span'); frame.className = 'transfer-thumb';
       if (photo) { const img = document.createElement('img'); img.src = photoURL(photo); img.alt = ''; frame.append(img); }
       else frame.textContent = '사진 없음';
-      const label = document.createElement('b'); label.textContent = transferMealName(i);
+      const label = document.createElement('b'); label.textContent = i < 3 ? transferMealName(i) : photos.length > 4 ? String(i - 2) : '';
       button.append(frame, label);
       if (comments[i]) { const text = document.createElement('span'); text.className = 'transfer-caption'; text.textContent = comments[i]; button.append(text); }
       button.onclick = () => { editing = i; returnTo = 'batch'; data.panel = 'comment'; data.error = ''; render(); $('#transfer-comment').focus({preventScroll: true}); };
@@ -142,13 +148,18 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     });
     const blocks = [...meals.slice(0,3)];
     if (meals.length > 3) {
+      const snacks = document.createElement('section'); snacks.className = 'transfer-snacks';
+      snacks.setAttribute('aria-label', `함께 보낼 간식 사진 ${meals.length - 3}장`);
       const heading = document.createElement('p'); heading.className = 'transfer-snack-heading';
       const title = document.createElement('b'); title.textContent = '간식';
       const count = document.createElement('span'); count.textContent = `${meals.length - 3}장`;
-      heading.append(title, count); blocks.push(heading, ...meals.slice(3));
+      heading.append(title, count);
+      const strip = document.createElement('div'); strip.className = 'transfer-snack-list';
+      strip.append(...meals.slice(3)); snacks.append(heading, strip); blocks.push(snacks);
     }
     $('.transfer-meals').replaceChildren(...blocks);
-    $('.transfer-guide').textContent = data.pending ? '사진을 누르면 남긴 코멘트를 볼 수 있어요' : '사진을 눌러 코멘트를 남겨 보세요';
+    $('.transfer-photos-heading h3').textContent = status?.completed ? '등록한 사진' : status?.items.every(i => i.state === 'registered') ? '전송한 사진' : '보낼 사진';
+    $('.transfer-guide').textContent = busy ? '' : data.pending ? '사진을 눌러 코멘트 보기' : '사진을 눌러 코멘트 남기기';
     $('.transfer-primary').textContent = view.label;
     $('.transfer-primary').disabled = view.disabled;
     let message = view.message;
@@ -194,7 +205,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   async function refresh() {
     if (data.busy) return;
     const version = generation;
-    data.busy = true; data.error = ''; render();
+    data.busy = true; data.phase = 'lookup'; data.error = ''; render();
     const releaseReload = holdReload();
     try {
       if (data.panel === 'batch' || returnTo === 'batch') {
@@ -224,10 +235,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (err.message === 'AUTH') { if (data.panel !== 'account') returnTo = 'batch'; data.account = null; data.panel = 'account'; }
       data.error = err.message === 'ACCOUNT_CHANGED' ? '연결 계정이 바뀌었어요. 닫고 다시 열어 주세요'
         : err.message === 'AUTH' ? (api.needsLogin?.() ? '' : 'PS.Fit 계정을 다시 연결해 주세요')
-        : err.message === 'BUSY' ? '앞선 식단 확인이 아직 끝나지 않았어요. 잠시 뒤 다시 확인해 주세요'
-        : err.message === 'PROVIDER_CHANGED' ? 'PS.Fit 식단 화면을 읽지 못했어요. 잠시 뒤 다시 확인해 주세요'
-        : err.message === 'PROVIDER_UNAVAILABLE' ? 'PS.Fit에서 식단 화면을 가져오지 못했어요. 잠시 뒤 다시 확인해 주세요'
-        : '식단 등록 여부를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요';
+        : err.message === 'BUSY' ? '앞선 식단 확인이 아직 끝나지 않았어요\n잠시 뒤 다시 확인해 주세요'
+        : err.message === 'PROVIDER_CHANGED' ? 'PS.Fit 식단 화면을 읽지 못했어요\n잠시 뒤 다시 확인해 주세요'
+        : err.message === 'PROVIDER_UNAVAILABLE' ? 'PS.Fit에서 식단 화면을 가져오지 못했어요\n잠시 뒤 다시 확인해 주세요'
+        : '식단 등록 여부를 확인하지 못했어요\n잠시 뒤 다시 확인해 주세요';
     } finally {
       releaseReload();
       if (generation === version) { data.busy = false; render(); }
@@ -238,6 +249,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data = {day: selectedDay(), panel: settings ? 'account' : 'batch', photos: [null, null, null], comments: [], busy: false, confirming: false};
     returnTo = settings ? null : 'batch';
     $('.transfer-login').reset();
+    $('.transfer-rules').open = false;
     render(); openSheet(sheet); $('.transfer-body').scrollTop = 0; await refresh();
   }
   async function saveComment() {
@@ -262,7 +274,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     }
   }
   async function send() {
-    data.busy = true; data.error = ''; render(); beginWork();
+    data.busy = true; data.phase = 'photos'; data.error = ''; render(); beginWork();
     try {
       if (!recentMealDay(data.day, today())) throw new Error('DAY_EXPIRED');
       await authenticate();

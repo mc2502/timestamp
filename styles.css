@@ -351,29 +351,39 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-setting svg { width: 16px; height: 16px; flex: none; color: var(--ink3); }
 #meal-transfer .transfer-in { position: relative; background: #fff; }
 #meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }
-#meal-transfer .transfer-body { padding: 24px 24px 26px; }
+#meal-transfer .transfer-body { padding: 20px 24px 18px; }
 .transfer-account-head { flex: none; padding: 18px 72px 14px 24px; }
 #meal-transfer .transfer-body.is-account { padding-top: 8px; }
-.transfer-hero { display: grid; grid-template-columns: minmax(0, 1fr) 144px; align-items: center; gap: 10px; min-height: 148px; margin: 6px 0 12px; }
-#meal-transfer h2 { font-size: 23px; font-weight: 650; line-height: 1.45; letter-spacing: -.6px; white-space: pre-line; word-break: keep-all; }
-.transfer-mascot { display: block; width: 144px; height: 144px; object-fit: contain; }
-.transfer-date { font-size: 13px; color: var(--ink3); margin-top: 8px; letter-spacing: -.2px; white-space: nowrap; }
+.transfer-hero { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 10px; min-height: 112px; margin: 12px 0 18px; }
+#meal-transfer h2 { font-size: 22px; font-weight: 650; line-height: 1.4; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
+.transfer-mascot { display: block; width: 112px; height: 112px; object-fit: contain; align-self: end; }
+.transfer-date { font-size: 14px; color: var(--ink2); margin-top: 9px; letter-spacing: -.2px; white-space: nowrap; }
 .transfer-account { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; font-size: 13px; white-space: nowrap; }
 .transfer-account span { color: var(--ink3); }
 .transfer-account strong { font-weight: 600; }
 .transfer-meals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.transfer-snack-heading { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 12px 0 2px; padding-top: 16px; border-top: 1px solid var(--line); }
-.transfer-snack-heading b { font-size: 14px; font-weight: 600; }
+.transfer-photos-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.transfer-photos-heading h3 { flex: none; font-size: 14px; font-weight: 600; }
+.transfer-snacks { grid-column: 1 / -1; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 12px; margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.transfer-snack-heading { display: flex; flex-direction: column; gap: 4px; padding-top: 3px; }
+.transfer-snack-heading b { font-size: 13px; font-weight: 600; }
 .transfer-snack-heading span { font-size: 12px; color: var(--ink3); }
+.transfer-snack-list { display: flex; gap: 10px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 2px 6px; scroll-snap-type: x proximity; }
+.transfer-snack-list .transfer-meal { flex: 0 0 72px; scroll-snap-align: start; }
+.transfer-snack-list .transfer-photo b { margin-top: 6px; font-size: 12px; font-weight: 500; color: var(--ink2); }
+.transfer-snack-list .transfer-thumb { border-radius: 12px; }
 .transfer-meal { min-width: 0; text-align: center; }
 .transfer-photo { display: block; width: 100%; padding: 0; text-align: center; border-radius: 15px; }
 .transfer-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 15px; overflow: hidden; background: #edf3fa; color: var(--ink3); font-size: 12px; }
 .transfer-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.transfer-photo b { display: block; margin-top: 10px; font-size: 14px; font-weight: 600; }
+.transfer-photo b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; }
+.transfer-photo b:empty { display: none; }
 .transfer-caption { display: block; margin-top: 4px; color: var(--ink3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .transfer-meal small { display: block; margin-top: 3px; font-size: 11px; color: var(--blue-ink); }
-.transfer-guide { margin: 14px 0 22px; text-align: center; font-size: 12px; line-height: 1.6; color: var(--ink3); word-break: keep-all; }
-.transfer-message { margin: 0 0 20px; color: var(--ink3); font-size: 13px; line-height: 1.65; white-space: pre-line; word-break: keep-all; }
+.transfer-guide { font-size: 11px; line-height: 1.5; color: var(--ink3); text-align: right; word-break: keep-all; }
+.transfer-footer { flex: none; padding: 14px 24px 20px; border-top: 1px solid var(--line); }
+.transfer-message { margin: 0 0 12px; color: var(--ink3); font-size: 13px; line-height: 1.6; white-space: pre-line; word-break: keep-all; text-align: left; }
+.transfer-footer.has-error .transfer-message { color: var(--ink2); }
 #meal-transfer .transfer-primary { width: 100%; min-height: 54px; font-size: 16px; border-radius: 16px; font-weight: 600; background: #dbe7fa; color: #24569f; }
 #meal-transfer .transfer-primary:active:not(:disabled) { background: #cddff8; }
 #meal-transfer .transfer-primary:disabled { background: #e9edf2; color: var(--ink3); opacity: 1; }
@@ -395,8 +405,12 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-login input { display: block; box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid #dce5ee; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--ink); background: #f8fafc; user-select: text; -webkit-user-select: text; }
 .transfer-login input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .transfer-login p { margin: 15px 0 22px; color: var(--ink3); font-size: 12px; line-height: 1.6; }
-.transfer-rules { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.transfer-rules h3 { font-size: 15px; font-weight: 650; line-height: 22px; margin-bottom: 18px; }
+.transfer-rules { margin-top: 22px; border-top: 1px solid var(--line); }
+.transfer-rules summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; list-style: none; cursor: pointer; font-size: 14px; font-weight: 600; line-height: 22px; }
+.transfer-rules summary::-webkit-details-marker { display: none; }
+.transfer-rules summary::after { content: ''; width: 7px; height: 7px; flex: none; margin-right: 3px; border-right: 1.5px solid var(--ink3); border-bottom: 1.5px solid var(--ink3); transform: rotate(45deg); }
+.transfer-rules[open] summary::after { transform: rotate(225deg); }
+.transfer-rules dl { padding: 4px 0 8px; }
 .transfer-rules dt { color: var(--ink2); font-size: 13px; font-weight: 650; line-height: 20px; margin-top: 16px; }
 .transfer-rules dt:first-child { margin-top: 0; }
 .transfer-rules dd { margin: 5px 0 0; color: var(--ink3); font-size: 13px; line-height: 1.65; word-break: keep-all; }
@@ -404,12 +418,14 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-disconnect:active:not(:disabled) { background: #e8eef5; }
 .transfer-disconnect:disabled { opacity: .5; }
 @media (max-width: 360px) {
-  #meal-transfer .transfer-body { padding: 24px 18px 26px; }
+  #meal-transfer .transfer-body { padding: 20px 18px 18px; }
+  .transfer-footer { padding-left: 18px; padding-right: 18px; }
   .transfer-account-head { padding-left: 18px; }
   .transfer-member { font-size: 15px; }
-  .transfer-hero { grid-template-columns: minmax(0, 1fr) 116px; gap: 6px; min-height: 136px; }
-  .transfer-mascot { width: 116px; height: 136px; }
-  #meal-transfer h2 { font-size: 21px; }
+  .transfer-hero { grid-template-columns: minmax(0, 1fr) 96px; gap: 6px; min-height: 112px; }
+  .transfer-mascot { width: 96px; height: 104px; }
+  #meal-transfer h2 { font-size: 20px; }
+  .transfer-date { font-size: 13px; }
   .transfer-meals { gap: 8px; }
 }
 
