@@ -1,8 +1,8 @@
-import { transferStore } from './meal-transfer-store.js?v=162';
-import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=162';
+import { transferStore } from './meal-transfer-store.js?v=163';
+import { MEAL_IDS, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=163';
 
 // The relay is injected so interaction tests never use real accounts or photos.
-export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, setPhrases, store = transferStore}) {
+export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
   const entry = document.querySelector('#open-meal-transfer');
   const setting = document.querySelector('#meal-transfer-settings');
   if (!api) return null;
@@ -78,6 +78,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (!next.ready || !recentMealDay(next.day, today())) { paintEntry(); return; }
     if (api.needsLogin?.()) { paintEntry(null, {needsLogin:true}); return; }
     paintEntry(null, {checking:true});
+    const releaseReload = holdReload();
     try {
       const account = await api.account();
       if (version !== entryGeneration) return;
@@ -86,6 +87,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       const status = validateStatus(await api.inspect(next.day, pending?.requestId), account.id, next.day);
       if (version === entryGeneration) rememberEntry(status);
     } catch { if (version === entryGeneration) paintEntry(null, {error:true}); } // Opening still requires a fresh verified result before any send.
+    finally { releaseReload(); }
   }
   window.addEventListener('storage', e => { if (e.key === 'timestamp-meal-connection' || e.key?.startsWith('timestamp-meal-result:')) updateEntry(entryData, true); });
   const urls = [];
@@ -193,6 +195,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     if (data.busy) return;
     const version = generation;
     data.busy = true; data.error = ''; render();
+    const releaseReload = holdReload();
     try {
       if (data.panel === 'batch' || returnTo === 'batch') {
         const local = await records();
@@ -225,7 +228,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         : err.message === 'PROVIDER_CHANGED' ? 'PS.Fit 식단 화면을 읽지 못했어요. 잠시 뒤 다시 확인해 주세요'
         : err.message === 'PROVIDER_UNAVAILABLE' ? 'PS.Fit에서 식단 화면을 가져오지 못했어요. 잠시 뒤 다시 확인해 주세요'
         : '식단 등록 여부를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요';
-    } finally { if (generation === version) { data.busy = false; render(); } }
+    } finally {
+      releaseReload();
+      if (generation === version) { data.busy = false; render(); }
+    }
   }
   async function open({settings = false} = {}) {
     generation++; revoke();
