@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=173';
-import { readExifDate } from './exif.js?v=173';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=173';
-import * as db from './db.js?v=173';
-import { mealOrderIssue } from './meal-order.js?v=173';
-import { albumCaption } from './album-copy.js?v=173';
-import { calendarCaption } from './calendar-copy.js?v=173';
-import { createBackup, readBackup } from './backup.js?v=173';
-import { RELEASES, APP_VERSION } from './releases.js?v=173';
-import { initMealTransfer } from './meal-transfer.js?v=173';
-import { createMealRelay } from './meal-relay.js?v=173';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=173';
+} from './format.js?v=174';
+import { readExifDate } from './exif.js?v=174';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=174';
+import * as db from './db.js?v=174';
+import { mealOrderIssue } from './meal-order.js?v=174';
+import { albumCaption } from './album-copy.js?v=174';
+import { calendarCaption } from './calendar-copy.js?v=174';
+import { createBackup, readBackup } from './backup.js?v=174';
+import { RELEASES, APP_VERSION } from './releases.js?v=174';
+import { initMealTransfer } from './meal-transfer.js?v=174';
+import { createMealRelay } from './meal-relay.js?v=174';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=174';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '173';
+const APP_BUILD = '174';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -173,6 +173,7 @@ async function init() {
 
   bindEvents();
   bindPull();
+  bindEdgeBounce();
   bindScrollState();
   bindEditor();
   bindViewer();
@@ -419,6 +420,82 @@ function bindScrollState() {
   update();
 }
 
+/* ── 아래 끝 고무줄: 맨 아래에서 더 밀어 올리면 화면이 위보다 훨씬 덜(3분의 1쯤) 살짝 따라 올라왔다가 튕기듯 제자리로.
+   손을 뗀 뒤 빠르게 스크롤하다 맨 위 · 맨 아래에 닿으면 한 번 살짝 튕긴다. 새로고침 같은 동작은 없다 ── */
+const BOUNCE_MAX = 48; // 아무리 밀어도 이만큼까지만 (살짝)
+let bottomStretching = false; // 위쪽 당기기와 한 화면을 같이 움직이지 않게
+function setBottomStretch(y, animate) {
+  const main = $('#main');
+  main.style.transition = animate && !reducedMotion() ? SPRING : 'none';
+  main.style.transform = y > 0 ? `translate3d(0, ${(-y).toFixed(1)}px, 0)` : '';
+}
+
+function bindEdgeBounce() {
+  const root = document.documentElement;
+  const atBottom = () => window.scrollY + window.innerHeight >= root.scrollHeight - 1;
+  // 위의 당겨서 새로고침과 같은 고무줄 공식, 따라오는 양은 3분의 1쯤
+  const stretchOf = (dy) => {
+    const d = window.innerHeight || 800;
+    return Math.min(BOUNCE_MAX, (1 - 1 / ((dy * 0.55) / d + 1)) * d * 0.35);
+  };
+  let anchor = null, stretching = false, touching = false, blocked = false;
+  const stretch = (on) => { stretching = bottomStretching = on; };
+  const settle = () => {
+    anchor = null;
+    if (!stretching) return;
+    stretch(false);
+    setBottomStretch(0, true);
+  };
+  document.addEventListener('touchstart', (e) => {
+    touching = true;
+    anchor = null;
+    // 사진 칸 · 흰 막대를 옆으로 끄는 동안, 시트가 열린 동안은 하지 않는다
+    blocked = refreshing || openSheets.length > 0 || e.touches.length !== 1 || Boolean(e.target.closest('#day-slots, #filters, .tabs'));
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (blocked || refreshing) return;
+    if (root.dataset.refreshState) { anchor = null; return; } // 위쪽을 당기는 중. 놓이면 그 자리부터 새로
+    if (e.touches.length !== 1) { blocked = true; settle(); return; }
+    if (!atBottom()) { settle(); return; }
+    const y = e.touches[0].clientY;
+    if (anchor === null) anchor = y;
+    const dy = anchor - y; // 손가락을 위로 밀수록 커진다
+    if (dy <= 0) {
+      anchor = y;
+      if (stretching) { stretch(false); setBottomStretch(0, false); }
+      return;
+    }
+    stretch(true);
+    setBottomStretch(stretchOf(dy), false);
+  }, { passive: true });
+  const end = () => { touching = false; settle(); };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+
+  // 손을 뗀 뒤 관성으로 빠르게 스크롤하다 끝에 닿으면: 속도만큼(6–20px) 살짝 넘어갔다가 제자리로
+  // (아래 끝은 위로, 맨 위는 아래로. 화면이 툭 멈추지 않게)
+  let lastY = window.scrollY, lastT = performance.now(), speed = 0, bumpedTop = true, bumpedBottom = false, kickTimer = 0;
+  const kick = (px) => {
+    const main = $('#main');
+    main.style.transition = 'transform .12s cubic-bezier(.2, .7, .3, 1)';
+    main.style.transform = `translate3d(0, ${px.toFixed(1)}px, 0)`;
+    clearTimeout(kickTimer);
+    kickTimer = setTimeout(() => { if (!stretching && !root.dataset.refreshState) setBottomStretch(0, true); }, 120);
+  };
+  window.addEventListener('scroll', () => {
+    const now = performance.now(), y = window.scrollY, dt = now - lastT;
+    speed = dt > 0 && dt < 120 ? (y - lastY) / dt : 0; // px/ms, 아래로 내려갈 때 +
+    lastY = y;
+    lastT = now;
+    const top = y <= 0, bottom = atBottom();
+    if (!top) bumpedTop = false;
+    if (!bottom) bumpedBottom = false;
+    if (touching || stretching || refreshing || reducedMotion() || root.dataset.refreshState) return;
+    if (bottom && !bumpedBottom && speed >= 0.8) { bumpedBottom = true; kick(-clamp(speed * 9, 6, 20)); }
+    else if (top && !bumpedTop && speed <= -0.8) { bumpedTop = true; kick(clamp(-speed * 9, 6, 20)); }
+  }, { passive: true });
+}
+
 function bindPull() {
   const pill = $('#pull');
   const label = $('#pull-label');
@@ -428,9 +505,10 @@ function bindPull() {
   $('#pull-face').src = ART[next].face;
   pill.refreshLabel = `${name} 오는 중`;
 
-  let startY = null;
+  let startY = null; // 맨 위에 닿은 순간의 손가락 자리. 그때부터 늘어난다
   let pulling = false;
   let ready = false;
+  let blocked = true;
 
   // 아이폰의 고무줄 공식: 당길수록 덜 따라온다
   const rubber = (dy) => {
@@ -438,27 +516,35 @@ function bindPull() {
     return (1 - 1 / ((dy * 0.55) / d + 1)) * d;
   };
 
-  const release = () => {
-    startY = null;
+  // animate: 손을 뗐을 때만 튕기듯 돌아간다. 손가락이 닿아 있는 동안엔 손가락을 따라 0까지
+  const reset = (animate) => {
     pulling = false;
     ready = false;
     if (refreshing) return;
     setRefreshState(null);
-    setPullOffset(0, true);
+    setPullOffset(0, animate);
     hidePillSoon();
   };
+  const release = () => { startY = null; reset(true); };
 
   document.addEventListener('touchstart', (e) => {
     // 사진 칸을 옆으로 넘기거나 흰 막대를 끄는 동안 아래 방향으로 조금 흔들려도 새로고침하지 않는다.
-    if (refreshing || openSheets.length || e.touches.length !== 1 || window.scrollY > 0 || e.target.closest('#day-slots, #filters, .tabs')) { startY = null; return; }
-    startY = e.touches[0].clientY;
+    blocked = refreshing || openSheets.length > 0 || e.touches.length !== 1 || Boolean(e.target.closest('#day-slots, #filters, .tabs'));
+    startY = null;
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
-    if (startY === null || refreshing) return;
-    if (e.touches.length !== 1) { if (pulling) release(); return; }
-    const dy = e.touches[0].clientY - startY;
-    if (dy <= 0 || window.scrollY > 0) { if (pulling) release(); return; }
+    if (blocked || refreshing) return;
+    if (e.touches.length !== 1) { blocked = true; if (pulling) release(); return; }
+    const y = e.touches[0].clientY;
+    // 스크롤하며 올라오는 중이면 기다렸다가, 맨 위에 닿는 순간 그 자리부터 끊김 없이 이어서 당긴다.
+    // 아래 끝이 늘어나 있는 동안은 그쪽이 먼저
+    // (당기던 중에 도로 밀어 올려 화면이 스크롤되기 시작하면, 뚝 끊지 않고 튕기듯 미끄러져 돌아간다)
+    if (window.scrollY > 0 || bottomStretching) { startY = bottomStretching ? y : null; if (pulling) reset(true); return; }
+    if (startY === null) startY = y;
+    const dy = y - startY;
+    // 도로 밀어 올리면 손가락을 따라 0까지. 같은 손가락으로 다시 내리면 그 자리부터 다시 당긴다
+    if (dy <= 0) { startY = y; if (pulling) reset(false); return; }
     pulling = true;
     clearTimeout(pillTimer);
     const offset = rubber(dy);
