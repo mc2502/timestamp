@@ -150,16 +150,17 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .seg-filter.is-dragging .is-near { color: var(--ink); font-weight: 700; }
 .seg-filter button { position: relative; z-index: 1; display: grid; place-items: center; text-align: center; border-radius: 18px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink3); transition: color .2s; }
 .seg-filter [aria-pressed="true"] { color: var(--ink); font-weight: 700; }
-/* ── 사진 벽: 날짜로 묶지 않고(날짜는 달력이 맡는다) 최신 사진부터 화면 끝까지 세 칸씩.
-   사진 사이 2px, 모서리 없이. 달이 바뀔 때만 작은 달 머리글 ── */
-.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-top: 12px; }
-.wall-month { grid-column: 1 / -1; padding: 18px var(--gr) 8px var(--gl); font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--ink3); }
-.wall-month:first-child { padding-top: 4px; }
-.tile { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 0; background: var(--skeleton); transition: transform .2s; }
+/* ── 사진: 날짜로 묶지 않고(날짜는 달력이 맡는다) 최신 사진부터 세 칸씩 아래로.
+   제목 · 끼니 줄 · 오늘 카드와 같은 왼쪽 · 오른쪽 선, 칸 사이 4px · 모서리 12px (원래 사진 칸 그대로).
+   달이 바뀌는 곳에만 예전 날짜 머리글과 같은 글꼴로 ‘11월’ ── */
+.wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 0 var(--gr) 0 var(--gl); margin-top: 14px; }
+.wall-month { grid-column: 1 / -1; padding: 20px 0 6px; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.wall-month:first-child { padding-top: 0; }
+.tile { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--skeleton); transition: transform .2s; }
 .tile img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; transition: filter .2s; }
 .tile:active { transform: scale(.96); }
 .tile:active img { filter: brightness(.92); }
-.tile:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; } /* 벽 가장자리에서도 잘리지 않게 안쪽으로 */
+.tile:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 .tile.is-new img { animation: tile-in .5s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes tile-in { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }

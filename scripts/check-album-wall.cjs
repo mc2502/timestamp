@@ -1,4 +1,4 @@
-// 앨범 사진 벽: 날짜로 묶지 않고 최신부터 세 칸씩 화면 끝까지. Isolated local records and synthetic photographs only.
+// 앨범 사진: 날짜로 묶지 않고 최신부터 세 칸씩, 앱의 왼쪽 · 오른쪽 선 안에. Isolated local records and synthetic photographs only.
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'..'),out=process.env.SCREENSHOT_DIR;
@@ -24,10 +24,13 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    const wall=()=>page.locator('#album-grid .wall').evaluate(w=>[...w.children].map(e=>e.classList.contains('wall-month')?'#'+e.textContent:e.dataset.id));
    assert.equal(await page.locator('#album-grid .wall').count(),1);assert.equal(await page.locator('.grid-day').count(),0);
    assert.deepEqual(await wall(),['d2-s','d2-l','d2-b','d1-d','d1-b','#11월','n30-l','n29-d']);
-   // Edge to edge, three per row, no sideways scrolling.
+   // Same left/right lines as the title, filter and today card; three per row with 4px gaps; no sideways scrolling.
    const geo=await page.locator('#album-grid .tile').evaluateAll(t=>t.slice(0,3).map(e=>{const r=e.getBoundingClientRect();return{l:Math.round(r.left),r:Math.round(r.right),w:Math.round(r.width),top:Math.round(r.top)}}));
-   assert.equal(geo[0].l,0);assert.equal(geo[2].r,width);assert.ok(geo.every(g=>g.top===geo[0].top),'first three photos share one row');
-   assert.ok(Math.abs(geo[0].w-(width-4)/3)<1.5,'three equal columns with 2px gaps: '+JSON.stringify(geo));
+   const card=await page.locator('#today-card').boundingBox();
+   assert.ok(Math.abs(geo[0].l-card.x)<1,'photos start on the today card line');assert.ok(Math.abs(geo[2].r-(card.x+card.width))<1,'photos end on the today card line');
+   assert.ok(geo.every(g=>g.top===geo[0].top),'first three photos share one row');
+   assert.ok(Math.abs(geo[0].w-(card.width-8)/3)<1.5,'three equal columns with 4px gaps: '+JSON.stringify(geo));
+   assert.equal(await page.locator('#album-grid .tile').first().evaluate(e=>getComputedStyle(e).borderTopLeftRadius),'12px');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    if(out)await page.screenshot({path:path.join(out,`album-wall-${width}.png`)});
    // A meal filter shows the same wall with just that meal.
