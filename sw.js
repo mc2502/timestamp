@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '178';
+const VERSION = '179';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -17,6 +17,7 @@ const SHELL = [
   `./js/album-copy.js?v=${VERSION}`,
   `./js/calendar-copy.js?v=${VERSION}`,
   `./js/calendar-stamps.js?v=${VERSION}`,
+  `./js/characters.js?v=${VERSION}`,
   `./js/releases.js?v=${VERSION}`,
   `./js/meal-transfer.js?v=${VERSION}`,
   `./js/meal-transfer-model.js?v=${VERSION}`,

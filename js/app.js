@@ -1,21 +1,22 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=178';
-import { readExifDate } from './exif.js?v=178';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=178';
-import * as db from './db.js?v=178';
-import { mealOrderIssue } from './meal-order.js?v=178';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=178';
-import { calendarCaption } from './calendar-copy.js?v=178';
-import { createBackup, readBackup } from './backup.js?v=178';
-import { RELEASES, APP_VERSION } from './releases.js?v=178';
-import { initMealTransfer } from './meal-transfer.js?v=178';
-import { createMealRelay } from './meal-relay.js?v=178';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=178';
+} from './format.js?v=179';
+import { readExifDate } from './exif.js?v=179';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=179';
+import * as db from './db.js?v=179';
+import { mealOrderIssue } from './meal-order.js?v=179';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=179';
+import { calendarCaption } from './calendar-copy.js?v=179';
+import { createBackup, readBackup } from './backup.js?v=179';
+import { RELEASES, APP_VERSION } from './releases.js?v=179';
+import { initMealTransfer } from './meal-transfer.js?v=179';
+import { createMealRelay } from './meal-relay.js?v=179';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=179';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=179';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '178';
+const APP_BUILD = '179';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,36 +45,22 @@ const settings = {
   effects: true,
   stampStyle: null, // 마지막에 쓴 스탬프 (즉시 저장도 이걸로). 처음엔 그날의 캐릭터
   stampColor: 'white',
+  characters: null, // 설정에서 고른 캐릭터 (최대 세 명, 목록 순서). 없으면 기본 친구들
 };
 try { Object.assign(settings, JSON.parse(local.get(SETTINGS_KEY) || '{}')); } catch { /* 기본값 사용 */ }
 if (!COLORS[settings.stampColor]) settings.stampColor = 'white';
 const saveSettings = () => local.set(SETTINGS_KEY, JSON.stringify(settings));
 
-/* ── 마스코트: 앱을 열 때마다 지난번과 다른 친구가 나온다 ── */
+/* ── 마스코트: 설정에서 고른 친구들이 앱을 열 때마다 돌아가며 나온다 (한 명이면 늘 그 친구) ── */
 
-const ART = {
-  odung: {
-    face: 'assets/mascots/odung-calendar-face-v7.png',
-    hero: 'assets/art/odung-hero.png', // 앱 아이콘과 같은 그림 (첫 화면 · 시작 화면)
-    empty: 'assets/art/odung-empty.png', // 빈 접시 (사진이 없는 끼니 · 날)
-    album: 'assets/art/album/odung.png', // 카메라를 길게 누르면 뜨는 ‘앨범에서 고르기’: 앨범 든 오둥이
-  },
-  perpeng: {
-    face: 'assets/mascots/perpeng-calendar-face-v4.png',
-    hero: 'assets/art/perpeng-hero.png',
-    empty: 'assets/art/perpeng-empty.png',
-    album: 'assets/art/album/perpeng.png',
-  },
-};
-
-// 캐릭터 스탬프에 그때그때 다르게 나오는 모습들 (PT Note 디자인 시스템 그림)
-const POSES = {
-  odung: ['assets/mascots/odung-camera-v3.png', ...['summary', 'strength', 'running', 'stairs', 'pt', 'solo', 'fullbody'].map((p) => `assets/poses/odung-${p}.png`)],
-  perpeng: ['assets/mascots/perpeng-camera-v3.png', ...['summary', 'running', 'stairs', 'pt', 'solo', 'fullbody', 'chest', 'arms'].map((p) => `assets/poses/perpeng-${p}.png`)],
-};
+// 그림은 모두 js/characters.js에 있다 (얼굴 · 대표 그림 · 빈 접시 · 앨범 · 밥상 · 도장 · 포즈 …)
+const ART = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+// 캐릭터 스탬프에 그때그때 다르게 나오는 모습들
+const POSES = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.poses]));
+const shownCharacters = () => pickCharacters(settings.characters);
 
 function chooseFamily() {
-  const next = local.get('timestamp:family') === 'odung' ? 'perpeng' : 'odung';
+  const next = nextCharacter(local.get('timestamp:family'), shownCharacters());
   local.set('timestamp:family', next);
   return next;
 }
@@ -95,8 +82,8 @@ const state = {
   todayKey: dayKey(new Date()),
   hiddenAt: 0,
 };
-const art = ART[state.family];
-const albumMonthDecor = createAlbumDecor(state.family);
+const art = () => ART[state.family] || ART[CHARACTERS[0].id]; // 지금 나와 있는 친구의 그림
+let albumMonthDecor = createAlbumDecor(state.family);
 let mealTransfer;
 
 // 캐릭터 스탬프가 기본: 처음이거나 예전 ‘마스코트’를 쓰던 사람은 그날의 캐릭터로 시작한다
@@ -161,7 +148,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 
 async function init() {
   document.documentElement.dataset.family = state.family;
-  $$('[data-art]').forEach((img) => { img.src = art[img.dataset.art]; });
+  $$('[data-art]').forEach((img) => { img.src = art()[img.dataset.art]; });
   const now = new Date();
   state.month = new Date(now.getFullYear(), now.getMonth(), 1);
   state.selectedDay = dayKey(now);
@@ -258,6 +245,12 @@ function charsReady(pick = { [state.family]: 0 }) {
   ];
   return Promise.race([Promise.all(jobs), wait(2500)]);
 }
+
+// 지금 보이는 친구들마다 무작위 모습 하나씩
+const posePick = () => Object.fromEntries(shownCharacters().map((who) => [who, randomPose(who)]));
+// 마지막에 쓴 스탬프. 그 친구를 설정에서 뺐으면 지금 나온 친구로 찍는다.
+const stampStyleNow = () => (isCharacter(settings.stampStyle) && !shownCharacters().includes(settings.stampStyle)
+  ? state.family : settings.stampStyle);
 
 // 무작위로 한 모습. 바로 전과 같은 모습은 피한다.
 function randomPose(who, avoid = -1) {
@@ -420,14 +413,19 @@ function bindScrollState() {
   update();
 }
 
+// 당기면 다음에 올 친구 (한 명만 골랐으면 그 친구)
+function updatePullTarget() {
+  const pill = $('#pull');
+  const next = nextCharacter(state.family, shownCharacters());
+  pill.dataset.family = next;
+  $('#pull-face').src = ART[next].face;
+  pill.refreshLabel = `${ART[next].name} 오는 중`;
+}
+
 function bindPull() {
   const pill = $('#pull');
   const label = $('#pull-label');
-  const next = state.family === 'odung' ? 'perpeng' : 'odung';
-  const name = next === 'odung' ? '오둥이' : '퍼펭이';
-  pill.dataset.family = next;
-  $('#pull-face').src = ART[next].face;
-  pill.refreshLabel = `${name} 오는 중`;
+  updatePullTarget();
 
   let gesture = null;
   const atTop = () => window.scrollY <= 1; // 아이폰이 위로 늘어나는 동안엔 음수
@@ -466,7 +464,8 @@ function bindPull() {
     const ready = gesture.distance >= PULL_READY;
     if (document.documentElement.dataset.refreshState !== (ready ? 'ready' : 'pulling')) {
       setRefreshState(ready ? 'ready' : 'pulling');
-      label.textContent = ready ? `놓으면 ${name}가 와요` : `당겨서 ${name} 부르기`;
+      const name = ART[pill.dataset.family].name;
+      label.textContent = ready ? `놓으면 ${josa(name, '이', '가')} 와요` : `당겨서 ${name} 부르기`;
     }
   }, { passive: true });
 
@@ -564,6 +563,11 @@ function bindEvents() {
 
   $('#mon-prev').addEventListener('click', () => shiftMonth(-1));
   $('#mon-next').addEventListener('click', () => shiftMonth(1));
+
+  $('#char-picks').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-char]');
+    if (pick) toggleCharacter(pick.dataset.char);
+  });
 
   for (const input of $$('[data-setting]')) {
     input.addEventListener('change', () => {
@@ -758,6 +762,64 @@ function shiftMonth(delta) {
 
 function fillSettings() {
   for (const input of $$('[data-setting]')) input.checked = Boolean(settings[input.dataset.setting]);
+  buildCharacterPicks();
+}
+
+/* ── 설정 › 캐릭터: 한 명이면 그 친구만, 두세 명이면 앱을 열 때마다 돌아가며 나온다 ── */
+
+function buildCharacterPicks() {
+  // 아직 오지 않은 친구 자리는 ‘준비 중’ 칸으로 남겨 둔다 (최대 세 명)
+  const soon = Math.max(0, MAX_CHARACTERS - CHARACTERS.length);
+  $('#char-picks').innerHTML = CHARACTERS.map((c) =>
+    `<button class="char-pick" type="button" data-char="${c.id}" aria-pressed="false">`
+    + `<span class="char-art"><img src="${c.hero}" alt="" width="64" height="64"></span>`
+    + `<span class="char-name">${c.name}</span><span class="char-check" aria-hidden="true">${CHECK_SVG}</span></button>`).join('')
+    + '<div class="char-pick is-soon" aria-hidden="true"><span class="char-art"></span><span class="char-name">준비 중</span></div>'.repeat(soon);
+  syncCharacterPicks();
+}
+
+let charNoteTimer = null;
+function syncCharacterPicks(warn = '') {
+  const shown = shownCharacters();
+  for (const b of $$('[data-char]', $('#char-picks'))) b.setAttribute('aria-pressed', String(shown.includes(b.dataset.char)));
+  const note = $('#chars-note');
+  note.textContent = warn || charactersNote(shown);
+  note.classList.toggle('is-warn', Boolean(warn));
+  clearTimeout(charNoteTimer);
+  if (warn) charNoteTimer = setTimeout(() => syncCharacterPicks(), 2400);
+}
+
+function toggleCharacter(id) {
+  const shown = shownCharacters();
+  let next;
+  if (shown.includes(id)) {
+    if (shown.length === 1) { syncCharacterPicks('한 친구는 꼭 골라 주세요'); return; }
+    next = shown.filter((x) => x !== id);
+  } else {
+    if (shown.length >= MAX_CHARACTERS) { syncCharacterPicks(`최대 ${MAX_CHARACTERS}명까지 고를 수 있어요`); return; }
+    next = [...shown, id];
+  }
+  settings.characters = pickCharacters(next);
+  saveSettings();
+  syncCharacterPicks();
+  // 지금 나와 있는 친구를 뺐으면 바로 다음 친구로 바꾼다. 아니면 다음에 열 때부터 돌아가며 나온다
+  if (!settings.characters.includes(state.family)) applyFamily(nextCharacter(state.family, settings.characters));
+  else {
+    updatePullTarget();
+    if (state.loaded) renderCalendar(); // 달력 도장도 고른 친구로
+  }
+}
+
+// 앱 전체의 캐릭터를 바꾼다: 첫 화면 · 빈 접시 · 앨범 빈칸 · 밥상 · 알림 · 당기기
+function applyFamily(next) {
+  state.family = next;
+  local.set('timestamp:family', next);
+  albumMonthDecor = createAlbumDecor(next);
+  document.documentElement.dataset.family = next;
+  $$('[data-art]').forEach((img) => { img.src = art()[img.dataset.art]; });
+  updatePullTarget();
+  charsReady();
+  renderAll();
 }
 
 // 최신 버전만 펼쳐 두고, 이전 버전은 ‘버전 · 날짜 · 제목’ 한 덩어리로 접어 둔다(눌러서 펼치기). 노트가 쌓여도 스크롤이 길어지지 않게
@@ -846,7 +908,7 @@ function requestClose(sheet) {
 
 // 잘 됐을 때는 그날의 캐릭터 얼굴과 함께
 function showMsg(slot, kind, text) {
-  const face = kind === 'ok' ? `<img class="msg-face" src="${art.face}" alt="" aria-hidden="true">` : '';
+  const face = kind === 'ok' ? `<img class="msg-face" src="${art().face}" alt="" aria-hidden="true">` : '';
   slot.innerHTML = text ? `<p class="msg ${kind}"${kind === 'err' ? ' role="alert"' : ''}>${face}<span>${escapeHtml(text)}</span></p>` : '';
 }
 
@@ -1181,13 +1243,13 @@ let completionStamps = {};
 try { completionStamps = JSON.parse(local.get(CALENDAR_STAMPS_KEY) || '{}'); } catch { /* 처음 배정 */ }
 function updateCompletionStamps(meals) {
   const completed = [...meals].filter(([, got]) => got.size === 3).map(([key]) => key);
-  const next = assignCompletionStamps(completed, completionStamps);
+  const next = assignCompletionStamps(completed, completionStamps, shownCharacters());
   const saved = JSON.stringify(next);
   if (saved !== JSON.stringify(completionStamps)) local.set(CALENDAR_STAMPS_KEY, saved);
   completionStamps = next;
 }
 // 밥상 카드의 캐릭터: 아직 안 먹은 날은 빈 그릇, 먹은 끼니가 있으면 마지막 끼니를 먹는 모습, 세 끼 다면 배부른 모습
-const mealArt = (pose) => (pose ? `assets/art/meal/${state.family}-${pose}.png` : art.empty);
+const mealArt = (pose) => (pose && art().meal[pose]) || art().empty;
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>';
 
 // 날마다 남긴 끼니 (day → Set). 사진은 있는데 세 끼가 하나도 없는 날도 빈 Set으로 들어간다
@@ -1251,7 +1313,7 @@ function renderCalendar() {
       : got?.size ? `, ${MAIN_MEALS.filter((m) => got.has(m)).map(mealLabel).join(' · ')} 남김`
         : got ? ', 간식만 남김' : '';
     // 생일 도장만 앱을 열 때 고른 친구로 바뀐다. 기존 날짜의 저장된 도장은 그대로 둔다.
-    const st = birthday || full || missed ? calendarStamp(key, full, completionStamps, state.family) : null;
+    const st = birthday || full || missed ? calendarStamp(key, full, completionStamps, state.family, shownCharacters()) : null;
     const mark = st ? `<span class="day-seal is-${st.who}${missed || (birthday && !full) ? ' is-miss' : ''}${birthday ? ` is-birthday${!full && !missed ? ' is-preview' : ''}` : ''}" style="--stamp-angle:${calendarStampAngle(key)}deg" aria-hidden="true"><img class="day-face" src="${st.src}" alt="" width="28" height="28"></span>`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
     html += `<button class="day${birthday ? ' is-birthday' : ''}" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${birthday ? ', 일군이 생일' : ''}${said}${missed ? ', 못 채운 날' : ''}${future && birthday ? ', 생일 미리보기' : ''}"${!canSelectCalendarDay(key, todayKey) ? ' disabled' : ''}>`
@@ -1282,7 +1344,7 @@ function renderDay() {
   const snackSlots = Math.max(snacks.length, Math.min(snacks.length + 1, SNACK_MAX));
   const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');
-  const src = birthday ? `assets/art/birthday/${state.family}-cake-v1.png` : mealArt(pose);
+  const src = birthday ? art().cake : mealArt(pose);
   if (char.getAttribute('src') !== src) char.src = src;
   const rail = $('#day-slots');
   const sameDay = daySlotsDay === key;
@@ -1531,8 +1593,8 @@ async function quickSave(file, { target = null } = {}) {
     let style = 'none';
     if (plain) out = await renderStamped(photo.img, rect, { date: photo.takenAt, meal }, null);
     else {
-      const look = { style: settings.stampStyle, color: settings.stampColor };
-      const pick = { odung: randomPose('odung'), perpeng: randomPose('perpeng') };
+      const look = { style: stampStyleNow(), color: settings.stampColor };
+      const pick = posePick();
       await charsReady(pick);
       if (POSES[look.style] && !poseImages(pick)[look.style]) throw new Error('art');
       out = await renderStamped(photo.img, rect, { date: photo.takenAt, meal, chars: poseImages(pick) }, look);
@@ -1644,8 +1706,8 @@ async function startEdit(file, { camera = false, target = null, notice = null } 
     id: uid(), createdAt: Date.now(), version: 0, job: null, source: file, busy: false,
     file: null, thumb: null, persistedVersion: null,
     meal: null, mealAuto: true, ready: false, crop: null, cropMoved: false,
-    style: settings.stampStyle, color: settings.stampColor,
-    pose: { odung: randomPose('odung'), perpeng: randomPose('perpeng') }, // 사진마다 다른 모습
+    style: stampStyleNow(), color: settings.stampColor,
+    pose: posePick(), // 사진마다 다른 모습
     charPos: null, // 캐릭터를 옮긴 자리 (없으면 도장에 붙어 있다)
     turns: 0, geometryVersion: 0,
   };
@@ -1742,7 +1804,8 @@ function revealTile(tile, smooth = false) {
   if (dx) E.strip.scrollBy({ left: dx, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
 }
 function buildStrip() {
-  E.strip.innerHTML = STYLES.map((s) =>
+  const shown = shownCharacters();
+  E.strip.innerHTML = STYLES.filter((s) => !s.character || shown.includes(s.id)).map((s) =>
     `<button class="st-tile" type="button" role="radio" data-style="${s.id}" aria-checked="${s.id === ed.style}" aria-label="${s.label}"${s.character ? ' aria-description="한 번 더 누르면 다른 포즈"' : ''}>`
     + `<span class="t-box" aria-hidden="true">${s.character ? `<img src="${ART[s.id].face}" alt="">` : STYLE_GLYPH[s.id] || ''}</span>`
     + `<span class="t-name" aria-hidden="true">${s.label}</span></button>`).join('');

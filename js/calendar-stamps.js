@@ -1,7 +1,18 @@
+import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=179';
+
+const stampOf = (who, face) => ({who, face, src: characterOf(who).calendar[face]});
 // 저장한 번호의 뜻을 유지하려면 기존 순서를 바꾸지 않고 새 도장을 뒤에 추가한다.
-export const COMPLETION_STAMPS = ['smile', 'wink'].flatMap(face =>
-  ['odung', 'perpeng'].map(who => ({who, face, src:`assets/art/calendar/${who}-complete-${face}-v${who === 'odung' ? 4 : 2}.png`})),
-);
+// 0~3은 처음 두 친구(웃음 오둥이 · 웃음 퍼펭이 · 윙크 오둥이 · 윙크 퍼펭이), 새 친구는 그 뒤에 웃음 · 윙크로 붙는다.
+const FIRST = ['odung', 'perpeng'];
+export const COMPLETION_STAMPS = [
+  ...['smile', 'wink'].flatMap(face => FIRST.map(who => stampOf(who, face))),
+  ...CHARACTER_IDS.filter(who => !FIRST.includes(who)).flatMap(who => ['smile', 'wink'].map(face => stampOf(who, face))),
+];
+// 설정에서 고른 친구만 도장에 나온다. 값이 없으면 기본 친구들.
+const shown = enabled => {
+  const list = Array.isArray(enabled) ? CHARACTER_IDS.filter(id => enabled.includes(id)) : [];
+  return list.length ? list : DEFAULT_CHARACTERS;
+};
 
 function dayHash(key) {
   let h = 2166136261;
@@ -22,15 +33,16 @@ export const isBirthday = key => isDay(key) && key.slice(5) === '12-11';
 export const canSelectCalendarDay = (key, today) => isDay(key) && isDay(today) && (key <= today || isBirthday(key));
 
 function birthdayStamp(key, stamp, birthdayFamily) {
-  const who = ['odung', 'perpeng'].includes(birthdayFamily) ? birthdayFamily : stamp.who;
+  const who = isCharacter(birthdayFamily) ? birthdayFamily : stamp.who;
   return isBirthday(key)
-    ? {...stamp, who, birthday: true, src: `assets/art/birthday/${who}-stamp-v1.png`}
+    ? {...stamp, who, birthday: true, src: characterOf(who).calendar.birthday}
     : stamp;
 }
 
 // 실제 완료한 날 사이에서 적게 나온 도장을 먼저 고른다. 날짜를 추가하거나 지워도
 // 이미 정한 표정은 유지하고, 지웠다가 다시 채운 날에도 같은 도장을 돌려준다.
-export function assignCompletionStamps(days, previous = {}) {
+// 새로 채운 날은 설정에서 고른 친구(enabled)의 도장 중에서만 고른다.
+export function assignCompletionStamps(days, previous = {}, enabled) {
   const assignments = {};
   if (previous && typeof previous === 'object' && !Array.isArray(previous)) {
     for (const [key, i] of Object.entries(previous)) if (isDay(key) && isVariant(i)) assignments[key] = i;
@@ -38,10 +50,12 @@ export function assignCompletionStamps(days, previous = {}) {
   const completed = [...new Set(days.filter(isDay))].sort();
   const counts = COMPLETION_STAMPS.map(() => 0);
   for (const key of completed) if (isVariant(assignments[key])) counts[assignments[key]]++;
+  const who = shown(enabled);
+  const allowed = COMPLETION_STAMPS.flatMap((stamp, i) => who.includes(stamp.who) ? [i] : []);
   for (const key of completed) {
     if (isVariant(assignments[key])) continue;
-    const min = Math.min(...counts);
-    const choices = counts.flatMap((count, i) => count === min ? [i] : []);
+    const min = Math.min(...allowed.map(i => counts[i]));
+    const choices = allowed.filter(i => counts[i] === min);
     const i = choices[Math.floor(dayHash(key) * choices.length)];
     assignments[key] = i;
     counts[i]++;
@@ -49,11 +63,15 @@ export function assignCompletionStamps(days, previous = {}) {
   return assignments;
 }
 
-export function calendarStamp(key, complete, assignments, birthdayFamily) {
+// 예전에 받은 도장의 친구를 지금 고르지 않았으면, 같은 표정의 고른 친구 도장으로 보여 준다(저장값은 그대로).
+export function calendarStamp(key, complete, assignments, birthdayFamily, enabled) {
+  const who = shown(enabled);
   if (complete) {
     const i = assignments[key];
-    return birthdayStamp(key, COMPLETION_STAMPS[isVariant(i) ? i : Math.floor(dayHash(key) * COMPLETION_STAMPS.length)], birthdayFamily);
+    const stamp = COMPLETION_STAMPS[isVariant(i) ? i : Math.floor(dayHash(key) * COMPLETION_STAMPS.length)];
+    const mine = who.includes(stamp.who) ? stamp : stampOf(who[Math.floor(dayHash(`${key}:who`) * who.length)], stamp.face);
+    return birthdayStamp(key, mine, birthdayFamily);
   }
-  const who = dayHash(`${key}:incomplete`) < .5 ? 'odung' : 'perpeng';
-  return birthdayStamp(key, {who, face:'incomplete', src:`assets/art/calendar/${who}-incomplete-v${who === 'odung' ? 3 : 1}.png`}, birthdayFamily);
+  const pick = who[Math.floor(dayHash(`${key}:incomplete`) * who.length)];
+  return birthdayStamp(key, {who: pick, face:'incomplete', src: characterOf(pick).calendar.miss}, birthdayFamily);
 }

@@ -1,3 +1,5 @@
+import { CHARACTERS } from './characters.js?v=179';
+
 // 앨범의 오늘 카드. 끼니별 30문장을 기록 전·후에 맞게 나눠 쓴다.
 // 화면을 다시 그릴 때는 유지하고, 앱을 새로 열 때는 직전 문장을 피해 고른다.
 export const ALBUM_CAPTIONS = {
@@ -160,12 +162,9 @@ export const SEASON_CAPTIONS = {
   autumn: ['선선한 날의 따뜻한 한 끼', '고구마가 맛있는 계절', '햅쌀이 반가운 식탁', '가을볕 아래 한 끼', '알록달록 제철의 맛', '따뜻한 밥이 반가운 달', '가을 식탁의 작은 기록', '천천히 깊어지는 가을맛', '선선해진 계절의 밥상', '가을 입맛을 담은 기록'],
   winter: ['따뜻한 한 끼가 반가운 달', '따끈한 국물이 생각날 때', '귤이 맛있는 계절', '겨울 식탁의 작은 기록', '추운 날에도 든든하게', '호호 불어 먹는 한 끼', '포근한 겨울의 밥상', '군고구마가 생각나는 달', '긴 겨울밤의 따뜻한 한 끼', '한겨울에 챙긴 따뜻함'],
 };
-export const ALBUM_FILL_FOODS = {
-  odung: ['onigiri', 'bread', 'strawberry', 'pancake', 'croissant', 'peach', 'grapes', 'steamed-bun', 'omurice', 'sushi', 'avocado-toast', 'watermelon', 'corn'],
-  perpeng: ['noodle', 'egg', 'icecream', 'dumpling', 'sweet-potato', 'bagel', 'cherries', 'pizza', 'pumpkin-soup', 'orange', 'macaron', 'sandwich', 'cookie'],
-};
+export const ALBUM_FILL_FOODS = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.foods])); // 음식 목록은 js/characters.js
 export function createAlbumDecor(family, random = Math.random) {
-  const deck = [...ALBUM_FILL_FOODS[family]];
+  const deck = [...(ALBUM_FILL_FOODS[family] || CHARACTERS[0].foods)];
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];

@@ -12,12 +12,12 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="식단 사진에 날짜와 시각을 남기고 달력으로 돌아보는 앱">
 <title>TimeStamp</title>
-<link rel="manifest" href="manifest.webmanifest?v=178">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=178">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=178">
+<link rel="manifest" href="manifest.webmanifest?v=179">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=179">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=179">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=178">
+<link rel="stylesheet" href="styles.css?v=179">
 <script>
   // 느린 시작은 저장본을 지우거나 자동 새로고침하지 않는다.
   window.setTimeout(function () {
@@ -28,7 +28,7 @@
     if (retry) retry.hidden = false;
   }, 6000);
 </script>
-<script type="module" src="js/app.js?v=178"></script>
+<script type="module" src="js/app.js?v=179"></script>
 </head>
 <body>
 <div id="app" class="app">
@@ -156,6 +156,10 @@
       <button class="sheet-x" type="button" data-close aria-label="닫기" data-autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     </div>
     <div class="sheet-b">
+      <section class="set-group set-chars" aria-labelledby="chars-t">
+        <div class="set-m chars-head"><b id="chars-t">캐릭터</b><span id="chars-note" aria-live="polite"></span></div>
+        <div class="char-picks" id="char-picks" role="group" aria-labelledby="chars-t" aria-describedby="chars-note"></div>
+      </section>
       <section class="set-group">
         <label class="set-row">
           <span class="set-m"><b>앱 열면 바로 카메라</b><span id="d-launch">앱을 열면 촬영 버튼부터 보여요. 아이폰에서는 한 번 눌러야 카메라가 열려요.</span></span>
@@ -195,7 +199,7 @@
       </section>
       <section class="set-group set-app" aria-label="앱 정보">
         <div class="set-about">
-          <img class="about-icon" src="assets/icons/icon-192.png?v=178" alt="" aria-hidden="true" width="40" height="40">
+          <img class="about-icon" src="assets/icons/icon-192.png?v=179" alt="" aria-hidden="true" width="40" height="40">
           <div class="set-app-name"><b>TimeStamp</b><span id="app-version"></span></div>
           <button class="pt-text-button" type="button" id="refresh-now">새로고침</button>
         </div>

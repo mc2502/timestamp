@@ -1,3 +1,5 @@
+import { CHARACTER_IDS } from './characters.js?v=179';
+
 // JSON 목록 + 원본 바이너리 사진. Base64로 사진 전체를 문자열에 올리지 않는다.
 const MAGIC = new TextEncoder().encode('TSBACK01');
 const MAX_MANIFEST = 8 * 1024 * 1024;
@@ -53,7 +55,7 @@ export async function readBackup(file, progress = () => {}) {
       || !MEALS.includes(item.meal) || ![item.width, item.height].every((n) => Number.isInteger(n) && n > 0 && n <= 20000)) throw invalid();
     ids.add(item.id);
     const record = { id: item.id, day: item.day, takenAt: item.takenAt, meal: item.meal,
-      style: ['odung', 'perpeng', 'basic', 'capsule', 'meal', 'big', 'film', 'none'].includes(item.style) ? item.style : 'basic',
+      style: [...CHARACTER_IDS, 'basic', 'capsule', 'meal', 'big', 'film', 'none'].includes(item.style) ? item.style : 'basic',
       width: item.width, height: item.height, createdAt: Number.isFinite(item.createdAt) ? item.createdAt : item.takenAt };
     for (const key of ['blob', 'thumb', 'original']) {
       const part = item[key];

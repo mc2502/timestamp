@@ -1,4 +1,5 @@
-// 정사각형 사진에 찍는 스탬프 7종. 로고는 넣지 않는다. 캐릭터 스탬프가 기본이다.
+// 정사각형 사진에 찍는 스탬프. 로고는 넣지 않는다. 캐릭터 스탬프가 기본이다.
+// 캐릭터 스탬프는 js/characters.js의 친구마다 하나씩 생긴다.
 // 모든 값은 1080px 정사각형 기준 단위(u)이고, 실제 크기에 비율로 맞춘다.
 //
 //  odung   오둥이   왼쪽 아래 모서리 가까이 둥근 도장(날짜 · 시각 · 끼니) + 바로 옆에 여러 모습의 오둥이
@@ -9,13 +10,13 @@
 //  meal    혼합     왼쪽 위 끼니 라벨 + 시각 + 날짜 (여러 가지를 섞어 한 묶음으로)
 //  capsule 캡슐     왼쪽 아래 반투명 둥근 바탕 위 한 줄
 
-import { fmtLongDate, fmtClock, monthDay, mealLabel, pad2 } from './format.js?v=178';
+import { fmtLongDate, fmtClock, monthDay, mealLabel, pad2 } from './format.js?v=179';
+import { CHARACTERS, isCharacter } from './characters.js?v=179';
 
 const FONT = '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 
 export const STYLES = [
-  { id: 'odung', label: '오둥이', character: true },
-  { id: 'perpeng', label: '퍼펭이', character: true },
+  ...CHARACTERS.map((c) => ({ id: c.id, label: c.name, character: true })),
   { id: 'basic', label: '기본' },
   { id: 'capsule', label: '캡슐' },
   { id: 'meal', label: '혼합' },
@@ -95,12 +96,11 @@ function noShadow(ctx) {
 
 // 스탬프 효과(pop)가 커졌다 작아지는 기준점
 function anchor(style, side, u) {
+  if (isCharacter(style)) { const g = sealGeom(side, u); return [g.tx, g.ty]; }
   switch (style) {
     case 'big': return [side / 2, side / 2];
     case 'film': return [side - 220 * u, side - 110 * u];
     case 'meal': return [58 * u, 150 * u];
-    case 'odung':
-    case 'perpeng': { const g = sealGeom(side, u); return [g.tx, g.ty]; }
     default: return [60 * u, side - 140 * u];
   }
 }
@@ -123,7 +123,8 @@ export function drawStamp(ctx, side, info, { style = 'basic', color = 'white', p
     ctx.scale(pop.scale, pop.scale);
     ctx.translate(-ax, -ay);
   }
-  (DRAW[style] || DRAW.basic)(ctx, side, u, info, c);
+  if (isCharacter(style)) drawCharacter(ctx, side, u, info, c, style);
+  else (DRAW[style] || DRAW.basic)(ctx, side, u, info, c);
   ctx.restore();
 }
 
@@ -202,9 +203,6 @@ const DRAW = {
     ctx.textBaseline = 'middle';
     fillTracked(ctx, text, x + 32 * u, y + h / 2 + 2 * u, px);
   },
-
-  odung(ctx, side, u, info, c) { drawCharacter(ctx, side, u, info, c, 'odung'); },
-  perpeng(ctx, side, u, info, c) { drawCharacter(ctx, side, u, info, c, 'perpeng'); },
 };
 
 /* ── 캐릭터 스탬프: 여러 모습의 오둥이·퍼펭이 + 우체국 소인 같은 둥근 도장 ──
@@ -247,7 +245,7 @@ function tintedRing(img, color, px) {
 // 편집 화면에서 손가락으로 캐릭터를 집었는지 알아볼 때도 쓴다.
 const CHAR_SIZE = 215;
 export function characterBox(side, style, info = {}) {
-  if (style !== 'odung' && style !== 'perpeng') return null;
+  if (!isCharacter(style)) return null;
   const u = side / 1080;
   const size = CHAR_SIZE * u;
   if (info.charPos) return { x: info.charPos.x * side - size / 2, y: info.charPos.y * side - size / 2, size };
