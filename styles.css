@@ -58,8 +58,8 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-/* 맨 위에서 늘어나는 기본 동작을 끄고, 직접 만든 탄성 있는 당겨서 새로고침을 쓴다 */
-html, body { overscroll-behavior-y: none; }
+/* 위 · 아래 끝의 탄성은 아이폰 기본 그대로 (PT Note처럼). 당겨서 새로고침은 손가락 거리만 지켜본다.
+   늘어날 때 드러나는 바탕은 html의 --canvas(상태 표시줄 색)라 끊김 없이 이어진다 */
 html { background: var(--canvas); color-scheme: light; -webkit-text-size-adjust: 100%; }
 html.is-locked, html.is-locked body { overflow: hidden; }
 body {

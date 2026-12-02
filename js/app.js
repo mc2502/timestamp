@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=174';
-import { readExifDate } from './exif.js?v=174';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=174';
-import * as db from './db.js?v=174';
-import { mealOrderIssue } from './meal-order.js?v=174';
-import { albumCaption } from './album-copy.js?v=174';
-import { calendarCaption } from './calendar-copy.js?v=174';
-import { createBackup, readBackup } from './backup.js?v=174';
-import { RELEASES, APP_VERSION } from './releases.js?v=174';
-import { initMealTransfer } from './meal-transfer.js?v=174';
-import { createMealRelay } from './meal-relay.js?v=174';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=174';
+} from './format.js?v=175';
+import { readExifDate } from './exif.js?v=175';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=175';
+import * as db from './db.js?v=175';
+import { mealOrderIssue } from './meal-order.js?v=175';
+import { albumCaption } from './album-copy.js?v=175';
+import { calendarCaption } from './calendar-copy.js?v=175';
+import { createBackup, readBackup } from './backup.js?v=175';
+import { RELEASES, APP_VERSION } from './releases.js?v=175';
+import { initMealTransfer } from './meal-transfer.js?v=175';
+import { createMealRelay } from './meal-relay.js?v=175';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=175';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '174';
+const APP_BUILD = '175';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -173,7 +173,6 @@ async function init() {
 
   bindEvents();
   bindPull();
-  bindEdgeBounce();
   bindScrollState();
   bindEditor();
   bindViewer();
@@ -369,42 +368,42 @@ const easeOutBack = (p) => {
   return 1 + (c1 + 1) * (p - 1) ** 3 + c1 * (p - 1) ** 2;
 };
 
-/* ── 당겨서 새로고침 (PT Note) ──
-   맨 위에서 당기면 화면 전체가 고무줄처럼 무겁게 따라 내려오고, 다음 마스코트 얼굴이 굴러 들어온다.
-   덜 당기고 놓으면 튕기듯 제자리로, 충분히 당기고 놓으면 조금 내려온 채로 새로고침한다. */
+/* ── 당겨서 새로고침 (PT Note와 같은 방식) ──
+   스크롤과 위 · 아래 끝의 탄성은 아이폰 기본 그대로 둔다(화면을 직접 움직이지 않는다).
+   맨 위에서 아래로 당기는 손가락 거리만 지켜보다가, 충분히 당긴 채 놓으면 새로고침한다.
+   알약은 상태 표시줄 아래 제자리에서 당기는 만큼 나타나고, 다음 마스코트 얼굴이 굴러 들어온다.
+   홈 화면 앱에서만 (사파리에서는 사파리의 당겨서 새로고침이 있다) */
 
-const PULL_READY = 78; // 화면이 이만큼 내려오면 놓을 준비가 된다
-const PULL_HOLD = 66; // 새로고침하는 동안 내려와 있는 높이 (알약이 딱 제자리에 오는 높이, 알약 아래 16px 틈)
-const SPRING = 'transform .42s cubic-bezier(.22, .8, .25, 1)'; // PT Note 탭 렌즈 곡선, 넘치지 않는다
+const PULL_READY = 96; // 손가락이 이만큼 내려오면 놓을 준비 (PT Note와 같다)
 let refreshing = false;
 let pillTimer = 0;
+const standaloneMode = window.matchMedia?.('(display-mode: standalone)');
+const isStandalone = () => navigator.standalone === true || Boolean(standaloneMode?.matches);
 
 function setRefreshState(s) {
   if (s) document.documentElement.dataset.refreshState = s;
   else delete document.documentElement.dataset.refreshState;
 }
 
-// 헤더까지 포함한 화면 전체가 내려온다. 맨 위에서는 헤더가 투명해서 배경과 끊기지 않는다.
-// 알약은 드러난 틈 안에서 칩보다 16px 위를 따라 내려오다가 잡는 높이에서 제자리에 멈춘다.
-function setPullOffset(y, animate) {
-  const main = $('#main');
+function showPill(opacity) {
   const pill = $('#pull');
-  const spring = animate && !reducedMotion();
-  main.style.transition = spring ? SPRING : 'none';
-  main.style.transform = y > 0 ? `translate3d(0, ${y.toFixed(1)}px, 0)` : '';
-  pill.style.transition = spring ? `${SPRING}, opacity .3s ease` : 'none';
-  pill.style.transform = `translate3d(0, ${Math.min(0, y - PULL_HOLD).toFixed(1)}px, 0)`;
-  pill.style.opacity = clamp((y - 12) / 36, 0, 1).toFixed(3);
+  clearTimeout(pillTimer);
+  pill.hidden = false;
+  pill.style.transition = 'none';
+  pill.style.opacity = String(opacity);
 }
 
+// 알약을 흐리게 지운 뒤 숨긴다
 function hidePillSoon() {
   clearTimeout(pillTimer);
+  const pill = $('#pull');
+  pill.style.transition = 'opacity .2s ease-out';
+  pill.style.opacity = '0';
   pillTimer = setTimeout(() => {
     if (refreshing || document.documentElement.dataset.refreshState) return;
-    const pill = $('#pull');
     pill.hidden = true;
-    for (const p of ['transform', 'opacity', 'transition']) pill.style.removeProperty(p);
-  }, 450);
+    for (const prop of ['opacity', 'transition']) pill.style.removeProperty(prop);
+  }, reducedMotion() ? 0 : 220);
 }
 
 // 맨 위에서는 헤더가 투명, 사진이 밑으로 지나가면 유리 + 가는 선
@@ -420,82 +419,6 @@ function bindScrollState() {
   update();
 }
 
-/* ── 아래 끝 고무줄: 맨 아래에서 더 밀어 올리면 화면이 위보다 훨씬 덜(3분의 1쯤) 살짝 따라 올라왔다가 튕기듯 제자리로.
-   손을 뗀 뒤 빠르게 스크롤하다 맨 위 · 맨 아래에 닿으면 한 번 살짝 튕긴다. 새로고침 같은 동작은 없다 ── */
-const BOUNCE_MAX = 48; // 아무리 밀어도 이만큼까지만 (살짝)
-let bottomStretching = false; // 위쪽 당기기와 한 화면을 같이 움직이지 않게
-function setBottomStretch(y, animate) {
-  const main = $('#main');
-  main.style.transition = animate && !reducedMotion() ? SPRING : 'none';
-  main.style.transform = y > 0 ? `translate3d(0, ${(-y).toFixed(1)}px, 0)` : '';
-}
-
-function bindEdgeBounce() {
-  const root = document.documentElement;
-  const atBottom = () => window.scrollY + window.innerHeight >= root.scrollHeight - 1;
-  // 위의 당겨서 새로고침과 같은 고무줄 공식, 따라오는 양은 3분의 1쯤
-  const stretchOf = (dy) => {
-    const d = window.innerHeight || 800;
-    return Math.min(BOUNCE_MAX, (1 - 1 / ((dy * 0.55) / d + 1)) * d * 0.35);
-  };
-  let anchor = null, stretching = false, touching = false, blocked = false;
-  const stretch = (on) => { stretching = bottomStretching = on; };
-  const settle = () => {
-    anchor = null;
-    if (!stretching) return;
-    stretch(false);
-    setBottomStretch(0, true);
-  };
-  document.addEventListener('touchstart', (e) => {
-    touching = true;
-    anchor = null;
-    // 사진 칸 · 흰 막대를 옆으로 끄는 동안, 시트가 열린 동안은 하지 않는다
-    blocked = refreshing || openSheets.length > 0 || e.touches.length !== 1 || Boolean(e.target.closest('#day-slots, #filters, .tabs'));
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
-    if (blocked || refreshing) return;
-    if (root.dataset.refreshState) { anchor = null; return; } // 위쪽을 당기는 중. 놓이면 그 자리부터 새로
-    if (e.touches.length !== 1) { blocked = true; settle(); return; }
-    if (!atBottom()) { settle(); return; }
-    const y = e.touches[0].clientY;
-    if (anchor === null) anchor = y;
-    const dy = anchor - y; // 손가락을 위로 밀수록 커진다
-    if (dy <= 0) {
-      anchor = y;
-      if (stretching) { stretch(false); setBottomStretch(0, false); }
-      return;
-    }
-    stretch(true);
-    setBottomStretch(stretchOf(dy), false);
-  }, { passive: true });
-  const end = () => { touching = false; settle(); };
-  document.addEventListener('touchend', end, { passive: true });
-  document.addEventListener('touchcancel', end, { passive: true });
-
-  // 손을 뗀 뒤 관성으로 빠르게 스크롤하다 끝에 닿으면: 속도만큼(6–20px) 살짝 넘어갔다가 제자리로
-  // (아래 끝은 위로, 맨 위는 아래로. 화면이 툭 멈추지 않게)
-  let lastY = window.scrollY, lastT = performance.now(), speed = 0, bumpedTop = true, bumpedBottom = false, kickTimer = 0;
-  const kick = (px) => {
-    const main = $('#main');
-    main.style.transition = 'transform .12s cubic-bezier(.2, .7, .3, 1)';
-    main.style.transform = `translate3d(0, ${px.toFixed(1)}px, 0)`;
-    clearTimeout(kickTimer);
-    kickTimer = setTimeout(() => { if (!stretching && !root.dataset.refreshState) setBottomStretch(0, true); }, 120);
-  };
-  window.addEventListener('scroll', () => {
-    const now = performance.now(), y = window.scrollY, dt = now - lastT;
-    speed = dt > 0 && dt < 120 ? (y - lastY) / dt : 0; // px/ms, 아래로 내려갈 때 +
-    lastY = y;
-    lastT = now;
-    const top = y <= 0, bottom = atBottom();
-    if (!top) bumpedTop = false;
-    if (!bottom) bumpedBottom = false;
-    if (touching || stretching || refreshing || reducedMotion() || root.dataset.refreshState) return;
-    if (bottom && !bumpedBottom && speed >= 0.8) { bumpedBottom = true; kick(-clamp(speed * 9, 6, 20)); }
-    else if (top && !bumpedTop && speed <= -0.8) { bumpedTop = true; kick(clamp(-speed * 9, 6, 20)); }
-  }, { passive: true });
-}
-
 function bindPull() {
   const pill = $('#pull');
   const label = $('#pull-label');
@@ -505,66 +428,56 @@ function bindPull() {
   $('#pull-face').src = ART[next].face;
   pill.refreshLabel = `${name} 오는 중`;
 
-  let startY = null; // 맨 위에 닿은 순간의 손가락 자리. 그때부터 늘어난다
-  let pulling = false;
-  let ready = false;
-  let blocked = true;
-
-  // 아이폰의 고무줄 공식: 당길수록 덜 따라온다
-  const rubber = (dy) => {
-    const d = window.innerHeight || 800;
-    return (1 - 1 / ((dy * 0.55) / d + 1)) * d;
-  };
-
-  // animate: 손을 뗐을 때만 튕기듯 돌아간다. 손가락이 닿아 있는 동안엔 손가락을 따라 0까지
-  const reset = (animate) => {
-    pulling = false;
-    ready = false;
+  let gesture = null;
+  const atTop = () => window.scrollY <= 1; // 아이폰이 위로 늘어나는 동안엔 음수
+  const settle = () => {
+    gesture = null;
     if (refreshing) return;
     setRefreshState(null);
-    setPullOffset(0, animate);
     hidePillSoon();
   };
-  const release = () => { startY = null; reset(true); };
 
   document.addEventListener('touchstart', (e) => {
-    // 사진 칸을 옆으로 넘기거나 흰 막대를 끄는 동안 아래 방향으로 조금 흔들려도 새로고침하지 않는다.
-    blocked = refreshing || openSheets.length > 0 || e.touches.length !== 1 || Boolean(e.target.closest('#day-slots, #filters, .tabs'));
-    startY = null;
+    if (e.touches.length !== 1) { if (gesture) settle(); return; }
+    // 홈 화면 앱에서, 맨 위에서, 시트가 닫혀 있고, 사진 칸 · 흰 막대 · 탭 밖에서 시작한 한 손가락만
+    if (!isStandalone() || refreshing || openSheets.length || !atTop() || e.target.closest('#day-slots, #filters, .tabs, .sheet')) return;
+    const t = e.touches[0];
+    if (t.clientX < 24 || t.clientX > window.innerWidth - 24) return; // 화면 가장자리의 뒤로 가기 손짓은 건드리지 않는다
+    gesture = { id: t.identifier, x: t.clientX, y: t.clientY, tracking: false, distance: 0 };
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
-    if (blocked || refreshing) return;
-    if (e.touches.length !== 1) { blocked = true; if (pulling) release(); return; }
-    const y = e.touches[0].clientY;
-    // 스크롤하며 올라오는 중이면 기다렸다가, 맨 위에 닿는 순간 그 자리부터 끊김 없이 이어서 당긴다.
-    // 아래 끝이 늘어나 있는 동안은 그쪽이 먼저
-    // (당기던 중에 도로 밀어 올려 화면이 스크롤되기 시작하면, 뚝 끊지 않고 튕기듯 미끄러져 돌아간다)
-    if (window.scrollY > 0 || bottomStretching) { startY = bottomStretching ? y : null; if (pulling) reset(true); return; }
-    if (startY === null) startY = y;
-    const dy = y - startY;
-    // 도로 밀어 올리면 손가락을 따라 0까지. 같은 손가락으로 다시 내리면 그 자리부터 다시 당긴다
-    if (dy <= 0) { startY = y; if (pulling) reset(false); return; }
-    pulling = true;
-    clearTimeout(pillTimer);
-    const offset = rubber(dy);
-    setPullOffset(offset, false);
-    pill.style.setProperty('--pull', Math.min(1, offset / PULL_READY).toFixed(3));
-    pill.hidden = false;
-    const nowReady = offset >= PULL_READY;
-    if (nowReady !== ready || !document.documentElement.dataset.refreshState) {
-      ready = nowReady;
+    if (!gesture) return;
+    if (e.touches.length !== 1) { settle(); return; }
+    const t = [...e.touches].find((x) => x.identifier === gesture.id);
+    if (!t) { settle(); return; }
+    const dx = t.clientX - gesture.x, dy = t.clientY - gesture.y;
+    if (!gesture.tracking) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+      // 첫 움직임이 아래로 당기기일 때만. 옆으로 넘기거나 위로 스크롤하는 손가락은 놓아 준다
+      if (dy <= 0 || Math.abs(dx) > dy * 0.65 || !atTop()) { gesture = null; return; }
+      gesture.tracking = true;
+    }
+    // 거리만 읽는다. 손가락 · 관성 · 탄성은 아이폰이 그대로 움직인다
+    gesture.distance = Math.max(0, dy);
+    showPill(Math.min(1, gesture.distance / 80).toFixed(3));
+    pill.style.setProperty('--pull', Math.min(1, gesture.distance / PULL_READY).toFixed(3));
+    const ready = gesture.distance >= PULL_READY;
+    if (document.documentElement.dataset.refreshState !== (ready ? 'ready' : 'pulling')) {
       setRefreshState(ready ? 'ready' : 'pulling');
       label.textContent = ready ? `놓으면 ${name}가 와요` : `당겨서 ${name} 부르기`;
     }
   }, { passive: true });
 
-  const end = () => {
-    if (!pulling) { startY = null; return; }
-    if (ready) { startY = null; pulling = false; refreshApp(); } else release();
+  const end = (e) => {
+    if (!gesture) return;
+    if (![...e.changedTouches].some((t) => t.identifier === gesture.id)) return;
+    const ready = gesture.tracking && gesture.distance >= PULL_READY && !e.touches.length;
+    gesture = null;
+    if (ready && atTop()) refreshApp(); else settle();
   };
   document.addEventListener('touchend', end, { passive: true });
-  document.addEventListener('touchcancel', release, { passive: true });
+  document.addEventListener('touchcancel', () => { if (gesture) settle(); }, { passive: true });
 
   $('#refresh-now').addEventListener('click', () => { closeSheet($('#settings')); refreshApp(); });
 }
@@ -574,11 +487,8 @@ async function refreshApp() {
   refreshing = true;
   const pill = $('#pull');
   const label = $('#pull-label');
-  clearTimeout(pillTimer);
   pill.style.setProperty('--pull', '1');
-  // 설정 › 새로고침으로 왔을 때: 화면과 함께 위에서 미끄러져 들어온다
-  if (pill.hidden) { setPullOffset(0, false); pill.hidden = false; void pill.offsetWidth; }
-  setPullOffset(PULL_HOLD, true);
+  showPill(1); // 설정 › 새로고침으로 왔을 때도 같은 자리에 나타난다
 
   if (navigator.onLine === false) {
     setRefreshState('error');
@@ -586,7 +496,6 @@ async function refreshApp() {
     await wait(1600);
     refreshing = false;
     setRefreshState(null);
-    setPullOffset(0, true);
     hidePillSoon();
     return;
   }
@@ -598,6 +507,12 @@ async function refreshApp() {
     await Promise.race([reg?.update(), wait(1500)]);
   } catch { /* 새 버전 확인은 못 해도 다시 불러오면 된다 */ }
   await wait(650); // 마스코트가 뒤뚱거리는 모습이 잠깐 보이도록
+  // 아이폰 탄성이 제자리로 돌아온 뒤에 다시 불러온다 (튕기는 도중에 화면이 바뀌지 않게, 길어도 1.8초)
+  await new Promise((resolve) => {
+    const until = performance.now() + 1800;
+    const tick = () => (window.scrollY >= 0 || performance.now() > until ? resolve() : requestAnimationFrame(tick));
+    tick();
+  });
   setRefreshState('settling');
   reload();
 }
