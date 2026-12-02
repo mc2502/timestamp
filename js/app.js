@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=177';
-import { readExifDate } from './exif.js?v=177';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=177';
-import * as db from './db.js?v=177';
-import { mealOrderIssue } from './meal-order.js?v=177';
-import { albumCaption, albumMonthDecor } from './album-copy.js?v=177';
-import { calendarCaption } from './calendar-copy.js?v=177';
-import { createBackup, readBackup } from './backup.js?v=177';
-import { RELEASES, APP_VERSION } from './releases.js?v=177';
-import { initMealTransfer } from './meal-transfer.js?v=177';
-import { createMealRelay } from './meal-relay.js?v=177';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=177';
+} from './format.js?v=178';
+import { readExifDate } from './exif.js?v=178';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=178';
+import * as db from './db.js?v=178';
+import { mealOrderIssue } from './meal-order.js?v=178';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=178';
+import { calendarCaption } from './calendar-copy.js?v=178';
+import { createBackup, readBackup } from './backup.js?v=178';
+import { RELEASES, APP_VERSION } from './releases.js?v=178';
+import { initMealTransfer } from './meal-transfer.js?v=178';
+import { createMealRelay } from './meal-relay.js?v=178';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=178';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '177';
+const APP_BUILD = '178';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -96,6 +96,7 @@ const state = {
   hiddenAt: 0,
 };
 const art = ART[state.family];
+const albumMonthDecor = createAlbumDecor(state.family);
 let mealTransfer;
 
 // 캐릭터 스탬프가 기본: 처음이거나 예전 ‘마스코트’를 쓰던 사람은 그날의 캐릭터로 시작한다

@@ -38,11 +38,12 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
     }return result;
    });
    assert.equal(await page.locator('#album-grid .wall').count(),1);assert.equal(await page.locator('.grid-day').count(),0);
-   const original=await groups();
+   let original=await groups();
    assert.deepEqual(original.map(g=>[g.name,g.count,g.fills.length]),[['12월',5,1],['11월',4,2],['10월',2,1],['2025년 12월',1,2]]);
    assert.deepEqual(original[0].photos,['d2-s','d2-l','d2-b','d1-d','d1-b']);
    for(const g of original){assert.equal(g.count,g.photos.length);assert.equal(g.label,`${g.name}, 사진 ${g.count}장`);assert.ok(g.caption);assert.equal(new Set(g.fills).size,g.fills.length)}
-   assert.match(original[0].fills[0],/perpeng-/);assert.match(original[1].fills[0],/odung-/);assert.match(original[1].fills[1],/perpeng-/);
+   const firstFamily=await page.evaluate(()=>wallQA.state.family);
+   assert(original.every(g=>g.fills.every(src=>src.includes(`/${firstFamily}-`))),'all months use the current mascot');
    // Same left/right lines as the title, filter and today card; three per row with 4px gaps; no sideways scrolling.
    const geo=await page.locator('#album-grid .tile').evaluateAll(t=>t.slice(0,3).map(e=>{const r=e.getBoundingClientRect();return{l:Math.round(r.left),r:Math.round(r.right),w:Math.round(r.width),top:Math.round(r.top)}}));
    const card=await page.locator('#today-card').boundingBox();
@@ -68,9 +69,16 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
     await page.locator('.wall-month').nth(1).evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-110,behavior:'instant'}));
     await page.screenshot({path:path.join(out,`album-wall-two-slots-${width}.png`)});await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
    }
-   // Redraws and a fresh page keep the month's decorations.
+   // Redraws keep the pictures; a refresh follows the app's mascot switch and draws a new set.
    await page.evaluate(()=>wallQA.renderAll());assert.deepEqual(await groups(),original);
-   if(!renderOnly){await page.reload();await page.waitForFunction(()=>window.__tsBooted&&wallQA.state.loaded);assert.deepEqual(await groups(),original)}
+   if(!renderOnly){
+    await page.reload();await page.waitForFunction(()=>window.__tsBooted&&wallQA.state.loaded);
+    const after=await groups(),family=await page.evaluate(()=>wallQA.state.family);
+    assert.notEqual(family,firstFamily);assert(after.every(g=>g.fills.every(src=>src.includes(`/${family}-`))));
+    assert.deepEqual(after.map(g=>({...g,fills:[]})),original.map(g=>({...g,fills:[]})));
+    assert.notDeepEqual(after.map(g=>g.fills),original.map(g=>g.fills));original=after;
+    if(out){await page.locator('.album-fill img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));await page.screenshot({path:path.join(out,`album-after-refresh-${width}.png`)})}
+   }
    // A meal filter shows the same wall with just that meal.
    await page.evaluate(()=>wallQA.setFilter('lunch'));
    assert.deepEqual((await groups()).map(g=>[g.count,g.fills.length]),[[1,2],[1,2],[1,2],[1,2]]);assert.match(await page.locator('#album-meta').textContent(),/점심 4장/);
@@ -86,7 +94,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    await page.evaluate(async()=>{wallQA.state.records=await wallQA.db.all();wallQA.renderAll()});
    // Tapping a photo still opens it.
    await page.locator('#album-grid .tile').first().click();await page.waitForSelector('#viewer',{state:'visible'});
-   assert.deepEqual(errors,[]);reports.push({engine,width,wall:true,monthLabels:true,filters:true,fillers:true,stableAcrossReload:!renderOnly,storage:renderOnly?'not tested (memory fixtures)':'IndexedDB',addRemove:true,empty:true});await context.close();
+   assert.deepEqual(errors,[]);reports.push({engine,width,wall:true,monthLabels:true,filters:true,fillers:true,changesOnRefresh:!renderOnly,storage:renderOnly?'not tested (memory fixtures)':'IndexedDB',addRemove:true,empty:true});await context.close();
   }
   console.log(JSON.stringify(reports,null,2));
  }finally{await browser.close();server.close();server.closeAllConnections()}

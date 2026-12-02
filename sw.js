@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '177';
+const VERSION = '178';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -64,7 +64,10 @@ const SHELL = [
   ...['breakfast', 'lunch', 'dinner', 'snack', 'snack-2'].map((m) => `./assets/art/slot/${m}.png`),
   './assets/art/album/odung.png',
   './assets/art/album/perpeng.png',
-  ...['odung-onigiri', 'odung-bread', 'odung-strawberry', 'perpeng-noodle', 'perpeng-egg', 'perpeng-icecream'].map(name => `./assets/art/fill/${name}-v1.png`),
+  ...Object.entries({
+    odung: ['onigiri', 'bread', 'strawberry', 'pancake', 'croissant', 'peach', 'grapes', 'steamed-bun', 'omurice', 'sushi', 'avocado-toast', 'watermelon', 'corn'],
+    perpeng: ['noodle', 'egg', 'icecream', 'dumpling', 'sweet-potato', 'bagel', 'cherries', 'pizza', 'pumpkin-soup', 'orange', 'macaron', 'sandwich', 'cookie'],
+  }).flatMap(([family, foods]) => foods.map(food => `./assets/art/fill/${family}-${food}-v1.png`)),
   `./assets/icons/icon-192.png?v=${VERSION}`,
   `./assets/icons/apple-touch-icon.png?v=${VERSION}`,
 ];
@@ -101,12 +104,32 @@ const ART_HASH = {
   'assets/art/calendar/perpeng-complete-wink-v2.png': 'a2b9e77d4765',
   'assets/art/calendar/perpeng-incomplete-v1.png': 'd65bc70fa773',
   'assets/art/calendar/perpeng-thumb-v1.png': '31a5a1d2e159',
+  'assets/art/fill/odung-avocado-toast-v1.png': 'fbb0669da29d',
   'assets/art/fill/odung-bread-v1.png': 'fc804d7a1411',
+  'assets/art/fill/odung-corn-v1.png': 'b7395d93d52a',
+  'assets/art/fill/odung-croissant-v1.png': 'a34206e885c0',
+  'assets/art/fill/odung-grapes-v1.png': 'cee9546ee786',
+  'assets/art/fill/odung-omurice-v1.png': '0402ef26fe3b',
   'assets/art/fill/odung-onigiri-v1.png': 'e5b90a34af10',
+  'assets/art/fill/odung-pancake-v1.png': 'bec8a81017fc',
+  'assets/art/fill/odung-peach-v1.png': 'cf07f5000b78',
+  'assets/art/fill/odung-steamed-bun-v1.png': '5dee07edfb07',
   'assets/art/fill/odung-strawberry-v1.png': '1ed21a9a28ba',
+  'assets/art/fill/odung-sushi-v1.png': 'bb15efad3391',
+  'assets/art/fill/odung-watermelon-v1.png': 'c359d1683777',
+  'assets/art/fill/perpeng-bagel-v1.png': 'a6dd56b3866a',
+  'assets/art/fill/perpeng-cherries-v1.png': 'd2b9c99a369e',
+  'assets/art/fill/perpeng-cookie-v1.png': '271055d60bd1',
+  'assets/art/fill/perpeng-dumpling-v1.png': '4d13eef1f6f1',
   'assets/art/fill/perpeng-egg-v1.png': '5a24bcf45250',
   'assets/art/fill/perpeng-icecream-v1.png': 'a7c0d2d76d39',
+  'assets/art/fill/perpeng-macaron-v1.png': '10fe42948615',
   'assets/art/fill/perpeng-noodle-v1.png': '535032f45771',
+  'assets/art/fill/perpeng-orange-v1.png': 'c5cc8516e603',
+  'assets/art/fill/perpeng-pizza-v1.png': 'd8542a2cd60b',
+  'assets/art/fill/perpeng-pumpkin-soup-v1.png': '61f578b281b4',
+  'assets/art/fill/perpeng-sandwich-v1.png': 'd11735228e4e',
+  'assets/art/fill/perpeng-sweet-potato-v1.png': '3e98275f480c',
   'assets/art/meal/odung-breakfast.png': 'aeb7030e9444',
   'assets/art/meal/odung-dinner.png': '54fd9c53dc53',
   'assets/art/meal/odung-full.png': '8179ee54c968',

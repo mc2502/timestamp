@@ -152,28 +152,32 @@ export function albumCaption(meal, done, day) {
   return text;
 }
 
-// 달 머리글과 빈칸 그림은 년·월로 정한다. 사진을 추가하거나 필터를
-// 바꿔도 같은 달의 문구와 첫 번째 그림은 바뀌지 않는다.
+// 계절 문구는 달마다 유지한다. 음식 그림은 앱을 열 때 섞고, 그동안은
+// 사진 수나 필터를 바꿔도 같은 자리의 그림이 유지되도록 한 벌을 사용한다.
 export const SEASON_CAPTIONS = {
   spring: ['봄 햇살 아래 한 끼', '봄바람 곁의 도시락', '봄나물이 반가운 달', '딸기가 맛있는 계절', '따뜻한 봄날의 밥상', '꽃 피는 날의 식탁', '새 계절에 담은 한 끼', '봄볕처럼 따뜻하게', '산뜻하게 차린 식탁', '봄의 맛을 담은 기록'],
   summer: ['시원한 한 그릇의 계절', '수박이 맛있는 계절', '여름 입맛을 담은 기록', '햇살 긴 날의 식탁', '더운 날에도 든든하게', '제철 과일이 반가운 달', '여름밤에 남긴 한 끼', '시원한 메뉴가 생각날 때', '여름 식탁의 작은 기록', '한여름에 챙긴 한 끼'],
   autumn: ['선선한 날의 따뜻한 한 끼', '고구마가 맛있는 계절', '햅쌀이 반가운 식탁', '가을볕 아래 한 끼', '알록달록 제철의 맛', '따뜻한 밥이 반가운 달', '가을 식탁의 작은 기록', '천천히 깊어지는 가을맛', '선선해진 계절의 밥상', '가을 입맛을 담은 기록'],
   winter: ['따뜻한 한 끼가 반가운 달', '따끈한 국물이 생각날 때', '귤이 맛있는 계절', '겨울 식탁의 작은 기록', '추운 날에도 든든하게', '호호 불어 먹는 한 끼', '포근한 겨울의 밥상', '군고구마가 생각나는 달', '긴 겨울밤의 따뜻한 한 끼', '한겨울에 챙긴 따뜻함'],
 };
-const FILL_ART = {
-  odung: ['onigiri', 'bread', 'strawberry'],
-  perpeng: ['noodle', 'egg', 'icecream'],
+export const ALBUM_FILL_FOODS = {
+  odung: ['onigiri', 'bread', 'strawberry', 'pancake', 'croissant', 'peach', 'grapes', 'steamed-bun', 'omurice', 'sushi', 'avocado-toast', 'watermelon', 'corn'],
+  perpeng: ['noodle', 'egg', 'icecream', 'dumpling', 'sweet-potato', 'bagel', 'cherries', 'pizza', 'pumpkin-soup', 'orange', 'macaron', 'sandwich', 'cookie'],
 };
-export function albumMonthDecor(year, month, photoCount) {
-  const index = year * 12 + month - 1;
-  const season = month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
-  const pool = SEASON_CAPTIONS[season];
-  const caption = pool[(index + (season === 'autumn' ? 8 : 7)) % pool.length];
-  const families = month % 2 ? ['odung', 'perpeng'] : ['perpeng', 'odung'];
-  const count = photoCount > 0 ? (3 - photoCount % 3) % 3 : 0;
-  const fills = families.slice(0, count).map(family => {
-    const food = FILL_ART[family][(family === 'odung' ? index * 2 + 1 : index + 1) % 3];
-    return `assets/art/fill/${family}-${food}-v1.png`;
-  });
-  return {caption, fills};
+export function createAlbumDecor(family, random = Math.random) {
+  const deck = [...ALBUM_FILL_FOODS[family]];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return (year, month, photoCount) => {
+    const index = year * 12 + month - 1;
+    const season = month >= 3 && month <= 5 ? 'spring' : month >= 6 && month <= 8 ? 'summer' : month >= 9 && month <= 11 ? 'autumn' : 'winter';
+    const pool = SEASON_CAPTIONS[season];
+    const caption = pool[(index + (season === 'autumn' ? 8 : 7)) % pool.length];
+    const count = photoCount > 0 ? (3 - photoCount % 3) % 3 : 0;
+    // 달마다 두 자리씩 배정해 가까운 달에서 같은 음식이 반복되지 않게 한다.
+    const fills = Array.from({length: count}, (_, i) => `assets/art/fill/${family}-${deck[(index * 2 + i) % deck.length]}-v1.png`);
+    return {caption, fills};
+  };
 }

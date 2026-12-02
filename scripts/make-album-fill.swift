@@ -6,10 +6,11 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let args = CommandLine.arguments
-guard args.count == 3 else { fatalError("Pass source and destination folders") }
+guard args.count >= 3 else { fatalError("Pass source and destination folders, optionally asset names") }
 let source = URL(fileURLWithPath: args[1]), destination = URL(fileURLWithPath: args[2])
 try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-for name in ["odung-onigiri", "odung-bread", "odung-strawberry", "perpeng-noodle", "perpeng-egg", "perpeng-icecream"] {
+let names = args.count > 3 ? Array(args.dropFirst(3)) : ["odung-onigiri", "odung-bread", "odung-strawberry", "perpeng-noodle", "perpeng-egg", "perpeng-icecream"]
+for name in names {
     let input = source.appendingPathComponent("fill-\(name).png")
     guard let data = CGImageSourceCreateWithURL(input as CFURL, nil),
           let image = CGImageSourceCreateImageAtIndex(data, 0, nil),

@@ -64,12 +64,14 @@ const path=require('node:path');
     const r=await fetch(`assets/art/${name}.png`),im=await createImageBitmap(await r.blob());const result={ok:r.ok,width:im.width,height:im.height};im.close();return result;
    })));
    assert.deepEqual(snacks,[{ok:true,width:168,height:168},{ok:true,width:288,height:288},{ok:true,width:288,height:288}]);
-   const fills=await page.evaluate(async()=>Promise.all(['odung-onigiri','odung-bread','odung-strawberry','perpeng-noodle','perpeng-egg','perpeng-icecream'].map(async name=>{
-    const r=await fetch(`assets/art/fill/${name}-v1.png`),im=await createImageBitmap(await r.blob());
+   const fillFiles=(await fs.readdir(path.join(root,'assets/art/fill'))).filter(name=>name.endsWith('.png'));
+   assert.equal(fillFiles.length,26);
+   const fills=await page.evaluate(async names=>Promise.all(names.map(async name=>{
+    const r=await fetch(`assets/art/fill/${name}`),im=await createImageBitmap(await r.blob());
     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
     const result={ok:r.ok,width:im.width,height:im.height,cornerAlpha:x.getImageData(0,0,1,1).data[3]};im.close();return result;
-   })));
-   assert.deepEqual(fills,Array.from({length:6},()=>({ok:true,width:360,height:360,cornerAlpha:0})));
+   })),fillFiles);
+   assert.deepEqual(fills,Array.from({length:26},()=>({ok:true,width:360,height:360,cornerAlpha:0})));
    const birthday=await page.evaluate(async()=>Promise.all([
     ...['odung','perpeng'].flatMap(who=>[`${who}-cake-v1`,`${who}-stamp-v1`]),
     ...['breakfast','lunch','dinner','snack'].map(meal=>`slot-${meal}-v1`),
