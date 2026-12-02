@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '176';
+const VERSION = '177';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -64,6 +64,7 @@ const SHELL = [
   ...['breakfast', 'lunch', 'dinner', 'snack', 'snack-2'].map((m) => `./assets/art/slot/${m}.png`),
   './assets/art/album/odung.png',
   './assets/art/album/perpeng.png',
+  ...['odung-onigiri', 'odung-bread', 'odung-strawberry', 'perpeng-noodle', 'perpeng-egg', 'perpeng-icecream'].map(name => `./assets/art/fill/${name}-v1.png`),
   `./assets/icons/icon-192.png?v=${VERSION}`,
   `./assets/icons/apple-touch-icon.png?v=${VERSION}`,
 ];
@@ -100,6 +101,12 @@ const ART_HASH = {
   'assets/art/calendar/perpeng-complete-wink-v2.png': 'a2b9e77d4765',
   'assets/art/calendar/perpeng-incomplete-v1.png': 'd65bc70fa773',
   'assets/art/calendar/perpeng-thumb-v1.png': '31a5a1d2e159',
+  'assets/art/fill/odung-bread-v1.png': 'fc804d7a1411',
+  'assets/art/fill/odung-onigiri-v1.png': 'e5b90a34af10',
+  'assets/art/fill/odung-strawberry-v1.png': '1ed21a9a28ba',
+  'assets/art/fill/perpeng-egg-v1.png': '5a24bcf45250',
+  'assets/art/fill/perpeng-icecream-v1.png': 'a7c0d2d76d39',
+  'assets/art/fill/perpeng-noodle-v1.png': '535032f45771',
   'assets/art/meal/odung-breakfast.png': 'aeb7030e9444',
   'assets/art/meal/odung-dinner.png': '54fd9c53dc53',
   'assets/art/meal/odung-full.png': '8179ee54c968',

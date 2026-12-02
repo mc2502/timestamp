@@ -1,21 +1,21 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=176';
-import { readExifDate } from './exif.js?v=176';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=176';
-import * as db from './db.js?v=176';
-import { mealOrderIssue } from './meal-order.js?v=176';
-import { albumCaption } from './album-copy.js?v=176';
-import { calendarCaption } from './calendar-copy.js?v=176';
-import { createBackup, readBackup } from './backup.js?v=176';
-import { RELEASES, APP_VERSION } from './releases.js?v=176';
-import { initMealTransfer } from './meal-transfer.js?v=176';
-import { createMealRelay } from './meal-relay.js?v=176';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=176';
+} from './format.js?v=177';
+import { readExifDate } from './exif.js?v=177';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=177';
+import * as db from './db.js?v=177';
+import { mealOrderIssue } from './meal-order.js?v=177';
+import { albumCaption, albumMonthDecor } from './album-copy.js?v=177';
+import { calendarCaption } from './calendar-copy.js?v=177';
+import { createBackup, readBackup } from './backup.js?v=177';
+import { RELEASES, APP_VERSION } from './releases.js?v=177';
+import { initMealTransfer } from './meal-transfer.js?v=177';
+import { createMealRelay } from './meal-relay.js?v=177';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=177';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '176';
+const APP_BUILD = '177';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1017,21 +1017,22 @@ function renderAlbum() {
   const todayKey = dayKey(new Date());
   renderTodayCard(has, todayKey);
   const animate = settings.effects && !reducedMotion();
-  // 사진 벽: 앨범은 날짜로 묶지 않는다(날짜는 달력이 맡는다). 최신 사진부터 화면 끝까지 세 칸씩 꽉 채우고,
-  // 날짜는 사진 속 시간 스탬프가 말해 준다. 달이 바뀔 때만 작게 ‘11월’ (맨 위가 이번 달이면 생략).
-  // 끼니를 고르면 그 끼니 사진만 같은 벽으로
+  // 사진은 최신순 세 칸씩, 달마다 마지막 줄의 빈칸만 그림으로 채운다.
+  // 장수는 현재 필터의 사진만 센다. 그림은 사진 보기·선택·기록에 포함하지 않는다.
   const now = new Date();
-  const thisMonth = now.getFullYear() * 12 + now.getMonth();
-  let month = null;
-  const wall = list.slice().sort((a, b) => b.takenAt - a.takenAt).map((r) => {
+  const months = new Map();
+  for (const r of list.slice().sort((a, b) => b.takenAt - a.takenAt)) {
     const d = new Date(r.takenAt);
-    const m = d.getFullYear() * 12 + d.getMonth();
-    let head = '';
-    if (m !== month) {
-      if (month !== null || m !== thisMonth) head = `<h2 class="wall-month">${d.getFullYear() !== now.getFullYear() ? `${d.getFullYear()}년 ` : ''}${d.getMonth() + 1}월</h2>`;
-      month = m;
-    }
-    return head + tileHtml(r, animate);
+    const year = d.getFullYear(), month = d.getMonth() + 1, key = year * 12 + month - 1;
+    if (!months.has(key)) months.set(key, {year, month, photos: []});
+    months.get(key).photos.push(r);
+  }
+  const wall = [...months.values()].map(({year, month, photos}) => {
+    const label = `${year !== now.getFullYear() ? `${year}년 ` : ''}${month}월`;
+    const {caption, fills} = albumMonthDecor(year, month, photos.length);
+    const head = `<h2 class="wall-month" aria-label="${label}, 사진 ${photos.length}장"><span class="month-name" aria-hidden="true">${label}</span><span class="month-season" aria-hidden="true">${caption}</span><span class="month-count" aria-hidden="true"><b>${photos.length}</b>장</span></h2>`;
+    const empty = fills.map(src => `<div class="album-fill" aria-hidden="true"><img src="${src}" alt="" width="360" height="360" loading="lazy" decoding="async"></div>`).join('');
+    return head + photos.map(r => tileHtml(r, animate)).join('') + empty;
   }).join('');
   $('#album-grid').innerHTML = list.length
     ? `<section class="wall" aria-label="${state.filter === 'all' ? '모든 사진' : `${mealLabel(state.filter)} 사진`}">${wall}</section>` : '';
