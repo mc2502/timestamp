@@ -55,6 +55,25 @@ export const CHARACTERS = [
     poses: poses('assets/mascots/perpeng-camera-v3.png', ['summary', 'running', 'stairs', 'pt', 'solo', 'fullbody', 'chest', 'arms'], 'perpeng'),
     foods: ['noodle', 'egg', 'icecream', 'dumpling', 'sweet-potato', 'bagel', 'cherries', 'pizza', 'pumpkin-soup', 'orange', 'macaron', 'sandwich', 'cookie'],
   },
+  {
+    id: 'samgun',
+    name: '삼군이',
+    face: 'assets/mascots/samgun-calendar-face-v1.png',
+    hero: 'assets/art/samgun-hero.png',
+    empty: 'assets/art/samgun-empty.png',
+    album: 'assets/art/album/samgun.png',
+    send: 'assets/art/send/samgun-v1.png',
+    cake: 'assets/art/birthday/samgun-cake-v1.png',
+    meal: mealArt('samgun'),
+    calendar: {
+      smile: 'assets/art/calendar/samgun-complete-smile-v1.png',
+      wink: 'assets/art/calendar/samgun-complete-wink-v1.png',
+      miss: 'assets/art/calendar/samgun-incomplete-v1.png',
+      birthday: 'assets/art/birthday/samgun-stamp-v1.png',
+    },
+    poses: poses('assets/mascots/samgun-camera-v1.png', ['summary', 'pt', 'solo', 'fullbody', 'running', 'stairs', 'strength', 'chest', 'arms'], 'samgun'),
+    foods: ['gimbap', 'hotdog', 'tteokbokki', 'bungeoppang', 'waffle', 'donut', 'salad', 'yogurt', 'chicken-skewer', 'apple', 'blueberry', 'kiwi', 'chestnut'],
+  },
 ];
 
 export const CHARACTER_IDS = CHARACTERS.map((c) => c.id);

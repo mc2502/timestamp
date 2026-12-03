@@ -1,4 +1,4 @@
-import { CHARACTERS } from './characters.js?v=179';
+import { CHARACTERS } from './characters.js?v=180';
 
 // 앨범의 오늘 카드. 끼니별 30문장을 기록 전·후에 맞게 나눠 쓴다.
 // 화면을 다시 그릴 때는 유지하고, 앱을 새로 열 때는 직전 문장을 피해 고른다.

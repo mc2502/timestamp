@@ -48,6 +48,8 @@ test('한 명이면 늘 그 친구, 여럿이면 목록 순서대로 돌아가�
 });
 
 test('설정 안내 문장은 받침에 맞는 조사를 쓴다', () => {
+  assert.equal(charactersNote(['samgun']), '삼군이만 나와요');
+  assert.equal(charactersNote(CHARACTER_IDS), '오둥이, 퍼펭이, 삼군이가 번갈아 나와요');
   assert.equal(charactersNote(['perpeng']), '퍼펭이만 나와요');
   assert.equal(charactersNote(['odung', 'perpeng']), '오둥이와 퍼펭이가 번갈아 나와요');
   assert.equal(josa('삼군이', '이', '가'), '삼군이가');
@@ -56,6 +58,11 @@ test('설정 안내 문장은 받침에 맞는 조사를 쓴다', () => {
 });
 
 test('기본 선택이면 달력 도장은 예전과 똑같다', () => {
+  assert.deepEqual(DEFAULT_CHARACTERS, ['odung', 'perpeng']);
+  assert.deepEqual(COMPLETION_STAMPS.map(s => [s.who, s.face]), [
+    ['odung', 'smile'], ['perpeng', 'smile'], ['odung', 'wink'], ['perpeng', 'wink'],
+    ['samgun', 'smile'], ['samgun', 'wink'],
+  ], '기존에 저장된 도장 번호 0~3을 유지하고 새 도장은 뒤에 붙인다');
   const saved = assignCompletionStamps(days);
   assert.deepEqual(assignCompletionStamps(days, {}, DEFAULT_CHARACTERS), saved);
   for (const key of days) {

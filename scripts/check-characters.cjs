@@ -49,8 +49,8 @@ const out=process.env.SCREENSHOT_DIR;
   // 설정에서 고르기
   await page.locator('#open-settings').click();
   await page.locator('#char-picks').waitFor();
-  assert.equal(await page.locator('#char-picks [data-char]').count(),2);
-  assert.equal(await page.locator('#char-picks .is-soon').count(),1,'세 번째 자리는 준비 중');
+  assert.equal(await page.locator('#char-picks [data-char]').count(),3);
+  assert.equal(await page.locator('#char-picks .is-soon').count(),0,'삼군이가 세 번째 자리에 나온다');
   assert.equal(await page.locator('#chars-note').textContent(),'퍼펭이만 나와요');
   const box=await page.evaluate(()=>{const g=document.querySelector('.set-chars').getBoundingClientRect();return[...document.querySelectorAll('.char-pick')].every(c=>{const r=c.getBoundingClientRect();return r.left>=g.left&&r.right<=g.right&&r.width>=72&&c.scrollWidth<=c.clientWidth})&&document.documentElement.scrollWidth<=innerWidth});
   assert.ok(box,'캐릭터 칸이 설정 상자 안에 들어간다');
@@ -77,9 +77,36 @@ const out=process.env.SCREENSHOT_DIR;
   const seen=[];
   for(let i=0;i<4;i++){await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);seen.push(await page.evaluate(()=>qa.state.family));}
   assert.deepEqual(seen,['perpeng','odung','perpeng','odung']);
+  // 세 친구를 켜도 기존 순서를 이어간다.
+  await page.locator('#open-settings').click();
+  await page.locator('[data-char="samgun"]').click();
+  assert.equal(await page.locator('#chars-note').textContent(),'오둥이, 퍼펭이, 삼군이가 번갈아 나와요');
+  const three=[];
+  for(let i=0;i<6;i++){await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);three.push(await page.evaluate(()=>qa.state.family));}
+  assert.deepEqual(three,['perpeng','samgun','odung','perpeng','samgun','odung']);
+  // 삼군이만 선택해도 얼굴·알림·다음 새로고침·사진 스탬프가 모두 따라간다.
+  await page.locator('#open-settings').click();
+  await page.locator('[data-char="odung"]').click();
+  await page.locator('[data-char="perpeng"]').click();
+  assert.equal(await page.locator('#chars-note').textContent(),'삼군이만 나와요');
+  assert.equal(await page.evaluate(()=>qa.state.family),'samgun');
+  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/samgun-hero/);
+  assert.equal(await page.locator('#pull').getAttribute('data-family'),'samgun');
+  if(out)await page.screenshot({path:path.join(out,`characters-samgun-${width}.png`)});
+  await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
+  assert.equal(await page.evaluate(()=>qa.state.family),'samgun');
+  await page.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=c.height=800;c.getContext('2d').fillRect(0,0,800,800);
+   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));
+   await qa.startEdit(new File([blob],'samgun.jpg',{type:'image/jpeg',lastModified:Date.now()}),{camera:true});
+  });
+  const samgunTiles=await page.locator('.st-tile').evaluateAll(els=>els.map(e=>e.dataset.style));
+  assert(samgunTiles.includes('samgun')&&!samgunTiles.includes('odung')&&!samgunTiles.includes('perpeng'));
+  assert.equal(await page.evaluate(()=>qa.ed.style),'samgun');
+  if(out)await page.screenshot({path:path.join(out,`characters-samgun-stamp-${width}.png`)});
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log(`PASS ${width}px 캐릭터 고르기 · 한 명이면 그 친구만 · 둘이면 번갈아 · 달력 도장과 스탬프 칸도 따라감`);
+  console.log(`PASS ${width}px 캐릭터 고르기 · 한 명이면 그 친구만 · 두 명과 세 명 순환 · 삼군이 사진 스탬프`);
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

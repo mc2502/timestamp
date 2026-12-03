@@ -36,7 +36,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.equal(await page.evaluate(()=>pickers),0);
    const regularStamp=await page.locator('[data-day="2026-11-30"] img').count(); // not in the current month
    assert.equal(regularStamp,0);
-   for(const family of ['odung','perpeng']){
+   for(const family of ['odung','perpeng','samgun']){
     await page.evaluate(f=>{birthdayQA.state.family=f;birthdayQA.renderAll()},family);
     assert.match(await page.locator('#day-char').getAttribute('src'),new RegExp(`/birthday/${family}-cake-v1.png$`));
     assert.match(await page.locator('[data-day="2026-12-11"] .day-face').getAttribute('src'),new RegExp(`/birthday/${family}-stamp-v1.png$`));
@@ -79,7 +79,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.equal(await page.locator('[data-day="2026-12-11"] .is-preview').count(),0);
    assert.equal(await page.locator('[data-day="2026-12-11"] .is-miss').count(),0);
    assert.equal(await page.evaluate(()=>birthdayQA.fullStreak(birthdayQA.mealsByDay())),1);
-   for(const family of ['odung','perpeng']){await page.evaluate(f=>{birthdayQA.state.family=f;birthdayQA.renderAll()},family);await capture(`${family}-complete`);}
+   for(const family of ['odung','perpeng','samgun']){await page.evaluate(f=>{birthdayQA.state.family=f;birthdayQA.renderAll()},family);await capture(`${family}-complete`);}
    // A past incomplete birthday is still incomplete, with quiet grey ink.
    await page.clock.setFixedTime(new Date('2026-12-12T16:00:00+09:00'));
    await page.evaluate(()=>{birthdayQA.state.records=[];birthdayQA.renderAll()});

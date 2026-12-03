@@ -95,6 +95,7 @@ const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
           await verify('account-guide',width,height);
         }
       }
+      await page.evaluate(()=>layout.show('ready',4,'samgun'));await verify('samgun',width,height);
       await page.evaluate(()=>layout.show('ready',4,'perpeng'));await verify('perpeng',width,height);
       await page.locator('.transfer-photo').nth(3).click();
       await page.locator('#transfer-comment').fill('코멘트가 길어도 버튼과 안내는 같은 기준선에 맞고 사진과 함께 확인할 수 있어요');

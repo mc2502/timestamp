@@ -1,10 +1,11 @@
 import test from 'node:test';
+import {CHARACTER_IDS} from '../js/characters.js';
 import assert from 'node:assert/strict';
 import {createAlbumDecor, ALBUM_FILL_FOODS, SEASON_CAPTIONS} from '../js/album-copy.js';
 import {existsSync} from 'node:fs';
 
 test('month decorations preserve their identity when photo counts or filters change', () => {
- for (const family of ['odung', 'perpeng']) {
+ for (const family of CHARACTER_IDS) {
   const albumMonthDecor = createAlbumDecor(family);
   for (let year = 2025; year <= 2028; year++) for (let month = 1; month <= 12; month++) {
     const one = albumMonthDecor(year, month, 2), two = albumMonthDecor(year, month, 1);
@@ -23,7 +24,7 @@ test('month decorations preserve their identity when photo counts or filters cha
 });
 
 test('each family has thirteen foods; new sessions shuffle them without mixing families or repeating neighbors', () => {
-  for (const family of ['odung', 'perpeng']) {
+  for (const family of CHARACTER_IDS) {
     assert.equal(ALBUM_FILL_FOODS[family].length, 13);
     assert.equal(new Set(ALBUM_FILL_FOODS[family]).size, 13);
     const first = createAlbumDecor(family, () => 0), next = createAlbumDecor(family, () => .999);

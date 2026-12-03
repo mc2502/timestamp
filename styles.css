@@ -203,6 +203,8 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .num.selected { color: #24569f; font-weight: 700; }
 .day[aria-pressed="true"][data-tone="perpeng"] { --day-fill: #dceee5; }
 .day[aria-pressed="true"][data-tone="perpeng"] .num { color: #397c69; }
+.day[aria-pressed="true"][data-tone="samgun"] { --day-fill: #f2e2e9; }
+.day[aria-pressed="true"][data-tone="samgun"] .num { color: #8a4f68; }
 .day[aria-pressed="true"][data-tone="incomplete"] { --day-fill: #e2e7ed; }
 .day[aria-pressed="true"][data-tone="incomplete"] .num { color: #5e6877; }
 .day[aria-current="date"] { --day-fill: #edf2f8; box-shadow: none; }
@@ -719,6 +721,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
     radial-gradient(circle at calc(100% + var(--line)) 50%, transparent calc(var(--notch) + var(--line)), #000 calc(var(--notch) + var(--line) + .75px)) right / 51% 100% no-repeat;
 }
 .toast[data-family="perpeng"] { --toast-ink: #2f9a89; --toast-line: #a8d5cd; }
+.toast[data-family="samgun"] { --toast-ink: #b86f8c; --toast-line: #dfb8c8; }
 html.is-locked .toast { bottom: calc(var(--sb) + 96px); }
 .toast-face {
   display: block; width: 32px; height: 32px; flex: none; background: var(--toast-ink);
@@ -729,6 +732,9 @@ html.is-locked .toast { bottom: calc(var(--sb) + 96px); }
   -webkit-mask-image: url('assets/art/stamp/perpeng-smile.png'); mask-image: url('assets/art/stamp/perpeng-smile.png');
 }
 .toast.pop .toast-face { animation: toast-seal-pop .28s ease-out; }
+.toast[data-family="samgun"] .toast-face {
+  -webkit-mask-image: url('assets/art/stamp/samgun-smile.png'); mask-image: url('assets/art/stamp/samgun-smile.png');
+}
 .toast-text { display: block; min-width: 0; word-break: keep-all; overflow-wrap: break-word; text-wrap: pretty; }
 /* 알림 문장의 묶음(setPhrases): 이 안에서는 줄을 바꾸지 않는다 */
 .phrase { white-space: nowrap; }
@@ -754,6 +760,7 @@ html.is-locked .toast { bottom: calc(var(--sb) + 96px); }
 .pull-refresh.has-face { padding: 6px 16px 6px 6px; }
 .pull-refresh[data-family="odung"] { --mascot-tone: #4e8ee8; }
 .pull-refresh[data-family="perpeng"] { --mascot-tone: #33ae9e; }
+.pull-refresh[data-family="samgun"] { --mascot-tone: #b86f8c; }
 .pull-refresh-label { white-space: nowrap; }
 .pull-refresh-face {
   display: block; flex: none; width: 28px; height: 28px; border-radius: 50%; transform-origin: 50% 55%;

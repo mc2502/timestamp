@@ -1,22 +1,22 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=179';
-import { readExifDate } from './exif.js?v=179';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=179';
-import * as db from './db.js?v=179';
-import { mealOrderIssue } from './meal-order.js?v=179';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=179';
-import { calendarCaption } from './calendar-copy.js?v=179';
-import { createBackup, readBackup } from './backup.js?v=179';
-import { RELEASES, APP_VERSION } from './releases.js?v=179';
-import { initMealTransfer } from './meal-transfer.js?v=179';
-import { createMealRelay } from './meal-relay.js?v=179';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=179';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=179';
+} from './format.js?v=180';
+import { readExifDate } from './exif.js?v=180';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=180';
+import * as db from './db.js?v=180';
+import { mealOrderIssue } from './meal-order.js?v=180';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=180';
+import { calendarCaption } from './calendar-copy.js?v=180';
+import { createBackup, readBackup } from './backup.js?v=180';
+import { RELEASES, APP_VERSION } from './releases.js?v=180';
+import { initMealTransfer } from './meal-transfer.js?v=180';
+import { createMealRelay } from './meal-relay.js?v=180';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=180';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=180';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '179';
+const APP_BUILD = '180';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

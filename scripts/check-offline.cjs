@@ -4,6 +4,7 @@ const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 (async()=>{
+ const {CHARACTERS,CHARACTER_IDS}=await import('../js/characters.js');
  const root=path.resolve(__dirname,'..');
  const source=await fs.readFile(path.join(root,'sw.js'),'utf8');
  const current=Number(/const VERSION = '(\d+)'/.exec(source)[1]);
@@ -55,32 +56,32 @@ const path=require('node:path');
    assert.equal(await page.locator('#album-intro').isVisible(),true);
    const ink=await page.evaluate(async()=>{const r=await fetch('assets/art/calendar/ink-grain-v1.svg');return{ok:r.ok,type:r.headers.get('content-type'),body:await r.text()}});
    assert.equal(ink.ok,true);assert.match(ink.type,/image\/svg\+xml/);assert.match(ink.body,/<feTurbulence/);
-   const completed=await page.evaluate(async()=>Promise.all(['odung','perpeng'].flatMap(who=>['smile','wink'].map(async face=>{
-    const r=await fetch(`assets/art/calendar/${who}-complete-${face}-v${who === 'odung' ? 4 : 2}.png`),image=await createImageBitmap(await r.blob());
+   const completed=await page.evaluate(async paths=>Promise.all(paths.map(async src=>{
+    const r=await fetch(src),image=await createImageBitmap(await r.blob());
     const result={ok:r.ok,width:image.width,height:image.height};image.close();return result;
-   }))));
-   assert.deepEqual(completed,Array.from({length:4},()=>({ok:true,width:136,height:136})));
-   const snacks=await page.evaluate(async()=>Promise.all(['slot/snack','meal/odung-snack','meal/perpeng-snack'].map(async name=>{
+   })),CHARACTERS.flatMap(c=>[c.calendar.smile,c.calendar.wink]));
+   assert.deepEqual(completed,Array.from({length:CHARACTERS.length*2},()=>({ok:true,width:136,height:136})));
+   const snacks=await page.evaluate(async()=>Promise.all(['slot/snack','meal/odung-snack','meal/perpeng-snack','meal/samgun-snack'].map(async name=>{
     const r=await fetch(`assets/art/${name}.png`),im=await createImageBitmap(await r.blob());const result={ok:r.ok,width:im.width,height:im.height};im.close();return result;
    })));
-   assert.deepEqual(snacks,[{ok:true,width:168,height:168},{ok:true,width:288,height:288},{ok:true,width:288,height:288}]);
+   assert.deepEqual(snacks,[168,...CHARACTER_IDS.map(()=>288)].map(size=>({ok:true,width:size,height:size})));
    const fillFiles=(await fs.readdir(path.join(root,'assets/art/fill'))).filter(name=>name.endsWith('.png'));
-   assert.equal(fillFiles.length,26);
+   assert.equal(fillFiles.length,CHARACTERS.reduce((sum,c)=>sum+c.foods.length,0));
    const fills=await page.evaluate(async names=>Promise.all(names.map(async name=>{
     const r=await fetch(`assets/art/fill/${name}`),im=await createImageBitmap(await r.blob());
     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
     const result={ok:r.ok,width:im.width,height:im.height,cornerAlpha:x.getImageData(0,0,1,1).data[3]};im.close();return result;
    })),fillFiles);
-   assert.deepEqual(fills,Array.from({length:26},()=>({ok:true,width:360,height:360,cornerAlpha:0})));
+   assert.deepEqual(fills,Array.from({length:fillFiles.length},()=>({ok:true,width:360,height:360,cornerAlpha:0})));
    const birthday=await page.evaluate(async()=>Promise.all([
-    ...['odung','perpeng'].flatMap(who=>[`${who}-cake-v1`,`${who}-stamp-v1`]),
+    ...['odung','perpeng','samgun'].flatMap(who=>[`${who}-cake-v1`,`${who}-stamp-v1`]),
     ...['breakfast','lunch','dinner','snack'].map(meal=>`slot-${meal}-v1`),
    ].map(async name=>{
     const r=await fetch(`assets/art/birthday/${name}.png`),im=await createImageBitmap(await r.blob());
     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
     const result={ok:r.ok,width:im.width,height:im.height,cornerAlpha:x.getImageData(0,0,1,1).data[3]};im.close();return result;
    })));
-   assert.deepEqual(birthday,[288,120,288,120,168,168,168,168].map(size=>({ok:true,width:size,height:size,cornerAlpha:0})));
+   assert.deepEqual(birthday,[...CHARACTER_IDS.flatMap(()=>[288,120]),168,168,168,168].map(size=>({ok:true,width:size,height:size,cornerAlpha:0})));
    assert.equal(await page.evaluate(async()=>(await fetch('assets/art/birthday/cake-mark-v1.svg')).ok),true);
    await context.setOffline(false);
   });
