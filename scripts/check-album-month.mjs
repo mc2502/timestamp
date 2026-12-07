@@ -23,13 +23,13 @@ test('month decorations preserve their identity when photo counts or filters cha
  }
 });
 
-test('each family has thirteen foods; new sessions shuffle them without mixing families or repeating neighbors', () => {
+test('each family has five food-themed variants; new sessions shuffle them without mixing families or repeating neighbors', () => {
   for (const family of CHARACTER_IDS) {
-    assert.equal(ALBUM_FILL_FOODS[family].length, 13);
-    assert.equal(new Set(ALBUM_FILL_FOODS[family]).size, 13);
+    assert.equal(ALBUM_FILL_FOODS[family].length, 5);
+    assert.equal(new Set(ALBUM_FILL_FOODS[family]).size, 5);
     const first = createAlbumDecor(family, () => 0), next = createAlbumDecor(family, () => .999);
     const art = Array.from({length: 7}, (_, i) => first(2026, i + 1, 1).fills).flat();
-    assert.equal(new Set(art.slice(0, 13)).size, 13);
+    assert.equal(new Set(art.slice(0, 5)).size, 5);
     assert(art.every(src => src.includes(`/${family}-`)));
     assert.notDeepEqual(first(2026, 12, 1).fills, next(2026, 12, 1).fills);
     assert.equal(first(2026, 12, 1).caption, next(2026, 12, 1).caption);

@@ -63,7 +63,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    await page.locator('.album-fill').first().click();assert.equal(await page.locator('#viewer').isVisible(),false);
    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
    await page.locator('.album-fill img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
-   assert.equal(await page.locator('.album-fill img').evaluateAll(imgs=>imgs.every(img=>img.naturalWidth===360&&img.naturalHeight===360)),true);
+   assert.equal(await page.locator('.album-fill img').evaluateAll(imgs=>imgs.every(img=>img.naturalWidth===384&&img.naturalHeight===384)),true);
    if(out){
     await page.screenshot({path:path.join(out,`album-wall-${width}.png`)});
     await page.locator('.wall-month').nth(1).evaluate(e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-110,behavior:'instant'}));

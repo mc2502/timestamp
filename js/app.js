@@ -1,22 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=180';
-import { readExifDate } from './exif.js?v=180';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=180';
-import * as db from './db.js?v=180';
-import { mealOrderIssue } from './meal-order.js?v=180';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=180';
-import { calendarCaption } from './calendar-copy.js?v=180';
-import { createBackup, readBackup } from './backup.js?v=180';
-import { RELEASES, APP_VERSION } from './releases.js?v=180';
-import { initMealTransfer } from './meal-transfer.js?v=180';
-import { createMealRelay } from './meal-relay.js?v=180';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=180';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=180';
+} from './format.js?v=181';
+import { readExifDate } from './exif.js?v=181';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=181';
+import * as db from './db.js?v=181';
+import { mealOrderIssue } from './meal-order.js?v=181';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=181';
+import { calendarCaption } from './calendar-copy.js?v=181';
+import { createBackup, readBackup } from './backup.js?v=181';
+import { RELEASES, APP_VERSION } from './releases.js?v=181';
+import { initMealTransfer } from './meal-transfer.js?v=181';
+import { createMealRelay } from './meal-relay.js?v=181';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=181';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=181';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=181';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '180';
+const APP_BUILD = '181';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -56,7 +57,7 @@ const saveSettings = () => local.set(SETTINGS_KEY, JSON.stringify(settings));
 // 그림은 모두 js/characters.js에 있다 (얼굴 · 대표 그림 · 빈 접시 · 앨범 · 밥상 · 도장 · 포즈 …)
 const ART = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 // 캐릭터 스탬프에 그때그때 다르게 나오는 모습들
-const POSES = Object.fromEntries(CHARACTERS.map((c) => [c.id, c.poses]));
+const POSES = Object.fromEntries(CHARACTERS.map((c) => [c.id, variantPoses(c.id)]));
 const shownCharacters = () => pickCharacters(settings.characters);
 
 function chooseFamily() {
@@ -85,6 +86,24 @@ const state = {
 const art = () => ART[state.family] || ART[CHARACTERS[0].id]; // 지금 나와 있는 친구의 그림
 let albumMonthDecor = createAlbumDecor(state.family);
 let mealTransfer;
+function applyDecorativeArt() {
+  const family = state.family;
+  for (const [selector, slot] of [['#album-intro .hero-main', 'welcome'], ['.today-hero', 'today']]) {
+    const img = $(selector);
+    img.dataset.variantFallback = art().hero;
+    img.src = pickArt(`${family}:${slot}`, welcomeVariants().map(slug => variantSrc(family, slug)));
+  }
+}
+// 모든 기존 기능 그림의 오류 처리는 그대로 두고, 새 후보에만 기존 그림 대체를 적용한다.
+document.addEventListener('error', event => {
+  const img = event.target;
+  if (img instanceof HTMLImageElement && img.dataset.variantFallback) {
+    const fallback = img.dataset.variantFallback;
+    delete img.dataset.variantFallback;
+    img.src = fallback;
+  }
+}, true);
+
 
 // 캐릭터 스탬프가 기본: 처음이거나 예전 ‘마스코트’를 쓰던 사람은 그날의 캐릭터로 시작한다
 if (!settings.charDefault || !STYLES.some((s) => s.id === settings.stampStyle)) {
@@ -149,6 +168,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 async function init() {
   document.documentElement.dataset.family = state.family;
   $$('[data-art]').forEach((img) => { img.src = art()[img.dataset.art]; });
+  applyDecorativeArt();
   const now = new Date();
   state.month = new Date(now.getFullYear(), now.getMonth(), 1);
   state.selectedDay = dayKey(now);
@@ -225,23 +245,40 @@ function applyUpdate() {
 
 // 현재 쓰는 포즈만 기다린다. 느리거나 실패한 그림은 다음 선택 때 다시 받을 수 있다.
 const imageJobs = new Map();
-function loadArt(src, done) {
+function loadArt(src, done = () => {}) {
   if (!imageJobs.has(src)) {
     const job = new Promise((resolve) => {
       const img = new Image();
-      img.onload = () => { done(img); resolve(); schedulePreview(); };
-      img.onerror = () => { imageJobs.delete(src); resolve(); };
+      img.onload = () => { resolve(img); schedulePreview(); };
+      img.onerror = () => { imageJobs.delete(src); resolve(null); };
       img.src = src;
     });
     imageJobs.set(src, job);
   }
-  return imageJobs.get(src);
+  return imageJobs.get(src).then(img => { if (img) done(img); return img; });
+}
+const poseJobs = new Map();
+function loadPose(who, i) {
+  if (state.chars[who]?.[i]) return Promise.resolve(state.chars[who][i]);
+  const key = `${who}:${i}`;
+  if (!poseJobs.has(key)) {
+    const fallback = loadArt(ART[who].poses[0]);
+    const selected = loadArt(POSES[who][i]).then(img => img || fallback);
+    // 느리거나 오프라인이면 기존 카메라 그림을 먼저 사용한다. 늦게 온 후보로 바꾸지 않는다.
+    const job = Promise.race([selected, wait(1800).then(() => fallback)]).then(img => {
+      if (img) { (state.chars[who] ||= [])[i] = img; schedulePreview(); }
+      else poseJobs.delete(key);
+      return img;
+    });
+    poseJobs.set(key, job);
+  }
+  return poseJobs.get(key);
 }
 function charsReady(pick = { [state.family]: 0 }) {
   const jobs = [
     loadArt('assets/art/seal-ring-rough.png', (img) => { SEAL_RING.img = img; }),
     loadArt('assets/art/seal-disc-rough.png', (img) => { SEAL_DISC.img = img; }),
-    ...Object.entries(pick).map(([who, i]) => loadArt(POSES[who][i], (img) => { (state.chars[who] ||= [])[i] = img; })),
+    ...Object.entries(pick).map(([who, i]) => loadPose(who, i)),
   ];
   return Promise.race([Promise.all(jobs), wait(2500)]);
 }
@@ -254,18 +291,14 @@ const stampStyleNow = () => (isCharacter(settings.stampStyle) && !shownCharacter
 
 // 무작위로 한 모습. 바로 전과 같은 모습은 피한다.
 function randomPose(who, avoid = -1) {
-  const n = POSES[who].length;
-  if (n < 2) return 0;
-  let i = Math.floor(Math.random() * n);
-  if (i === avoid) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
-  return i;
+  const picked = pickArt(`${who}:photo`, POSES[who], {fresh:true, avoid:POSES[who][avoid]});
+  return POSES[who].indexOf(picked);
 }
 
-function poseImages(pick) {
+function poseImages(pick, displayed = {}) {
   const out = {};
   for (const who of Object.keys(POSES)) {
-    const list = (state.chars[who] || []).filter(Boolean);
-    out[who] = state.chars[who]?.[pick[who]] || list[0] || null;
+    out[who] = state.chars[who]?.[pick[who]] || displayed[who] || null;
   }
   return out;
 }
@@ -817,6 +850,7 @@ function applyFamily(next) {
   albumMonthDecor = createAlbumDecor(next);
   document.documentElement.dataset.family = next;
   $$('[data-art]').forEach((img) => { img.src = art()[img.dataset.art]; });
+  applyDecorativeArt();
   updatePullTarget();
   charsReady();
   renderAll();
@@ -1092,9 +1126,9 @@ function renderAlbum() {
   }
   const wall = [...months.values()].map(({year, month, photos}) => {
     const label = `${year !== now.getFullYear() ? `${year}년 ` : ''}${month}월`;
-    const {caption, fills} = albumMonthDecor(year, month, photos.length);
+    const {caption, fills, fallbacks} = albumMonthDecor(year, month, photos.length);
     const head = `<h2 class="wall-month" aria-label="${label}, 사진 ${photos.length}장"><span class="month-name" aria-hidden="true">${label}</span><span class="month-season" aria-hidden="true">${caption}</span><span class="month-count" aria-hidden="true"><b>${photos.length}</b>장</span></h2>`;
-    const empty = fills.map(src => `<div class="album-fill" aria-hidden="true"><img src="${src}" alt="" width="360" height="360" loading="lazy" decoding="async"></div>`).join('');
+    const empty = fills.map((src, i) => `<div class="album-fill" aria-hidden="true"><img src="${src}" data-variant-fallback="${fallbacks[i]}" alt="" width="360" height="360" loading="lazy" decoding="async"></div>`).join('');
     return head + photos.map(r => tileHtml(r, animate)).join('') + empty;
   }).join('');
   $('#album-grid').innerHTML = list.length
@@ -1697,7 +1731,7 @@ const TIME_NOTES = {
   now: '촬영 시각이 없어 지금 시각을 넣었어요',
 };
 
-const infoOf = (e) => ({ date: e.takenAt, meal: e.meal, chars: poseImages(e.pose), charPos: e.charPos });
+const infoOf = (e) => ({ date: e.takenAt, meal: e.meal, chars: poseImages(e.pose, e.poseDisplay), charPos: e.charPos });
 const lookOf = (e, pop = null) => ({ style: e.style, color: e.color, pop });
 
 async function startEdit(file, { camera = false, target = null, notice = null } = {}) {
@@ -1824,6 +1858,8 @@ function fillLook() {
 function shufflePose() {
   if (!ed?.ready || ed.busy || !POSES[ed.style]) return;
   const mine = ed;
+  // 새 포즈가 준비되는 동안 현재 보이는 그림을 유지한다. 저장은 선택한 포즈의 로드를 따로 확인한다.
+  ed.poseDisplay = poseImages(ed.pose, ed.poseDisplay);
   ed.pose = { ...ed.pose, [ed.style]: randomPose(ed.style, ed.pose[ed.style]) };
   charsReady(ed.pose).then(() => { if (ed === mine) { ed.stampLayer = null; schedulePreview(); } });
   stampIn({ preview: true });

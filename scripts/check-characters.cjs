@@ -22,7 +22,7 @@ const out=process.env.SCREENSHOT_DIR;
   });
   await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
   assert.equal(await page.evaluate(()=>qa.state.family),'perpeng','한 명만 골랐으면 그 친구');
-  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/perpeng-hero/);
+  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/variants\/perpeng-/);
   for(let i=0;i<2;i++){await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);assert.equal(await page.evaluate(()=>qa.state.family),'perpeng','다시 열어도 그 친구');}
 
   // 완료한 날 도장도 고른 친구만
@@ -69,7 +69,7 @@ const out=process.env.SCREENSHOT_DIR;
   // 지금 나온 퍼펭이를 빼면 바로 오둥이로
   await page.locator('[data-char="perpeng"]').click();
   assert.equal(await page.evaluate(()=>qa.state.family),'odung');
-  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/odung-hero/);
+  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/variants\/odung-/);
   assert.deepEqual(await seals(),['odung']);
   assert.equal(await page.locator('#chars-note').textContent(),'오둥이만 나와요');
   // 다시 둘: 열 때마다 번갈아
@@ -90,7 +90,7 @@ const out=process.env.SCREENSHOT_DIR;
   await page.locator('[data-char="perpeng"]').click();
   assert.equal(await page.locator('#chars-note').textContent(),'삼군이만 나와요');
   assert.equal(await page.evaluate(()=>qa.state.family),'samgun');
-  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/samgun-hero/);
+  assert.match(await page.locator('.hero-main').first().getAttribute('src'),/variants\/samgun-/);
   assert.equal(await page.locator('#pull').getAttribute('data-family'),'samgun');
   if(out)await page.screenshot({path:path.join(out,`characters-samgun-${width}.png`)});
   await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
