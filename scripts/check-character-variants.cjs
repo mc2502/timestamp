@@ -15,6 +15,14 @@ try{
   await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
   await page.waitForFunction(()=>{const i=document.querySelector('#album-intro .hero-main');return i.complete&&i.naturalWidth>0});
   const hero=await page.locator('#album-intro .hero-main').getAttribute('src');assert.match(hero,failArt?/art\/perpeng-hero.png/:/variants\/perpeng-/);
+  const pools=await page.evaluate(()=>({
+   welcome:JSON.parse(localStorage.getItem('timestamp:variant:perpeng:welcome')).candidates,
+   today:JSON.parse(localStorage.getItem('timestamp:variant:perpeng:today')).candidates,
+   album:JSON.parse(localStorage.getItem('timestamp:variant:food-deck:perpeng')).deck,
+   photo:qa.POSES.perpeng,
+  }));
+  for(const [slot,pool]of Object.entries(pools)){assert.equal(pool.length,72,slot+' includes every concept');assert.equal(new Set(pool).size,72);}
+
   assert.match(await page.locator('#char-picks [data-char="perpeng"] img').getAttribute('src'),/art\/perpeng-hero.png/,'settings identity retained');
   await page.evaluate(async()=>{const blob=await fetch('assets/art/fill/perpeng-noodle-v1.png').then(r=>r.blob());for(const [i,meal]of ['breakfast','lunch'].entries())await qa.db.put({id:'demo-'+i,day:'2026-12-06',meal,takenAt:+new Date(`2026-12-06T${i?'12':'08'}:00:00+09:00`),createdAt:Date.now(),blob,thumb:blob});qa.state.records=await qa.db.all();qa.renderAll();});
   await page.waitForFunction(failed=>[...document.querySelectorAll('.album-fill img')].every(i=>i.complete&&i.naturalWidth>0&&(!failed||i.src.includes('/art/fill/'))),failArt);

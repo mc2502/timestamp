@@ -1,5 +1,5 @@
-import { FOOD_VARIANTS, variantSrc, shuffledFoodDeck } from './character-variants.js?v=181';
-import { CHARACTERS } from './characters.js?v=181';
+import { FOOD_VARIANTS, variantSrc, shuffledFoodDeck } from './character-variants.js?v=182';
+import { CHARACTERS } from './characters.js?v=182';
 
 // 앨범의 오늘 카드. 끼니별 30문장을 기록 전·후에 맞게 나눠 쓴다.
 // 화면을 다시 그릴 때는 유지하고, 앱을 새로 열 때는 직전 문장을 피해 고른다.
@@ -155,7 +155,7 @@ export function albumCaption(meal, done, day) {
   return text;
 }
 
-// 계절 문구는 달마다 유지한다. 음식 그림은 앱을 열 때 섞고, 그동안은
+// 계절 문구는 달마다 유지한다. 72종 장식은 앱을 열 때 다음 순서로 바꾸고, 그동안은
 // 사진 수나 필터를 바꿔도 같은 자리의 그림이 유지되도록 한 벌을 사용한다.
 export const SEASON_CAPTIONS = {
   spring: ['봄 햇살 아래 한 끼', '봄바람 곁의 도시락', '봄나물이 반가운 달', '딸기가 맛있는 계절', '따뜻한 봄날의 밥상', '꽃 피는 날의 식탁', '새 계절에 담은 한 끼', '봄볕처럼 따뜻하게', '산뜻하게 차린 식탁', '봄의 맛을 담은 기록'],
@@ -173,7 +173,7 @@ export function createAlbumDecor(family, random = Math.random) {
     const pool = SEASON_CAPTIONS[season];
     const caption = pool[(index + (season === 'autumn' ? 8 : 7)) % pool.length];
     const count = photoCount > 0 ? (3 - photoCount % 3) % 3 : 0;
-    // 달마다 두 자리씩 배정해 가까운 달에서 같은 음식이 반복되지 않게 한다.
+    // 달마다 두 자리씩 배정해 가까운 달에서 같은 모습이 반복되지 않게 한다.
     const fills = Array.from({length: count}, (_, i) => variantSrc(family, deck[(index * 2 + i) % deck.length]));
     const fallbacks = Array.from({length: count}, (_, i) => `assets/art/fill/${family}-${originalFoods[(index * 2 + i) % originalFoods.length]}-v1.png`);
     return {caption, fills, fallbacks};
