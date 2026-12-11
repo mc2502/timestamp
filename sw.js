@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '183';
+const VERSION = '184';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -27,7 +27,7 @@ const SHELL = [
   './assets/art/send/odung-v1.png',
   './assets/art/send/perpeng-v1.png',
   './assets/art/send/samgun-v1.png',
-  './assets/art/birthday/samgun-surprise-v1.png',
+  './assets/art/birthday/samgun-surprise-v2.png',
   './assets/mascots/samgun-camera-v1.png',
   ...['summary', 'pt', 'solo', 'fullbody', 'running', 'stairs', 'strength', 'chest', 'arms'].map(pose => `./assets/poses/samgun-${pose}.png`),
   './assets/mascots/samgun-calendar-face-v1.png',
@@ -97,6 +97,7 @@ const ART_HASH = {
   'assets/art/birthday/samgun-cake-v1.png': 'b058b78614e1',
   'assets/art/birthday/samgun-stamp-v1.png': '80495e8741b4',
   'assets/art/birthday/samgun-surprise-v1.png': 'e7470c724646',
+  'assets/art/birthday/samgun-surprise-v2.png': 'ad99a878c286',
   'assets/art/birthday/slot-breakfast-v1.png': 'd5f18bb21fd7',
   'assets/art/birthday/slot-dinner-v1.png': '3be5e710ad15',
   'assets/art/birthday/slot-lunch-v1.png': '7f5a231a9e15',

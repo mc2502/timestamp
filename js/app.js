@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=183';
-import { readExifDate } from './exif.js?v=183';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=183';
-import * as db from './db.js?v=183';
-import { mealOrderIssue } from './meal-order.js?v=183';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=183';
-import { calendarCaption } from './calendar-copy.js?v=183';
-import { createBackup, readBackup } from './backup.js?v=183';
-import { RELEASES, APP_VERSION } from './releases.js?v=183';
-import { initMealTransfer } from './meal-transfer.js?v=183';
-import { createMealRelay } from './meal-relay.js?v=183';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=183';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=183';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=183';
+} from './format.js?v=184';
+import { readExifDate } from './exif.js?v=184';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=184';
+import * as db from './db.js?v=184';
+import { mealOrderIssue } from './meal-order.js?v=184';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=184';
+import { calendarCaption } from './calendar-copy.js?v=184';
+import { createBackup, readBackup } from './backup.js?v=184';
+import { RELEASES, APP_VERSION } from './releases.js?v=184';
+import { initMealTransfer } from './meal-transfer.js?v=184';
+import { createMealRelay } from './meal-relay.js?v=184';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=184';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=184';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=184';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '183';
+const APP_BUILD = '184';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1024,7 +1024,7 @@ function showBirthdaySurprise(record) {
     // 생일 카드에는 설정에서 고른 친구와 관계없이 세 친구가 모두 함께한다.
     $('#birthday-friends').replaceChildren(...CHARACTERS.map(who => {
       const image = new Image();
-      image.src = who.id === 'samgun' ? 'assets/art/birthday/samgun-surprise-v1.png' : who.cake;
+      image.src = who.id === 'samgun' ? 'assets/art/birthday/samgun-surprise-v2.png' : who.cake;
       image.alt = '';
       image.width = image.height = 144; return image;
     }));

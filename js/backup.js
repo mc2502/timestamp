@@ -1,4 +1,4 @@
-import { CHARACTER_IDS } from './characters.js?v=183';
+import { CHARACTER_IDS } from './characters.js?v=184';
 
 // JSON 목록 + 원본 바이너리 사진. Base64로 사진 전체를 문자열에 올리지 않는다.
 const MAGIC = new TextEncoder().encode('TSBACK01');

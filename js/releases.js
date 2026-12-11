@@ -11,7 +11,7 @@ export const RELEASES = [
     version: '1.2.0',
     date: '2026-12-07',
     time: '17:41',
-    build: 183,
+    build: 184,
     title: '함께할 캐릭터 고르기',
     changes: [
       '첫 화면·오늘 카드·앨범 장식에도 캐릭터마다 72가지 모습이 모두 나와요',
