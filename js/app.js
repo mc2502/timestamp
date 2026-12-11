@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=182';
-import { readExifDate } from './exif.js?v=182';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=182';
-import * as db from './db.js?v=182';
-import { mealOrderIssue } from './meal-order.js?v=182';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=182';
-import { calendarCaption } from './calendar-copy.js?v=182';
-import { createBackup, readBackup } from './backup.js?v=182';
-import { RELEASES, APP_VERSION } from './releases.js?v=182';
-import { initMealTransfer } from './meal-transfer.js?v=182';
-import { createMealRelay } from './meal-relay.js?v=182';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=182';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=182';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=182';
+} from './format.js?v=183';
+import { readExifDate } from './exif.js?v=183';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=183';
+import * as db from './db.js?v=183';
+import { mealOrderIssue } from './meal-order.js?v=183';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=183';
+import { calendarCaption } from './calendar-copy.js?v=183';
+import { createBackup, readBackup } from './backup.js?v=183';
+import { RELEASES, APP_VERSION } from './releases.js?v=183';
+import { initMealTransfer } from './meal-transfer.js?v=183';
+import { createMealRelay } from './meal-relay.js?v=183';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=183';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=183';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=183';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '182';
+const APP_BUILD = '183';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -617,6 +617,12 @@ function bindEvents() {
     });
     sheet.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); requestClose(sheet); }
+      if (sheet.id === 'birthday-surprise' && e.key === 'Tab') {
+        const buttons = $$('button', sheet);
+        const first = buttons[0], last = buttons.at(-1);
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     });
   }
 }
@@ -1003,6 +1009,37 @@ function hideToast() {
   clearTimeout(toastTimer);
   $('#toast').hidden = true;
   if (ed) { ed.notice = null; fillEditorFeedback(); }
+}
+
+// 생일 당일의 점심 저장 성공 뒤에만. 다시 열기·다른 끼니·저장 실패에는 나오지 않는다.
+// 축하 화면에 문제가 있어도 이미 끝난 사진 저장을 실패로 안내하지 않는다.
+let birthdayShownDay = null;
+function showBirthdaySurprise(record) {
+  const today = dayKey(new Date());
+  const seenKey = `timestamp:birthday-lunch:${today}`;
+  if (record?.meal !== 'lunch' || record.day !== today || !isBirthday(today)
+      || birthdayShownDay === today || local.get(seenKey)) return;
+  try {
+    const sheet = $('#birthday-surprise');
+    // 생일 카드에는 설정에서 고른 친구와 관계없이 세 친구가 모두 함께한다.
+    $('#birthday-friends').replaceChildren(...CHARACTERS.map(who => {
+      const image = new Image();
+      image.src = who.id === 'samgun' ? 'assets/art/birthday/samgun-surprise-v1.png' : who.cake;
+      image.alt = '';
+      image.width = image.height = 144; return image;
+    }));
+    const animate = settings.effects && !reducedMotion();
+    sheet.classList.toggle('is-still', !animate);
+    $('#birthday-confetti').replaceChildren(...Array.from({length: animate ? 20 : 0}, (_, i) => {
+      const piece = document.createElement('i');
+      piece.style.cssText = `--x:${(i * 37) % 100}%;--delay:${(i % 5) * .09}s;--turn:${i % 2 ? 230 : -190}deg;--color:${['#dba8bc','#9cc8d9','#e6ce8b','#b5d6c6'][i % 4]}`;
+      return piece;
+    }));
+    openSheet(sheet);
+    birthdayShownDay = today;
+    local.set(seenKey, '1');
+    hideToast();
+  } catch { /* 사진 저장은 성공했다. 기존 완료 알림을 유지한다. */ }
 }
 
 /* ── 기록 데이터 ── */
@@ -1670,6 +1707,7 @@ async function quickSave(file, { target = null } = {}) {
       ? `${mealLabel(meal) ? `${mealLabel(meal)} ` : ''}사진을 ${replacing ? '교체했어요' : '남겼어요'}`
       : `${fmtClock(photo.takenAt)} 사진을 남겼어요`;
     showToast(adjusted ? `${done}. 다른 날 사진이라 ${shortWhen(photo.takenAt)}으로 넣었어요` : done, { pop: true });
+    showBirthdaySurprise(rec);
   } catch {
     if (plain) { showToast(`사진을 넣지 못했어요. ${retry}`, { tone: 'error' }); return; }
     await startEdit(file, { target, notice: { text: '사진을 확인해 주세요', detail: '끼니와 시각을 확인한 뒤 아래 버튼으로 저장해 주세요' } });
@@ -2310,6 +2348,7 @@ async function finishEditor(share = false) {
     setEditorBusy(mine, false);
     closeEditor();
     showToast(`${mealLabel(mine.meal) ? `${mealLabel(mine.meal)} ` : ''}사진을 ${replacing ? '교체했어요' : '남겼어요'}`, { pop: true });
+    showBirthdaySurprise({meal: mine.meal, day: dayKey(mine.takenAt)});
   } catch (err) { showToast(err.code === 'MEAL_TIME_ORDER' ? err.message : '사진을 준비하지 못했어요', { tone: 'error', detail: err.code === 'MEAL_TIME_ORDER' ? err.detail : '아래 버튼으로 다시 시도해 주세요' }); }
   finally {
     if (ed === mine) setEditorBusy(mine, false);
