@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.equal(await page.locator('#birthday-confetti i').count(),20);
    await page.locator('#birthday-friends img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
    assert.equal(await page.locator('#birthday-friends img').count(),3,'all three friends join the birthday');
-   assert.match(await page.locator('#birthday-friends img').nth(2).getAttribute('src'),/samgun-surprise-v2/);
+   assert.match(await page.locator('#birthday-friends img').nth(1).getAttribute('src'),/samgun-surprise-v2/);
    assert.equal((await page.locator('#birthday-surprise-title').innerText()).replace(/\s+/g,' '),'일군이의 생일을 축하합니다');
    assert.equal(await page.locator('#birthday-surprise-note').innerText(),'맛점해라 닌겐');
    assert.equal(await page.locator('.birthday-thanks').innerText(),'확인');
@@ -55,7 +55,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
   assert(await page.locator('#birthday-surprise').isVisible());assert(await page.locator('#editor').isHidden());
   assert.equal(await page.locator('#birthday-confetti i').count(),0);assert.equal(await page.locator('.birthday-card').evaluate(e=>getComputedStyle(e).animationName),'none');
   assert.equal(await page.locator('#birthday-friends img').count(),3,'birthday cast stays complete with a single selected character');
-  assert.match(await page.locator('#birthday-friends img').nth(2).getAttribute('src'),/samgun-surprise-v2/);
+  assert.match(await page.locator('#birthday-friends img').nth(1).getAttribute('src'),/samgun-surprise-v2/);
   await page.locator('.birthday-thanks').click();assert(await page.locator('#birthday-surprise').isHidden());
   await page.clock.setFixedTime(new Date('2026-12-12T12:10:00+09:00'));await page.evaluate(()=>qa.showBirthdaySurprise({day:'2026-12-12',meal:'lunch'}));assert(await page.locator('#birthday-surprise').isHidden());
   assert.deepEqual(errors,[]);await context.close();console.log('PASS editor share cancellation/failure/success, complete cast, reduced motion, ordinary dates');
