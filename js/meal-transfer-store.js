@@ -28,13 +28,13 @@ const receiptMemory = new Map();
 function receipt(account, day) {
   if (!account) return null;
   const key = `${RECEIPT_PREFIX}${account}:${day}`;
-  try { const value = localStorage.getItem(key); if (['registered','completed','blocked'].includes(value)) { receiptMemory.set(key,value); return value; } } catch { /* memory still works when device storage is unavailable */ }
+  try { const value = localStorage.getItem(key); if (['registered','completed','blocked','editing'].includes(value)) { receiptMemory.set(key,value); return value; } } catch { /* memory still works when device storage is unavailable */ }
   return receiptMemory.get(key) || null;
 }
 function saveReceipt(account, day, next) {
   const previous = receipt(account, day);
   // A later empty/failed read must not undo an acknowledged successful transfer.
-  if (previous === 'completed' || (previous === 'registered' && next !== 'completed')) return previous;
+  if (previous === 'completed' || (previous === 'registered' && !['completed', 'editing'].includes(next))) return previous;
   const key = `${RECEIPT_PREFIX}${account}:${day}`;
   receiptMemory.set(key, next || null);
   try { if (next) localStorage.setItem(key,next); else localStorage.removeItem(key); } catch { /* receipt remains available in this page */ }

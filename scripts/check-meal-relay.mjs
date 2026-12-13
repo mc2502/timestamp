@@ -48,3 +48,18 @@ test('queued inspection never adopts a different account and failed reads are no
  s.storage.setItem('timestamp-meal-connection',JSON.stringify({token:'b'.repeat(43),account:{id:'other'}}));finish({status:502,body:{error:'PROVIDER_CHANGED'}});await assert.rejects(first,/PROVIDER_CHANGED/);await rejected;assert.equal(reads,1);
  const fresh=s.api.inspect('2026-12-01');await new Promise(setImmediate);assert.equal(reads,2);finish({ok:true});assert.deepEqual(await fresh,{ok:true});
 });
+
+test('confirmed snack deletion is not uploaded on retry, removal has no automatic retry',async()=>{
+ const items=['breakfast','lunch','dinner','snack'].map((meal,i)=>({meal,photoId:'p'+i,state:i===3?'removed':'registered'}));
+ const s=setup((url,opt)=>{
+  if(url.endsWith('/connect'))return {token,account};
+  if(url.endsWith('/prepare'))return {items,completed:false,conflicts:[]};
+  if(url.endsWith('/remove')){assert.equal(opt.method,'POST');throw Error('offline');}
+  throw Error('unwanted request');
+ });
+ await s.api.connect({});
+ await assert.rejects(s.api.remove({photoId:'p3'}),/offline/);
+ assert.equal(s.calls.filter(c=>c.url.endsWith('/remove')).length,1);
+ await s.api.send({items},items.map(i=>({...i,blob:new Blob()})));
+ assert(!s.calls.some(c=>c.url.includes('/photo?')));
+});

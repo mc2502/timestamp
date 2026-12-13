@@ -54,9 +54,25 @@ const server = http.createServer((req, res) => {
         if (fake.mode === 'unknown') throw new Error('lost response');
         await new Promise(r => setTimeout(r, 80));
         const status = {accountId:fake.id,day:batch.day,completed:false,conflicts:[],requestId:batch.requestId,items:batch.items.map((i,n)=>({...i,state:(fake.mode==='partial'&&n===2)||(fake.mode==='partial-snack'&&n===batch.items.length-1)?'failed':'registered'}))};
+        if (fake.removable) {
+          const previous = fake.jobs[`${fake.id}:${batch.day}`];
+          status.eligible = true;
+          status.items.forEach((v,i) => {
+            if(v.meal === 'snack' && previous?.items[i].state === 'removed') v.state = 'removed';
+            else v.canRemove = true;
+          });
+        }
         fake.jobs[`${fake.id}:${batch.day}`] = status;
         if (fake.mode === 'lost-response') throw new Error('response lost after commit');
         return structuredClone(status);
+      },
+      remove: async ({day,accountId,requestId,meal,photoId,hash}) => {
+        const job=fake.jobs[`${accountId}:${day}`],item=job.items.find(i=>i.photoId===photoId && i.meal===meal);
+        if(fake.id!==accountId||job.completed||job.requestId!==requestId||item.hash!==hash||!item.canRemove)throw Error('refused');
+        fake.removals.push(photoId);item.state='removed';delete item.canRemove;
+        job.requestId=crypto.randomUUID();
+        if(fake.loseDelete)throw Error('network');
+        return structuredClone(job);
       },
       complete: async ({day,accountId}) => {if(accountId!==fake.id)throw new Error('ACCOUNT_CHANGED');fake.completeCalls++;fake.jobs[`${fake.id}:${day}`].completed=true;return structuredClone(fake.jobs[`${fake.id}:${day}`]);},
     };
@@ -304,6 +320,54 @@ const server = http.createServer((req, res) => {
       assert.equal(await page.locator('.transfer-primary').textContent(),'최종 등록하기');assert.match(await page.locator('.transfer-message').textContent(),/5장/);
       const n=await page.evaluate(()=>fake.completeCalls);await click('.transfer-primary');assert.equal(await page.evaluate(()=>fake.completeCalls),n);await click('.transfer-primary');await idle();assert.equal(await page.evaluate(()=>fake.completeCalls),n+1);
       await close();await page.evaluate(async()=>{for(const p of await transferQA.db.all())if(p.meal==='snack')await transferQA.db.remove(p.id);fake.id='fresh-account';fake.mode='normal'});
+    });
+    await check('review a sent meal, cancel, delete only the chosen snack, recover a lost reply, then replace only lunch', async () => {
+      await page.evaluate(async()=>{
+        fake.id='review';fake.removable=true;fake.removals=[];
+        const original=(await transferQA.db.all()).find(r=>r.meal==='lunch');
+        for(let i=0;i<2;i++)await transferQA.db.put({...original,meal:'snack',id:'treat-'+i,takenAt:Date.now()+i});
+      });
+      const snap=async name=>{if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'review-'+name+'.png')});};
+      await open();assert.equal(await page.locator('.transfer-remove').count(),0);
+      await click('.transfer-primary');await idle();
+      assert.equal(await page.locator('.transfer-remove').count(),5);
+      await snap('sent');
+      await click('[data-remove="3"]');assert.match(await page.locator('.transfer-removal b').textContent(),/간식 1/);
+      await snap('delete');await click('.transfer-later');assert.deepEqual(await page.evaluate(()=>fake.removals),[]);
+      await page.evaluate(()=>fake.loseDelete=true);
+      await click('[data-remove="3"]');await click('.transfer-primary');await idle();
+      assert.match(await page.locator('.transfer-message').textContent(),/삭제 결과/);
+      await click('.transfer-primary');await idle();
+      assert.deepEqual(await page.evaluate(()=>fake.removals),['treat-0']);
+      assert.equal(await page.locator('.transfer-photo').count(),4);
+      assert.match(await page.locator('.transfer-message').textContent(),/4장/);
+      assert.equal(await page.locator('.transfer-snack-heading span').textContent(),'1장');
+      assert.equal(await page.evaluate(async()=>(await transferQA.db.all()).filter(i=>i.meal==='snack').length),2);
+      await page.evaluate(()=>fake.loseDelete=false);
+      await close();await open();await click('[data-remove="1"]');await snap('main');
+      await page.evaluate(()=>{const b=document.querySelector('.transfer-primary');b.click();b.click()});await idle();
+      assert.deepEqual(await page.evaluate(()=>fake.removals),['treat-0','photo-lunch']);
+      assert.equal(await page.locator('.transfer-primary').textContent(),'점심 사진 보내기');
+      await snap('resend');
+      await close();
+      await page.evaluate(async()=>{
+        const orig=(await transferQA.db.all()).find(i=>i.meal==='lunch');
+        await transferQA.db.remove(orig.id);await transferQA.db.put({...orig,id:'new-lunch'});
+      });
+      await open();assert.equal(await page.locator('.transfer-primary').textContent(),'점심 사진 보내기');
+      await page.locator('.transfer-photo').nth(1).click();await page.locator('#transfer-comment').fill('다시 보낼 점심');await click('.transfer-primary');await idle();
+      await click('.transfer-primary');await idle();
+      assert.deepEqual(await page.evaluate(()=>fake.calls.at(-1).photoIds),['new-lunch']);
+      assert.equal(await page.evaluate(()=>fake.calls.at(-1).items[1].comment),'다시 보낼 점심');
+      assert.equal(await page.locator('.transfer-remove').count(),4);
+      await page.setViewportSize({width:320,height:568});await snap('small');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await page.setViewportSize({width:402,height:874});
+      await click('.transfer-primary');assert.equal(await page.locator('.transfer-remove').count(),0);
+      await click('.transfer-later');assert.equal(await page.locator('.transfer-remove').count(),4);
+      await click('.transfer-primary');await click('.transfer-primary');await idle();
+      assert.equal(await page.locator('.transfer-remove').count(),0);
+      await close();await page.evaluate(async()=>{for(const p of await transferQA.db.all())if(p.meal==='snack')await transferQA.db.remove(p.id);fake.id='fresh-account';fake.removable=false;});
     });
     await check('selected date identifies the batch; production entry requires actual connection', async () => {
       await page.evaluate(()=>transferQA.state.selectedDay='2026-11-28');await open();assert.equal(await page.locator('#transfer-title').textContent(),'식단 보내기');assert.match(await page.locator('.transfer-date').textContent(),/11월 28일/);await close();
