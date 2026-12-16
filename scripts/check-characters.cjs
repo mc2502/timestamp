@@ -87,6 +87,8 @@ const out=process.env.SCREENSHOT_DIR;
   // 스탬프 화면은 열 때마다 고른 친구 중 무작위. 글자 스탬프를 골랐으면 그대로.
   const picks=await page.evaluate(()=>{qa.settings.stampStyle='odung';return Array.from({length:60},()=>qa.stampStyleNow());});
   assert.deepEqual([...new Set(picks)].sort(),['odung','perpeng','samgun'],`stamp picks: ${[...new Set(picks)]}`);
+  assert.ok(picks[0]!=='odung'&&picks.every((p,i)=>i===0||p!==picks[i-1]),`연달아 같은 친구가 나오지 않는다: ${picks.join(',')}`);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('timestamp:settings')).stampStyle),picks.at(-1),'다시 열어도 바로 전 친구를 기억한다');
   assert.deepEqual(await page.evaluate(()=>{qa.settings.stampStyle='basic';const out=[...new Set(Array.from({length:20},()=>qa.stampStyleNow()))];qa.settings.stampStyle='odung';return out;}),['basic']);
   // 삼군이만 선택해도 얼굴·알림·다음 새로고침·사진 스탬프가 모두 따라간다.
   await page.locator('#open-settings').click();

@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=187';
-import { readExifDate } from './exif.js?v=187';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=187';
-import * as db from './db.js?v=187';
-import { mealOrderIssue } from './meal-order.js?v=187';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=187';
-import { calendarCaption } from './calendar-copy.js?v=187';
-import { createBackup, readBackup } from './backup.js?v=187';
-import { RELEASES, APP_VERSION } from './releases.js?v=187';
-import { initMealTransfer } from './meal-transfer.js?v=187';
-import { createMealRelay } from './meal-relay.js?v=187';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=187';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=187';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=187';
+} from './format.js?v=188';
+import { readExifDate } from './exif.js?v=188';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=188';
+import * as db from './db.js?v=188';
+import { mealOrderIssue } from './meal-order.js?v=188';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=188';
+import { calendarCaption } from './calendar-copy.js?v=188';
+import { createBackup, readBackup } from './backup.js?v=188';
+import { RELEASES, APP_VERSION } from './releases.js?v=188';
+import { initMealTransfer } from './meal-transfer.js?v=188';
+import { createMealRelay } from './meal-relay.js?v=188';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=188';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=188';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=188';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '187';
+const APP_BUILD = '188';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -285,12 +285,18 @@ function charsReady(pick = { [state.family]: 0 }) {
 
 // 지금 보이는 친구들마다 무작위 모습 하나씩
 const posePick = () => Object.fromEntries(shownCharacters().map((who) => [who, randomPose(who)]));
-// 스탬프 화면을 열 때마다 고른 친구들 중 한 명을 무작위로 고른다.
+// 스탬프 화면을 열 때마다 고른 친구들 중 한 명을 무작위로 고른다. 바로 전에 나온 친구는 빼서
+// 연달아 같은 친구가 나오지 않는다 (둘이면 번갈아, 셋이면 나머지 둘 중 하나). 한 명이면 늘 그 친구.
 // 마지막에 글자 스탬프(기본 · 캡슐 · 없음 등)를 골랐으면 그것을 그대로 쓴다.
 const stampStyleNow = () => {
-  if (settings.stampStyle && !isCharacter(settings.stampStyle)) return settings.stampStyle;
+  const last = settings.stampStyle;
+  if (last && !isCharacter(last)) return last;
   const shown = shownCharacters();
-  return shown[Math.floor(Math.random() * shown.length)] || state.family;
+  const pool = shown.length > 1 ? shown.filter((id) => id !== last) : shown;
+  const pick = pool[Math.floor(Math.random() * pool.length)] || state.family;
+  settings.stampStyle = pick; // 다음에 열 때 이 친구를 뺀다
+  saveSettings();
+  return pick;
 };
 
 // 무작위로 한 모습. 바로 전과 같은 모습은 피한다.
