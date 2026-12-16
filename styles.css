@@ -120,6 +120,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 }
 .topbar-tools { padding-left: 0; padding-right: var(--gr); } /* 왼쪽 · 오른쪽 끝을 아래 카드 · 날짜 줄과 맞춘다 */
 .topbar > :last-child { margin-left: auto; }
+.topbar-tools > .seg-filter { margin-left: var(--gl); } /* 끼니 줄만 남아 가로를 꽉 채운다 (양 끝은 아래 카드와 같게) */
 .topbar::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   /* 위쪽 끝은 상태 표시줄과 같은 색, 아래로 갈수록 유리 */
@@ -134,7 +135,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 /* ── 끼니 거르기: 유리 세그먼트 하나 (흰 손잡이가 미끄러진다) ── */
 .seg-filter {
   position: relative; flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-  flex: 1; min-width: 0; height: 44px; margin: 0 10px 0 var(--gl); padding: 4px; border-radius: 22px;
+  flex: 1; min-width: 0; height: 44px; margin: 0 0 0 var(--gl); padding: 4px; border-radius: 22px;
   background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px var(--ring, rgba(109, 134, 164, .24)), inset 0 1px 0 rgba(255, 255, 255, .85);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
@@ -902,11 +903,15 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
   }
 }
 
-/* ── PT Note 머리: 큰 제목(왼쪽) + 회색 요약(오른쪽). 끼니 줄은 그 아래에서 위에 붙는다 ── */
+/* ── 머리: 큰 제목 + 회색 요약(왼쪽), 설정(오른쪽). 앨범 · 달력이 같은 자리. 끼니 줄은 그 아래에서 위에 붙는다 ── */
 .page-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(var(--st) + 28px) var(--gr) 8px var(--gl);
 }
+.page-title { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+/* 설정: 아래 달력 카드의 이전 · 다음과 같은 44px 동그라미. 제목 줄(38px) 높이는 늘리지 않는다 */
+.page-tool { width: 44px; margin: -3px 0; padding: 0; }
+.page-tool > button { width: 44px; height: 44px; border-radius: 50%; }
 .page-t { font-size: 30px; line-height: 38px; font-weight: 800; letter-spacing: -.035em; color: var(--ink); }
 .page-meta { font-size: 15px; line-height: 22px; font-weight: 500; color: var(--ink3); white-space: nowrap; }
 .view > .topbar { min-height: 56px; padding-top: calc(var(--st) + 6px); }
@@ -942,8 +947,8 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .intro .hero-art { margin-bottom: 4px; }
 .empty img { width: 104px; height: 104px; object-fit: contain; }
 .about-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(109, 134, 164, .16); }
-/* 사진이 하나도 없을 때(끼니 세그먼트가 없을 때): 사진 고르기 · 설정 캡슐을 제목 줄 오른쪽으로 */
-.topbar-tools:has(#filters[hidden]) { margin-top: -55px; }
+/* 사진이 하나도 없을 때는 끼니 줄을 통째로 접는다 (설정은 제목 줄에 있다) */
+.topbar-tools:has(#filters[hidden]) { display: none; }
 
 /* ── 오늘 카드: 그날의 오둥이 · 퍼펭이 + 지금 끼니 한 줄 (보여 주기만) ── */
 .today-card {

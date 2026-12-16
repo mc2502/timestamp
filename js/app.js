@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=186';
-import { readExifDate } from './exif.js?v=186';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=186';
-import * as db from './db.js?v=186';
-import { mealOrderIssue } from './meal-order.js?v=186';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=186';
-import { calendarCaption } from './calendar-copy.js?v=186';
-import { createBackup, readBackup } from './backup.js?v=186';
-import { RELEASES, APP_VERSION } from './releases.js?v=186';
-import { initMealTransfer } from './meal-transfer.js?v=186';
-import { createMealRelay } from './meal-relay.js?v=186';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=186';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=186';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=186';
+} from './format.js?v=187';
+import { readExifDate } from './exif.js?v=187';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=187';
+import * as db from './db.js?v=187';
+import { mealOrderIssue } from './meal-order.js?v=187';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=187';
+import { calendarCaption } from './calendar-copy.js?v=187';
+import { createBackup, readBackup } from './backup.js?v=187';
+import { RELEASES, APP_VERSION } from './releases.js?v=187';
+import { initMealTransfer } from './meal-transfer.js?v=187';
+import { createMealRelay } from './meal-relay.js?v=187';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=187';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=187';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=187';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '186';
+const APP_BUILD = '187';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,7 +44,7 @@ const settings = {
   instantSave: false,
   photoTime: true, // 사진에 남은 촬영 시각(EXIF)을 쓴다. 끄면 지금 시각
   effects: true,
-  stampStyle: null, // 마지막에 쓴 스탬프 (즉시 저장도 이걸로). 처음엔 그날의 캐릭터
+  stampStyle: null, // 마지막에 고른 스탬프 종류. 캐릭터였으면 열 때마다 고른 친구 중 무작위 (즉시 저장도 같다)
   stampColor: 'white',
   characters: null, // 설정에서 고른 캐릭터 (최대 세 명, 목록 순서). 없으면 기본 친구들
 };
@@ -285,9 +285,13 @@ function charsReady(pick = { [state.family]: 0 }) {
 
 // 지금 보이는 친구들마다 무작위 모습 하나씩
 const posePick = () => Object.fromEntries(shownCharacters().map((who) => [who, randomPose(who)]));
-// 마지막에 쓴 스탬프. 그 친구를 설정에서 뺐으면 지금 나온 친구로 찍는다.
-const stampStyleNow = () => (isCharacter(settings.stampStyle) && !shownCharacters().includes(settings.stampStyle)
-  ? state.family : settings.stampStyle);
+// 스탬프 화면을 열 때마다 고른 친구들 중 한 명을 무작위로 고른다.
+// 마지막에 글자 스탬프(기본 · 캡슐 · 없음 등)를 골랐으면 그것을 그대로 쓴다.
+const stampStyleNow = () => {
+  if (settings.stampStyle && !isCharacter(settings.stampStyle)) return settings.stampStyle;
+  const shown = shownCharacters();
+  return shown[Math.floor(Math.random() * shown.length)] || state.family;
+};
 
 // 무작위로 한 모습. 바로 전과 같은 모습은 피한다.
 function randomPose(who, avoid = -1) {
@@ -589,7 +593,7 @@ function bindEvents() {
   $('#launch-shoot').addEventListener('click', () => { closeSheet($('#launch')); openInput('#input-camera'); });
   $('#launch-album').addEventListener('click', () => { closeSheet($('#launch')); openInput('#input-photo'); });
 
-  $('#open-settings').addEventListener('click', () => { renderStorageNote(); openSheet($('#settings')); });
+  for (const b of $$('.open-settings')) b.addEventListener('click', () => { renderStorageNote(); openSheet($('#settings')); }); // 앨범 · 달력 제목 줄
   $('#backup-export').addEventListener('click', exportBackup);
   $('#backup-import').addEventListener('click', () => { $('#input-backup').value = ''; $('#input-backup').click(); });
   $('#input-backup').addEventListener('change', (e) => restoreBackup(e.target.files?.[0]));

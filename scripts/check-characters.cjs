@@ -18,7 +18,7 @@ const out=process.env.SCREENSHOT_DIR;
    localStorage.setItem('timestamp:family','odung');
   });
   await page.route('**/js/app.js?*',async route=>{
-   const response=await route.fetch();await route.fulfill({response,body:await response.text()+`\nwindow.qa={state,settings,startEdit,renderAll,get ed(){return ed}};`});
+   const response=await route.fetch();await route.fulfill({response,body:await response.text()+`\nwindow.qa={state,settings,startEdit,renderAll,stampStyleNow,get ed(){return ed}};`});
   });
   await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
   assert.equal(await page.evaluate(()=>qa.state.family),'perpeng','한 명만 골랐으면 그 친구');
@@ -84,6 +84,10 @@ const out=process.env.SCREENSHOT_DIR;
   const three=[];
   for(let i=0;i<6;i++){await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);three.push(await page.evaluate(()=>qa.state.family));}
   assert.deepEqual(three,['perpeng','samgun','odung','perpeng','samgun','odung']);
+  // 스탬프 화면은 열 때마다 고른 친구 중 무작위. 글자 스탬프를 골랐으면 그대로.
+  const picks=await page.evaluate(()=>{qa.settings.stampStyle='odung';return Array.from({length:60},()=>qa.stampStyleNow());});
+  assert.deepEqual([...new Set(picks)].sort(),['odung','perpeng','samgun'],`stamp picks: ${[...new Set(picks)]}`);
+  assert.deepEqual(await page.evaluate(()=>{qa.settings.stampStyle='basic';const out=[...new Set(Array.from({length:20},()=>qa.stampStyleNow()))];qa.settings.stampStyle='odung';return out;}),['basic']);
   // 삼군이만 선택해도 얼굴·알림·다음 새로고침·사진 스탬프가 모두 따라간다.
   await page.locator('#open-settings').click();
   await page.locator('[data-char="odung"]').click();
@@ -104,9 +108,23 @@ const out=process.env.SCREENSHOT_DIR;
   assert(samgunTiles.includes('samgun')&&!samgunTiles.includes('odung')&&!samgunTiles.includes('perpeng'));
   assert.equal(await page.evaluate(()=>qa.ed.style),'samgun');
   if(out)await page.screenshot({path:path.join(out,`characters-samgun-stamp-${width}.png`)});
+  await page.evaluate(()=>document.querySelector('#ed-close').click());
+  await page.waitForFunction(()=>document.querySelector('#editor').hidden);
+  // 설정 톱니바퀴: 앨범과 달력 제목 줄의 같은 자리에서 열린다
+  const gearBox=async sel=>page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)});
+  const albumGear=await gearBox('#open-settings');
+  await page.locator('.tab[data-view="calendar"]').click();
+  const calGear=await gearBox('#open-settings-cal');
+  assert.deepEqual(calGear,albumGear,'톱니바퀴가 두 화면에서 같은 자리');
+  assert.equal(albumGear[2],44);assert.ok(albumGear[0]+44<=width-20+1,'오른쪽 여백 안');
+  await page.locator('#open-settings-cal').click();
+  assert.ok(await page.locator('#settings').isVisible(),'달력에서도 설정이 열린다');
+  await page.locator('#settings [data-close]').click();
+  await page.waitForFunction(()=>document.querySelector('#settings').hidden);
+  await page.locator('.tab[data-view="album"]').click();
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log(`PASS ${width}px 캐릭터 고르기 · 한 명이면 그 친구만 · 두 명과 세 명 순환 · 삼군이 사진 스탬프`);
+  console.log(`PASS ${width}px 캐릭터 고르기 · 한 명이면 그 친구만 · 두 명과 세 명 순환 · 스탬프 무작위 · 삼군이 사진 스탬프 · 앨범과 달력 설정 버튼`);
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
