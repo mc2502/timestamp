@@ -361,6 +361,9 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .sheet-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink3); border-radius: 50%; }
 .sheet-x svg { width: 22px; height: 22px; }
 .sheet-b { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 12px; }
+/* 설정은 아래 버튼이 없으니 목록이 화면 끝까지 이어진다. 끝까지 내리면 홈 막대만큼 비운다 */
+#settings .sheet-in { padding-bottom: 0; }
+#settings .sheet-b { padding-bottom: calc(12px + var(--sb)); }
 .sheet-f { display: flex; align-items: center; gap: 8px; padding: 8px 20px 16px; flex: none; }
 #viewer .sheet-f .btn { height: 52px; } /* 지우기 아이콘과 저장 버튼을 같은 높이 · 같은 선에 */
 .sheet :where(button, input, summary):focus-visible { outline: 2px solid var(--control-ink); outline-offset: 2px; }
@@ -375,13 +378,20 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .set-row.transfer-setting { width: 100%; min-height: 56px; align-items: center; text-align: left; }
 .transfer-setting svg { width: 16px; height: 16px; flex: none; color: var(--ink3); }
 #meal-transfer .transfer-in { position: relative; background: #fff; }
-#meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; font-size: 25px; font-weight: 400; }
+/* 키보드가 올라온 동안: 창을 그 위로 올리고, 날짜 줄을 접어 적는 칸 · 빠른 답 · 확인이 함께 보이게 한다 */
+#meal-transfer.has-keyboard .transfer-in { max-height: calc(100dvh - var(--st) - 12px); padding-bottom: var(--keyboard); }
+#meal-transfer.has-keyboard .transfer-context, #meal-transfer.has-keyboard .transfer-rules { display: none; }
+#meal-transfer.has-keyboard .transfer-footer { padding-block: 10px; }
+#meal-transfer.has-keyboard [data-panel="comment"] h2 { margin-bottom: 14px; }
+#meal-transfer.has-keyboard .transfer-body { scroll-padding-block: 28px 8px; }
+#meal-transfer .transfer-close { position: absolute; top: 12px; right: 12px; z-index: 1; }
 #meal-transfer .transfer-body { padding: 20px 24px 18px; }
 .transfer-account-head { flex: none; padding: 18px 72px 14px 24px; }
 #meal-transfer .transfer-body.is-account { padding-top: 8px; }
 .transfer-hero { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 10px; min-height: 112px; margin: 12px 0 18px; }
 #meal-transfer h2 { font-size: 22px; font-weight: 650; line-height: 1.4; letter-spacing: -.5px; white-space: pre-line; word-break: keep-all; }
-.transfer-mascot { display: block; width: 112px; height: 112px; object-fit: contain; align-self: end; }
+/* 닫기 버튼에 머리가 닿지 않게 왼쪽으로 비켜 선다 */
+.transfer-mascot { display: block; width: 112px; height: 112px; object-fit: contain; align-self: end; transform: translate(-18px, 4px); }
 .transfer-date { font-size: 14px; color: var(--ink2); margin-top: 9px; letter-spacing: -.2px; white-space: nowrap; }
 .transfer-account { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; font-size: 13px; white-space: nowrap; }
 .transfer-account span { color: var(--ink3); }
@@ -443,7 +453,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 @media (max-height: 650px) {
   #meal-transfer[data-active-panel="batch"] .transfer-body { padding-block: 12px 4px; }
   #meal-transfer .transfer-hero { grid-template-columns: minmax(0, 1fr) 80px; margin: 0 0 6px; min-height: 80px; }
-  #meal-transfer .transfer-mascot { width: 78px; height: 78px; margin-right: 24px; justify-self: end; }
+  #meal-transfer .transfer-mascot { width: 78px; height: 78px; margin-right: 36px; justify-self: end; transform: none; }
   .transfer-hero .transfer-date { margin-top: 2px; }
   .transfer-photos-heading { margin-bottom: 6px; }
   .transfer-snacks { margin-top: 0; padding-top: 8px; }
@@ -597,6 +607,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .pt-entry-hero img { width: 100px; height: 100px; object-fit: contain; flex: none; }
 .launch-b { display: flex; flex-direction: column; align-items: center; padding-bottom: 20px; }
 .launch-b .pt-entry-hero { align-self: stretch; }
+#launch .sheet-h .ht { padding-left: 6px; } /* 아래 제목과 같은 왼쪽 선 */
 .shutter { display: grid; place-items: center; width: 96px; height: 96px; margin-top: 18px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 5px rgba(208, 231, 255, .9); transition: transform .2s; }
 .shutter span { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--blue-ink); color: var(--on-ink); }
 .shutter svg { width: 32px; height: 32px; }
@@ -982,7 +993,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .today-hero { flex: none; width: 64px; height: 64px; object-fit: contain; }
 .today-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .today-text b { font-size: 17px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
-.today-text span { font-size: 13px; line-height: 18px; color: var(--ink3); }
+.today-text span { font-size: 13px; line-height: 18px; color: var(--ink3); text-wrap: balance; }
 
 /* ── 달력 탭: 스크롤 없이 한 화면에 ──
    카드 머리는 한 줄(달 · 기록 수 · 이전/다음), 날짜 칸은 낮게(숫자 + 작은 얼굴 스탬프),
@@ -991,7 +1002,7 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .cal-card { margin: 10px var(--gr) 0 var(--gl); padding: 16px 16px 10px; }
 .cal-card .pt-card-head { align-items: center; padding: 0 0 0 4px; }
 .cal-card .pt-card-title { display: flex; align-items: baseline; gap: 8px; }
-.cal-card .pt-card-title h2 { font-size: 18px; line-height: 26px; }
+.cal-card .pt-card-title h2 { flex: none; font-size: 18px; line-height: 26px; white-space: nowrap; }
 .cal-card .pt-card-title p { margin-top: 0; font-size: 13px; }
 .cal-card .pt-nav { gap: 4px; }
 .cal-card .pt-nav button { width: 40px; height: 40px; }
@@ -1050,6 +1061,15 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 /* 캐릭터 발이 사진 칸 아랫선에 서도록: 칸 밑 이름 줄(6 + 18)에서 그림 아래 투명 여백(84 × 9.4% ≈ 8)을 뺀 만큼 띄운다.
    사진 칸 크기가 화면 너비 따라 바뀌어도 발은 늘 같은 선. 위쪽 -24px은 작은 화면에서 캐릭터가 카드 높이를 늘리지 않게 */
 .mc-char { width: 84px; height: 84px; align-self: end; margin: -24px 0 16px -6px; object-fit: contain; pointer-events: none; user-select: none; }
+/* 좁은 화면은 달 · 도장 수를 한 줄에 두고, 날짜 아래로 내려온 한마디를 캐릭터 머리가 가리지 않게 한다 */
+@media (max-width: 374px) {
+  .cal-card .pt-card-title { gap: 6px; }
+  .cal-card .pt-card-title h2 { font-size: 16px; }
+  .cal-card .pt-card-title p { font-size: 12px; }
+  .cal-card .pt-nav { gap: 2px; }
+  .mc-char { width: 72px; height: 72px; margin: -6px 0 17px -2px; }
+  .mc-slots { align-self: end; }
+}
 /* 기존 세 칸의 폭은 유지하고, 간격과 오른쪽 여백으로 다음 간식 칸을 살짝 보여 준다. */
 .mc-slots {
   display: flex; gap: 5px; min-width: 0; margin-right: -16px; padding-right: 16px;

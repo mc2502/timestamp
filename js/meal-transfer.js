@@ -1,6 +1,6 @@
-import { transferStore } from './meal-transfer-store.js?v=190';
-import { characterOf } from './characters.js?v=190';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash } from './meal-transfer-model.js?v=190';
+import { transferStore } from './meal-transfer-store.js?v=191';
+import { characterOf } from './characters.js?v=191';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash } from './meal-transfer-model.js?v=191';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
@@ -12,7 +12,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   const sheet = document.createElement('div');
   sheet.id = 'meal-transfer'; sheet.className = 'sheet'; sheet.hidden = true;
   sheet.innerHTML = `<div class="sheet-in transfer-in" role="dialog" aria-modal="true" aria-labelledby="transfer-title">
-    <button class="sheet-x transfer-close" type="button" aria-label="닫기" data-close data-autofocus>×</button>
+    <button class="sheet-x transfer-close" type="button" aria-label="닫기" data-close data-autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
     <div class="transfer-account-head" hidden><h2 id="transfer-account-title">PS.Fit 연결</h2></div>
     <div class="sheet-b transfer-body">
       <section data-panel="batch">
@@ -143,8 +143,21 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (removing) $(`[data-remove="${editing}"]`)?.focus({preventScroll:true});
       return;
     }
-    generation++; revoke(); closeSheet(sheet);
+    generation++; revoke(); closeSheet(sheet); fitKeyboard();
   }
+  // 아이폰은 키보드가 화면을 줄이지 않고 덮는다. 가려진 만큼 창 아래를 비워 적는 칸과 버튼을 키보드 위에 둔다.
+  const viewport = window.visualViewport;
+  function fitKeyboard() {
+    const covered = viewport && viewport.scale < 1.01 && !sheet.hidden ? Math.round(window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+    const typing = covered > 80;
+    sheet.classList.toggle('has-keyboard', typing);
+    if (typing) sheet.style.setProperty('--keyboard', `${covered}px`); else sheet.style.removeProperty('--keyboard');
+    const field = document.activeElement;
+    if (typing && sheet.contains(field) && field.matches('input, textarea')) field.scrollIntoView({block: 'nearest'});
+  }
+  viewport?.addEventListener('resize', fitKeyboard);
+  viewport?.addEventListener('scroll', fitKeyboard);
+  sheet.addEventListener('focusin', fitKeyboard);
   sheet.onRequestClose = close;
   sheet.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
@@ -401,7 +414,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       rememberEntry(data.status);
     } catch (err) {
       data.status = null; // 결과를 다시 읽기 전에는 글을 고치지 않는다
-      data.error = err.message === 'DAY_EXPIRED' ? '오늘을 포함한 최근 7일의 식단만 보낼 수 있어요' : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요. 기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요. 다시 보내기 전에 결과를 확인해 주세요';
+      data.error = err.message === 'DAY_EXPIRED' ? '오늘을 포함한 최근 7일의 식단만 보낼 수 있어요' : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요\n기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요\n다시 보내기 전에 결과를 확인해 주세요';
     } finally { data.busy = false; render(); endWork(); }
   }
   async function removePhoto() {

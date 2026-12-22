@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({channel:'chrome',headless:true}),base=process.env.TEST_URL||`http://127.0.0.1:${server.address().port}/`;
  if(out)fs.mkdirSync(out,{recursive:true});
- async function boot({at='2026-12-22T19:00:00+09:00',width=402,height=874,meals=['lunch'],day='2026-12-22'}={}){
+ async function boot({at='2026-12-22T19:00:00+09:00',width=402,height=874,meals=['lunch'],day='2026-12-22',connected=true}={}){
   const context=await browser.newContext({viewport:{width,height},timezoneId:'Asia/Seoul',deviceScaleFactor:2,serviceWorkers:'block',reducedMotion:'reduce'}),page=await context.newPage(),errors=[],calls=[],remote={job:null,failNote:false,down:false,lose:false,active:0,overlap:0,hold:null};
   page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(new Date(at));
@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    if(p==='/v1/complete'){calls.push(['complete']);remote.job.completed=true;return send(remote.job);}
    return send({error:'NOT_FOUND'},404);
   });
-  await page.addInitScript(id=>localStorage.setItem('timestamp-meal-connection',JSON.stringify({token:'x'.repeat(43),account:{id,displayName:'테스트 A'}})),ID);
+  if(connected)await page.addInitScript(id=>localStorage.setItem('timestamp-meal-connection',JSON.stringify({token:'x'.repeat(43),account:{id,displayName:'테스트 A'}})),ID);
   await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.qa={state,db,renderAll,tick};'})});
   await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
   const put=async list=>{await page.evaluate(async({list,day})=>{const c=document.createElement('canvas');c.width=c.height=240;const x=c.getContext('2d');x.fillStyle='#e9b58a';x.fillRect(0,0,240,240);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));for(const meal of list)await qa.db.put({id:`p-${meal}`,day,meal,takenAt:+new Date(`${day}T${({breakfast:'08',lunch:'12',snack:'15',dinner:'18'})[meal]}:00:00+09:00`),createdAt:Date.now(),blob,thumb:blob});qa.state.records=await qa.db.all();qa.state.selectedDay=day;qa.renderAll();},{list,day});};
@@ -130,6 +130,18 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
   for(let i=0;i<100&&!s.remote.active;i++)await s.page.waitForTimeout(20);assert(s.remote.active);
   await s.page.clock.setFixedTime(new Date('2026-12-22T18:00:10+09:00'));await s.page.evaluate(()=>{qa.tick();qa.renderAll();});await s.page.waitForTimeout(200);assert.equal(s.remote.overlap,0);
   free();s.remote.hold=null;await s.idle();assert.equal(await s.primary.textContent(),'최종 등록하기');await s.end();console.log('PASS 보내는 중 6시');
+ });
+ for(const [width,height,cover] of [[402,812,386],[375,647,300]])cases.push(async()=>{ // 아이폰 키보드는 화면을 덮기만 한다. 적는 칸 · 빠른 답 · 확인이 그 위에 보여야 한다
+  const s=await boot({width,height});await s.open();
+  const keyboard=px=>s.page.evaluate(px=>{const v=window.visualViewport;Object.defineProperty(v,'height',{configurable:true,get:()=>innerHeight-px});v.dispatchEvent(new Event('resize'));},px);
+  const above=q=>s.page.locator(q).evaluate((e,px)=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.bottom-3);return r.top>=0&&r.bottom<=innerHeight-px&&(h===e||e.contains(h));},cover);
+  await s.primary.click();await keyboard(cover);assert(await above('.transfer-primary'));assert(await above('#transfer-comment'));if(height>700)assert(await above('.transfer-quick button:last-child'));await s.shot(`notes-keyboard-${width}`);
+  await s.page.locator('#transfer-comment').fill('국수');await s.primary.click();await keyboard(0);await s.idle();assert.equal(await s.page.locator('#meal-transfer.has-keyboard').count(),0);
+  await s.page.locator('.transfer-photo').nth(1).click();await keyboard(cover);assert(await above('#transfer-comment'));assert(await above('.transfer-primary'));
+  await s.end();
+  const l=await boot({width,height,connected:false});await l.open();
+  for(const id of ['#transfer-login-id','#transfer-password']){await l.page.locator(id).focus();await l.page.evaluate(px=>{const v=window.visualViewport;Object.defineProperty(v,'height',{configurable:true,get:()=>innerHeight-px});v.dispatchEvent(new Event('resize'));},cover);assert(await l.page.locator(id).evaluate((e,px)=>{const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.bottom-3);return r.bottom<=innerHeight-px&&h===e;},cover),id);}
+  await l.shot(`login-keyboard-${width}`);await l.end();console.log(`PASS ${width}px 키보드 위에 적는 칸과 버튼`);
  });
  try{await Promise.all(cases.map(f=>f()));}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
