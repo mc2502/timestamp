@@ -1,6 +1,6 @@
-import { transferStore } from './meal-transfer-store.js?v=188';
-import { characterOf } from './characters.js?v=188';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=188';
+import { transferStore } from './meal-transfer-store.js?v=189';
+import { characterOf } from './characters.js?v=189';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=189';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
@@ -452,5 +452,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     history.replaceState(history.state, '', location.pathname + location.search);
     queueMicrotask(() => open({settings:true}));
   }
-  return {open, close, updateEntry};
+  // 네 끼를 채운 날 먼저 권해도 되는지: 연결돼 있고, 최근 7일이고, 아직 보내기를 시작하지 않은 날만.
+  const canOffer = day => !api.needsLogin?.() && Boolean(api.connectionId?.())
+    && recentMealDay(day, today()) && !store.receipt?.(api.connectionId(), day);
+  return {open, close, updateEntry, canOffer};
 }

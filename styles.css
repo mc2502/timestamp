@@ -343,6 +343,16 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .birthday-surprise.is-still .birthday-card { animation: none; }
 @media (prefers-reduced-motion: reduce) { .birthday-card, .birthday-confetti i { animation: none; } }
 @media (max-height: 620px) { .birthday-card { padding-top: 25px; padding-bottom: 20px; } .birthday-friends, .birthday-friends img { height: 125px; } .birthday-card h2 { font-size: 26px; } .birthday-note { margin-bottom: 16px; } }
+/* 네 끼를 다 담은 날: 식단 보내기 권하기 */
+.day-complete-in { padding: 24px 24px calc(var(--sb) + 10px); text-align: center; overflow-y: auto; }
+.day-complete-char { flex: none; width: 120px; height: 120px; margin: 0 auto 12px; object-fit: contain; }
+.day-complete-in h2 { font-size: 22px; line-height: 30px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); }
+.day-complete-in > p { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--ink3); }
+.day-complete-meals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 20px 0; }
+.day-complete-meals img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
+.day-complete-meals span { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink2); }
+.day-complete-in .btn { flex: none; width: 100%; font-size: 16px; }
+.day-complete-later { flex: none; align-self: center; padding: 0 24px; text-align: center; min-height: 44px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--ink3); }
 .sheet-h { display: flex; align-items: center; gap: 2px; padding: 10px 14px; flex: none; }
 .sheet-h .ht { flex: 1; min-width: 0; padding-left: 10px; }
 .sheet-h b { display: block; font-size: 19px; font-weight: 700; line-height: 26px; letter-spacing: -.3px; }

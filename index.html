@@ -12,12 +12,12 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="식단 사진에 날짜와 시각을 남기고 달력으로 돌아보는 앱">
 <title>TimeStamp</title>
-<link rel="manifest" href="manifest.webmanifest?v=188">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=188">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=188">
+<link rel="manifest" href="manifest.webmanifest?v=189">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=189">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=189">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=188">
+<link rel="stylesheet" href="styles.css?v=189">
 <script>
   // 느린 시작은 저장본을 지우거나 자동 새로고침하지 않는다.
   window.setTimeout(function () {
@@ -28,7 +28,7 @@
     if (retry) retry.hidden = false;
   }, 6000);
 </script>
-<script type="module" src="js/app.js?v=188"></script>
+<script type="module" src="js/app.js?v=189"></script>
 </head>
 <body>
 <div id="app" class="app">
@@ -158,6 +158,18 @@
   </div>
 </div>
 
+<!-- 하루 네 끼(아침 · 점심 · 저녁 · 간식)를 다 담은 순간: 식단 보내기로 이어 준다 -->
+<div class="sheet" id="day-complete" hidden>
+  <div class="sheet-in day-complete-in" role="dialog" aria-modal="true" aria-labelledby="day-complete-t" aria-describedby="day-complete-s">
+    <img class="day-complete-char" id="day-complete-char" alt="" aria-hidden="true" width="120" height="120">
+    <h2 id="day-complete-t"></h2>
+    <p id="day-complete-s">PS.Fit에 바로 보낼까요?</p>
+    <div class="day-complete-meals" id="day-complete-meals" aria-hidden="true"></div>
+    <button class="btn pri" type="button" id="day-complete-send" data-autofocus>식단 보내기</button>
+    <button class="day-complete-later" type="button" data-close>나중에</button>
+  </div>
+</div>
+
 <!-- 설정 (앨범 오른쪽 위 톱니) -->
 <div class="sheet" id="settings" hidden>
   <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="settings-t">
@@ -209,7 +221,7 @@
       </section>
       <section class="set-group set-app" aria-label="앱 정보">
         <div class="set-about">
-          <img class="about-icon" src="assets/icons/icon-192.png?v=188" alt="" aria-hidden="true" width="40" height="40">
+          <img class="about-icon" src="assets/icons/icon-192.png?v=189" alt="" aria-hidden="true" width="40" height="40">
           <div class="set-app-name"><b>TimeStamp</b><span id="app-version"></span></div>
           <button class="pt-text-button" type="button" id="refresh-now">새로고침</button>
         </div>

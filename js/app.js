@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=188';
-import { readExifDate } from './exif.js?v=188';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=188';
-import * as db from './db.js?v=188';
-import { mealOrderIssue } from './meal-order.js?v=188';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=188';
-import { calendarCaption } from './calendar-copy.js?v=188';
-import { createBackup, readBackup } from './backup.js?v=188';
-import { RELEASES, APP_VERSION } from './releases.js?v=188';
-import { initMealTransfer } from './meal-transfer.js?v=188';
-import { createMealRelay } from './meal-relay.js?v=188';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=188';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=188';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=188';
+} from './format.js?v=189';
+import { readExifDate } from './exif.js?v=189';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=189';
+import * as db from './db.js?v=189';
+import { mealOrderIssue } from './meal-order.js?v=189';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=189';
+import { calendarCaption } from './calendar-copy.js?v=189';
+import { createBackup, readBackup } from './backup.js?v=189';
+import { RELEASES, APP_VERSION } from './releases.js?v=189';
+import { initMealTransfer } from './meal-transfer.js?v=189';
+import { createMealRelay } from './meal-relay.js?v=189';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=189';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=189';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=189';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '188';
+const APP_BUILD = '189';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -569,6 +569,7 @@ function bindEvents() {
     today: () => dayKey(new Date()), family: () => state.family,
     openSheet, closeSheet, beginWork, endWork, holdReload, setPhrases,
   });
+  $('#day-complete-send').addEventListener('click', sendOfferedDay);
   document.addEventListener('pointerdown', unlockAudio, { capture: true });
 
   document.addEventListener('click', (e) => {
@@ -1050,6 +1051,45 @@ function showBirthdaySurprise(record) {
     local.set(seenKey, '1');
     hideToast();
   } catch { /* 사진 저장은 성공했다. 기존 완료 알림을 유지한다. */ }
+}
+
+// 새 사진으로 아침 · 점심 · 저녁 · 간식이 다 모이면 식단 보내기를 권한다. 날짜마다 한 번만.
+// 보내기는 늘 보내기 화면에서 직접 누른다. 여기서 자동으로 보내지 않는다.
+let offerDay = null;
+function offerMealSend(day) {
+  const seenKey = `timestamp:meal-offer:${day}`;
+  if (openSheets.length || offerDay === day || local.get(seenKey) || !mealTransfer?.canOffer(day)) return;
+  const list = recordsOn(day);
+  const photos = DAY_SLOTS.map((meal) => list.find((r) => r.meal === meal));
+  if (photos.some((r) => !r)) return;
+  const d = fromDayKey(day);
+  $('#day-complete-t').textContent = `${day === dayKey(new Date()) ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`} 식단을 다 채웠어요`;
+  $('#day-complete-char').src = art().meal.full;
+  $('#day-complete-meals').replaceChildren(...photos.map((r) => {
+    const item = document.createElement('div');
+    const img = new Image();
+    img.src = thumbUrl(r); img.alt = '';
+    const name = document.createElement('span');
+    name.textContent = mealLabel(r.meal);
+    item.append(img, name);
+    return item;
+  }));
+  offerDay = day;
+  local.set(seenKey, '1');
+  hideToast(); // 같은 말을 두 번 하지 않는다
+  openSheet($('#day-complete'));
+}
+
+// 그날 달력으로 옮긴 뒤 보내기 화면을 연다. 닫으면 그날 밥상이 그대로 보인다.
+function sendOfferedDay() {
+  const d = fromDayKey(offerDay);
+  state.selectedDay = offerDay;
+  state.month = new Date(d.getFullYear(), d.getMonth(), 1);
+  showView('calendar');
+  renderCalendar();
+  renderDay();
+  mealTransfer.open(); // 먼저 열어, 미뤄 둔 새로고침이 두 창 사이에 끼어들지 않게 한다
+  closeSheet($('#day-complete'));
 }
 
 /* ── 기록 데이터 ── */
@@ -1718,6 +1758,7 @@ async function quickSave(file, { target = null } = {}) {
       : `${fmtClock(photo.takenAt)} 사진을 남겼어요`;
     showToast(adjusted ? `${done}. 다른 날 사진이라 ${shortWhen(photo.takenAt)}으로 넣었어요` : done, { pop: true });
     showBirthdaySurprise(rec);
+    if (!replacing) try { offerMealSend(rec.day); } catch { /* 사진은 이미 남겼다 */ }
   } catch {
     if (plain) { showToast(`사진을 넣지 못했어요. ${retry}`, { tone: 'error' }); return; }
     await startEdit(file, { target, notice: { text: '사진을 확인해 주세요', detail: '끼니와 시각을 확인한 뒤 아래 버튼으로 저장해 주세요' } });
@@ -2359,6 +2400,7 @@ async function finishEditor(share = false) {
     closeEditor();
     showToast(`${mealLabel(mine.meal) ? `${mealLabel(mine.meal)} ` : ''}사진을 ${replacing ? '교체했어요' : '남겼어요'}`, { pop: true });
     showBirthdaySurprise({meal: mine.meal, day: dayKey(mine.takenAt)});
+    if (!replacing) try { offerMealSend(dayKey(mine.takenAt)); } catch { /* 사진은 이미 남겼다 */ }
   } catch (err) { showToast(err.code === 'MEAL_TIME_ORDER' ? err.message : '사진을 준비하지 못했어요', { tone: 'error', detail: err.code === 'MEAL_TIME_ORDER' ? err.detail : '아래 버튼으로 다시 시도해 주세요' }); }
   finally {
     if (ed === mine) setEditorBusy(mine, false);
