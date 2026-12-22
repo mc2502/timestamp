@@ -1,4 +1,4 @@
-import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=192';
+import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=193';
 
 const stampOf = (who, face) => ({who, face, src: characterOf(who).calendar[face]});
 // 저장한 번호의 뜻을 유지하려면 기존 순서를 바꾸지 않고 새 도장을 뒤에 추가한다.
@@ -31,8 +31,9 @@ const isVariant = i => Number.isInteger(i) && i >= 0 && i < COMPLETION_STAMPS.le
 // 생일은 매년 같은 날짜. 미리 구경해도 실제 식사 완료 기록에는 영향을 주지 않는다.
 export const isBirthday = key => isDay(key) && key.slice(5) === '12-11';
 export const isChristmas = key => isDay(key) && key.slice(5) === '12-25';
-// 기념일: 생일 · 크리스마스. 아닌 날은 null
-export const festivalOf = key => isBirthday(key) ? 'birthday' : isChristmas(key) ? 'christmas' : null;
+export const isChristmasEve = key => isDay(key) && key.slice(5) === '12-24';
+// 기념일: 생일 · 크리스마스 이브 · 크리스마스. 아닌 날은 null
+export const festivalOf = key => isBirthday(key) ? 'birthday' : isChristmasEve(key) ? 'eve' : isChristmas(key) ? 'christmas' : null;
 export const canSelectCalendarDay = (key, today) => isDay(key) && isDay(today) && (key <= today || festivalOf(key) !== null);
 
 function festivalStamp(key, stamp, family) {

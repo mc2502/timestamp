@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=192';
-import { readExifDate } from './exif.js?v=192';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=192';
-import * as db from './db.js?v=192';
-import { mealOrderIssue } from './meal-order.js?v=192';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=192';
-import { calendarCaption } from './calendar-copy.js?v=192';
-import { createBackup, readBackup } from './backup.js?v=192';
-import { RELEASES, APP_VERSION } from './releases.js?v=192';
-import { initMealTransfer } from './meal-transfer.js?v=192';
-import { createMealRelay } from './meal-relay.js?v=192';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=192';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=192';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=192';
+} from './format.js?v=193';
+import { readExifDate } from './exif.js?v=193';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=193';
+import * as db from './db.js?v=193';
+import { mealOrderIssue } from './meal-order.js?v=193';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=193';
+import { calendarCaption } from './calendar-copy.js?v=193';
+import { createBackup, readBackup } from './backup.js?v=193';
+import { RELEASES, APP_VERSION } from './releases.js?v=193';
+import { initMealTransfer } from './meal-transfer.js?v=193';
+import { createMealRelay } from './meal-relay.js?v=193';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=193';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=193';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=193';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '192';
+const APP_BUILD = '193';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1024,47 +1024,70 @@ function hideToast() {
 }
 
 // 기념일마다 다른 문구와 그림. 나머지 움직임은 모두 같다.
+// cards: 그 끼니 사진을 남긴 뒤 뜨는 깜짝 카드. theme: 색(styles.css의 .is-<theme>)
+const CHRISTMAS_LOOK = {
+  theme: 'christmas',
+  mark: 'assets/art/christmas/tree-mark-v1.svg',
+  pose: (who) => who.santa,
+  dish: null, // 그릇은 평소 그림 그대로
+  friend: (who) => who.santa,
+  seen: (meal) => `christmas-${meal}`,
+  colors: ['#c3d9ec', '#d5e4f1', '#e9c3c5', '#bcd6c4'], // 눈송이
+};
 const FESTIVALS = {
   birthday: {
+    theme: 'birthday',
     tag: '일군이 생일', preview: '생일 미리보기', soon: '미리 축하해요', say: '생일 축하해요',
     mark: 'assets/art/birthday/cake-mark-v1.svg',
     pose: (who) => who.cake,
     dish: (meal) => `assets/art/birthday/slot-${meal}-v1.png`,
-    // 축하 카드: 점심 사진을 남긴 뒤
-    meals: ['lunch'], seen: 'birthday-lunch',
-    date: '12월 11일', title: ['일군이의 생일을', '축하합니다'], note: '맛점해라 닌겐',
+    date: '12월 11일',
+    cards: { lunch: { title: ['일군이의 생일을', '축하합니다'], note: '맛점해라 닌겐' } },
+    seen: () => 'birthday-lunch',
     friend: (who) => who.id === 'samgun' ? 'assets/art/birthday/samgun-surprise-v2.png' : who.cake,
     colors: ['#dba8bc', '#9cc8d9', '#e6ce8b', '#b5d6c6'],
   },
+  eve: {
+    ...CHRISTMAS_LOOK,
+    tag: '크리스마스 이브', preview: '크리스마스 이브 미리보기', soon: '양말 준비해라 닌겐', say: '산타 출근 준비 중',
+    date: '12월 24일',
+    cards: {
+      breakfast: { title: ['산타도 아침은', '먹고 출근한다'], note: '오늘 야근이라 든든히 먹었대요' },
+      lunch: { title: ['착한 닌겐 명단', '확인하는 중'], note: '점심 챙겨 먹었으니 일단 합격' },
+      dinner: { title: ['양말 걸고', '일찍 자라 닌겐'], note: '안 자면 산타가 그냥 지나가요' },
+    },
+  },
   christmas: {
-    tag: '크리스마스', preview: '크리스마스 미리보기', soon: '곧 만나요', say: '메리 크리스마스',
-    mark: 'assets/art/christmas/tree-mark-v1.svg',
-    pose: (who) => who.santa,
-    dish: null, // 그릇은 평소 그림 그대로
-    // 축하 카드: 그날 첫 사진을 남긴 뒤 (어느 끼니든)
-    meals: null, seen: 'christmas',
-    date: '12월 25일', title: ['메리', '크리스마스'], note: '따뜻하고 맛있는 하루 보내요',
-    friend: (who) => who.santa,
-    colors: ['#c3d9ec', '#d5e4f1', '#e9c3c5', '#bcd6c4'], // 눈송이
+    ...CHRISTMAS_LOOK,
+    tag: '크리스마스', preview: '크리스마스 미리보기', soon: '산타 오는 중', say: '메리 크리스마스',
+    date: '12월 25일',
+    cards: {
+      breakfast: { title: ['산타가', '다녀갔다 닌겐'], note: '선물은 방금 드신 아침밥입니다' },
+      lunch: { title: ['메리 맛점', '크리스마스'], note: '루돌프도 지금 밥 먹으러 갔어요' },
+      dinner: { title: ['오늘 케이크는', '0칼로리'], note: '산타가 그랬어요. 책임은 산타가 져요' },
+    },
   },
 };
 
-// 기념일 당일의 저장 성공 뒤에만, 하루 한 번. 다시 열기·지난날 채우기·저장 실패에는 나오지 않는다.
+// 기념일 당일의 저장 성공 뒤에만, 카드마다 한 번. 다시 열기·지난날 채우기·저장 실패에는 나오지 않는다.
 // 축하 화면에 문제가 있어도 이미 끝난 사진 저장을 실패로 안내하지 않는다.
-let festivalShownDay = null;
+const festivalShown = new Set();
+let offerAfterFestival = null; // 축하 카드를 닫은 뒤 식단 보내기를 권할 날
 function showFestivalSurprise(record) {
   const today = dayKey(new Date());
   const kind = festivalOf(today);
   if (!kind || record?.day !== today) return;
   const festival = FESTIVALS[kind];
-  const seenKey = `timestamp:${festival.seen}:${today}`;
-  if ((festival.meals && !festival.meals.includes(record.meal)) || festivalShownDay === today || local.get(seenKey)) return;
+  const card = festival.cards[record.meal];
+  if (!card) return;
+  const seenKey = `timestamp:${festival.seen(record.meal)}:${today}`;
+  if (festivalShown.has(seenKey) || local.get(seenKey)) return;
   try {
     const sheet = $('#festival-surprise');
-    sheet.dataset.festival = kind;
+    sheet.dataset.festival = festival.theme;
     $('#festival-date').textContent = festival.date;
-    $('#festival-title').replaceChildren(festival.title[0], document.createElement('br'), festival.title[1]);
-    $('#festival-note').textContent = festival.note;
+    $('#festival-title').replaceChildren(card.title[0], document.createElement('br'), card.title[1]);
+    $('#festival-note').textContent = card.note;
     // 축하 카드에는 설정에서 고른 친구와 관계없이 세 친구가 모두 함께한다.
     $('#festival-friends').replaceChildren(...[ART.odung, ART.samgun, ART.perpeng].map(who => {
       const image = new Image();
@@ -1079,8 +1102,15 @@ function showFestivalSurprise(record) {
       piece.style.cssText = `--x:${(i * 37) % 100}%;--delay:${(i % 5) * .09}s;--turn:${i % 2 ? 230 : -190}deg;--color:${festival.colors[i % 4]}`;
       return piece;
     }));
+    offerAfterFestival = null;
+    sheet.onRequestClose = () => {
+      const day = offerAfterFestival;
+      offerAfterFestival = null;
+      closeSheet(sheet);
+      if (day) try { offerMealSend(day); } catch { /* 사진은 이미 남겼다 */ }
+    };
     openSheet(sheet);
-    festivalShownDay = today;
+    festivalShown.add(seenKey);
     local.set(seenKey, '1');
     hideToast();
   } catch { /* 사진 저장은 성공했다. 기존 완료 알림을 유지한다. */ }
@@ -1091,6 +1121,7 @@ function showFestivalSurprise(record) {
 let offerDay = null;
 function offerMealSend(day) {
   const seenKey = `timestamp:meal-offer:${day}`;
+  if (!$('#festival-surprise').hidden) { offerAfterFestival = day; return; } // 축하 카드를 먼저 보고 나서
   if (openSheets.length || offerDay === day || local.get(seenKey) || !mealTransfer?.canOffer(day)) return;
   const list = recordsOn(day);
   const photos = DAY_SLOTS.map((meal) => list.find((r) => r.meal === meal));
@@ -1470,7 +1501,7 @@ function renderCalendar() {
     const st = festival || full || missed ? calendarStamp(key, full, completionStamps, state.family, shownCharacters()) : null;
     const mark = st ? `<span class="day-seal is-${st.who}${missed || (festival && !full) ? ' is-miss' : ''}${festival ? ` is-festive${!full && !missed ? ' is-preview' : ''}` : ''}" style="--stamp-angle:${calendarStampAngle(key)}deg" aria-hidden="true"><img class="day-face" src="${st.src}" alt="" width="28" height="28"></span>`
       : got ? `<span class="day-dots" aria-hidden="true">${MAIN_MEALS.map((m) => `<i${got.has(m) ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
-    html += `<button class="day${festival ? ` is-festive is-${kind}` : ''}" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${festival ? `, ${festival.tag}` : ''}${said}${missed ? ', 못 채운 날' : ''}${future && festival ? `, ${festival.preview}` : ''}"${!canSelectCalendarDay(key, todayKey) ? ' disabled' : ''}>`
+    html += `<button class="day${festival ? ` is-festive is-${festival.theme}` : ''}" type="button" data-day="${key}" data-tone="${full ? st.who : 'incomplete'}" aria-pressed="${selected}"${key === todayKey ? ' aria-current="date"' : ''} aria-label="${mo + 1}월 ${d}일${festival ? `, ${festival.tag}` : ''}${said}${missed ? ', 못 채운 날' : ''}${future && festival ? `, ${festival.preview}` : ''}"${!canSelectCalendarDay(key, todayKey) ? ' disabled' : ''}>`
       + `<span class="${cls}">${d}${festival ? `<img class="festival-mark" src="${festival.mark}" width="12" height="12" alt="" aria-hidden="true">` : ''}</span>${mark}</button>`;
   }
   $('#cal').innerHTML = html;
@@ -1483,7 +1514,7 @@ function renderDay() {
   const kind = festivalOf(key), festival = FESTIVALS[kind];
   const future = key > dayKey(new Date());
   $('.meal-card').classList.toggle('is-festive', Boolean(festival));
-  for (const id of Object.keys(FESTIVALS)) $('.meal-card').classList.toggle(`is-${id}`, id === kind);
+  for (const theme of ['birthday', 'christmas']) $('.meal-card').classList.toggle(`is-${theme}`, theme === festival?.theme);
   $('#view-calendar').classList.toggle('is-festival-preview', Boolean(festival) && future);
   const list = recordsOn(key); // 이른 사진부터
   const isToday = key === dayKey(new Date());

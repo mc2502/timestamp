@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()===404)errors.push(r.url())});
   await page.clock.setFixedTime(new Date(now));
   await page.route('**/js/db.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:(await response.text()).replace('export const put =','const basePut =')+'\nexport const put=async(...args)=>{if(window.failSave)throw new DOMException("fixture","QuotaExceededError");return basePut(...args)};'})});
-  await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.qa={state,db,quickSave,renderAll,tick,startEdit,editorDone,get ed(){return ed}};'})});
+  await page.route('**/js/app.js?*',async r=>{const response=await r.fetch();await r.fulfill({response,body:await response.text()+'\nwindow.qa={state,db,quickSave,renderAll,tick,startEdit,editorDone,offerReady(){mealTransfer={...mealTransfer,canOffer:()=>true}},get ed(){return ed}};'})});
   await page.goto(base);await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);
   await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');x.fillStyle='#e5d9c7';x.fillRect(0,0,300,300);x.fillStyle='#fffaf0';x.beginPath();x.arc(150,150,100,0,Math.PI*2);x.fill();const blob=await new Promise(r=>c.toBlob(r,'image/jpeg'));window.photo=new File([blob],'fixture.jpg',{type:'image/jpeg',lastModified:Date.now()})});
   const shot=async name=>{await page.evaluate(()=>Promise.all([...document.images].filter(i=>i.src&&i.offsetParent).map(i=>i.decode().catch(()=>{}))));if(out){await page.waitForTimeout(350);await page.screenshot({path:path.join(out,`${name}-${width}.png`)})}};
@@ -26,11 +26,11 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
  for(const [width,height] of [[402,812],[320,568]])cases.push(async()=>{ // 미리보기 → 당일 → 지난 뒤
   const s=await boot('2026-12-22T16:00:00+09:00',width,height),{page,cell}=s;
   await page.locator('.tab[data-view="calendar"]').click();
-  for(const d of ['2026-12-24','2026-12-26'])assert(await page.locator(`[data-day="${d}"]`).isDisabled());
+  for(const d of ['2026-12-23','2026-12-26'])assert(await page.locator(`[data-day="${d}"]`).isDisabled());
   const height0=await page.locator('.meal-card').evaluate(e=>e.getBoundingClientRect().height);
   assert.match(await cell.getAttribute('aria-label'),/12월 25일, 크리스마스, 크리스마스 미리보기/);
   await cell.click();
-  assert.match(await page.locator('#day-title').innerText(),/12월 25일\s*크리스마스/);assert.equal(await page.locator('#day-say').textContent(),'곧 만나요');
+  assert.match(await page.locator('#day-title').innerText(),/12월 25일\s*크리스마스/);assert.equal(await page.locator('#day-say').textContent(),'산타 오는 중');
   assert.equal(await page.locator('[data-slot]:disabled').count(),4);assert.equal(await page.locator('#open-meal-transfer').isVisible(),false);
   for(const who of ['odung','perpeng','samgun']){
    await s.friend(who);
@@ -38,29 +38,42 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
    assert.equal(await page.evaluate(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('#day-say'));const t=r.getBoundingClientRect(),c=document.querySelector('#day-char').getBoundingClientRect();return t.left<c.right&&t.right>c.left&&t.top<c.bottom&&t.bottom>c.top}),false,'문구가 캐릭터에 닿지 않는다');
    assert(Math.abs(await page.locator('.meal-card').evaluate(e=>e.getBoundingClientRect().height)-height0)<1);await s.shot(`calendar-soon-${who}`);
   }
+  await page.locator('[data-day="2026-12-24"]').click();assert.match(await page.locator('#day-title').innerText(),/12월 24일\s*크리스마스 이브/);assert.equal(await page.locator('#day-say').textContent(),'양말 준비해라 닌겐');assert.match(await page.locator('#day-char').getAttribute('src'),/santa/);
+  assert.equal(await page.evaluate(()=>{const box=q=>{const r=document.createRange();r.selectNodeContents(document.querySelector(q));return r.getBoundingClientRect()},s=box('#day-say'),t=box('#day-title'),c=document.querySelector('#day-char').getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;return hit(s,t)||hit(s,c)}),false,'이브 문구가 제목이나 캐릭터에 닿지 않는다');
+  assert(Math.abs(await page.locator('.meal-card').evaluate(e=>e.getBoundingClientRect().height)-height0)<1);await s.shot('calendar-eve');await cell.click();
   assert.equal(await page.locator('#mon-sum').textContent(),'기록 없음');
   await page.clock.setFixedTime(new Date('2026-12-25T19:00:00+09:00'));await page.evaluate(()=>qa.tick());
   assert.equal(await page.locator('[data-slot]:disabled').count(),0);assert.equal(await page.locator('#day-say').textContent(),'메리 크리스마스');
-  for(const m of ['breakfast','lunch','dinner']){await s.save('2026-12-25',m);if(m==='breakfast'){assert(await s.card.isVisible());await page.locator('.festival-thanks').click()}else assert(await s.card.isHidden())}
+  for(const m of ['breakfast','lunch','dinner']){await s.save('2026-12-25',m);assert(await s.card.isVisible());await page.locator('.festival-thanks').click();assert(await s.card.isHidden())}
   assert.equal(await cell.locator('.is-miss').count(),0);assert.equal(await page.locator('#mon-sum').textContent(),'도장 1개');assert.equal(await page.locator('#open-meal-transfer').isVisible(),true);await s.shot('calendar-full');
   await page.clock.setFixedTime(new Date('2026-12-26T09:00:00+09:00'));await page.evaluate(()=>qa.tick());await page.locator('[data-day="2026-12-26"]').click();
   assert.equal(await page.locator('.meal-card.is-festive').count(),0);assert.equal(await page.locator('.meal-card.is-christmas').count(),0);assert.doesNotMatch(await page.locator('#day-char').getAttribute('src'),/santa/);
   await page.locator('[data-day="2026-12-11"]').click();assert.match(await page.locator('#day-title').innerText(),/일군이 생일/);assert.equal(await page.locator('.meal-card.is-christmas').count(),0);assert.match(await page.locator('#day-char').getAttribute('src'),/cake/);
   assert.deepEqual(await fits(page),{side:true});await s.end();console.log(`PASS ${width}px 달력 미리보기 · 당일 · 지난 뒤`);
  });
- for(const [width,height] of [[402,812],[320,568]])cases.push(async()=>{ // 축하 카드는 그날 첫 사진에 한 번만
-  const s=await boot('2026-12-25T09:10:00+09:00',width,height),{page,card}=s;
-  await s.save('2026-12-24','lunch');assert(await card.isHidden(),'지난날 채우기에는 나오지 않는다');
-  await page.evaluate(()=>window.failSave=true);await s.save('2026-12-25','breakfast');assert(await card.isHidden(),'저장 실패에는 나오지 않는다');
-  await page.evaluate(()=>window.failSave=false);await s.save('2026-12-25','snack');assert(await card.isVisible(),'간식이어도 첫 사진이면 나온다');
-  assert.equal((await page.locator('#festival-title').innerText()).replace(/\s+/g,' '),'메리 크리스마스');assert.equal(await page.locator('#festival-date').textContent(),'12월 25일');
-  assert.equal(await page.locator('#festival-friends img[src*="santa"]').count(),3);assert.equal(await page.locator('#festival-confetti i').count(),20);
-  const b=await page.locator('.festival-card').evaluate(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom}});assert(b.x>=16&&b.y>=0&&b.right<=width-16&&b.bottom<=height,JSON.stringify(b));
-  if(out){await page.waitForTimeout(500);await page.screenshot({path:path.join(out,`card-snow-${width}.png`)})}
-  await page.locator('.festival-thanks').click();assert(await card.isHidden());
-  await s.save('2026-12-25','breakfast');assert(await card.isHidden());
-  await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);assert(await card.isHidden());
-  await s.end();console.log(`PASS ${width}px 축하 카드 한 번만`);
+ for(const [width,height] of [[402,812],[320,568]])for(const date of ['24','25'])cases.push(async()=>{ // 이브 · 당일: 끼니마다 다른 카드가 한 번씩
+  const day=`2026-12-${date}`,s=await boot(`${day}T19:10:00+09:00`,width,height),{page,card}=s,titles=new Set();
+  await s.save('2026-12-23','lunch');assert(await card.isHidden(),'지난날 채우기에는 나오지 않는다');
+  await s.save(day,'snack');assert(await card.isHidden(),'간식에는 나오지 않는다');
+  await page.evaluate(()=>window.failSave=true);await s.save(day,'breakfast');assert(await card.isHidden(),'저장 실패에는 나오지 않는다');await page.evaluate(()=>window.failSave=false);
+  for(const meal of ['breakfast','lunch','dinner']){
+   await s.save(day,meal);assert(await card.isVisible(),`${day} ${meal}`);
+   titles.add(await page.locator('#festival-title').innerText());assert.equal(await page.locator('#festival-date').textContent(),`12월 ${date}일`);
+   assert.equal(await page.locator('#festival-friends img').count(),3);assert.equal(await page.locator('#festival-confetti i').count(),20);
+   const b=await page.locator('.festival-card').evaluate(e=>{const r=e.getBoundingClientRect(),lines=q=>{const t=document.createRange();t.selectNodeContents(document.querySelector(q));return new Set([...t.getClientRects()].map(x=>Math.round(x.top))).size};return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,scroll:e.scrollHeight>e.clientHeight+1,title:lines('#festival-title'),note:lines('#festival-note')}});
+   assert(b.x>=16&&b.y>=0&&b.right<=width-16&&b.bottom<=height&&!b.scroll,JSON.stringify(b));assert.equal(b.title,2);assert.equal(b.note,1,'한 줄 멘트');
+   if(out){await page.waitForTimeout(500);await page.screenshot({path:path.join(out,`card-${date}-${meal}-${width}.png`)})}
+   await page.locator('.festival-thanks').click();assert(await card.isHidden());await s.save(day,meal);assert(await card.isHidden(),'다시 올려도 또 나오지 않는다');
+  }
+  assert.equal(titles.size,3);await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);assert(await card.isHidden());
+  await s.end();console.log(`PASS ${width}px 12월 ${date}일 끼니별 카드`);
+ });
+ cases.push(async()=>{ // 네 끼가 다 찬 순간: 축하 카드를 닫으면 식단 보내기 권하기로 이어진다
+  const s=await boot('2026-12-24T19:10:00+09:00',402,812),{page,card}=s;
+  await page.evaluate(()=>qa.offerReady());
+  for(const m of ['breakfast','lunch','snack']){await s.save('2026-12-24',m);if(m!=='snack')await page.locator('.festival-thanks').click();assert(await page.locator('#day-complete').isHidden())}
+  await s.save('2026-12-24','dinner');assert(await card.isVisible());assert(await page.locator('#day-complete').isHidden());
+  await page.keyboard.press('Escape');assert(await card.isHidden());assert(await page.locator('#day-complete').isVisible());await s.end();console.log('PASS 축하 카드 다음에 식단 보내기 권하기');
  });
  cases.push(async()=>{ // 스탬프 화면으로 남길 때 · 움직임 줄이기
   const s=await boot('2026-12-25T12:10:00+09:00',402,812,true);

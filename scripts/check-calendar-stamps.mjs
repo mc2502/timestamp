@@ -42,17 +42,19 @@ test('저장값이 없거나 손상돼도 복구하고 미완성 표정은 날�
   assert.equal(first.src,characterOf(first.who).calendar.miss);
 });
 
-test('미래 날짜는 생일과 크리스마스만 열리고 매년 같다', () => {
+test('미래 날짜는 생일과 크리스마스 이브 · 당일만 열리고 매년 같다', () => {
   for (const year of [2026,2027,2028]) {
     const today = `${year}-12-01`;
     assert.ok(isBirthday(`${year}-12-11`));
     assert.ok(canSelectCalendarDay(`${year}-12-11`, today));
     assert.equal(festivalOf(`${year}-12-11`), 'birthday');
+    assert.equal(festivalOf(`${year}-12-24`), 'eve');
+    assert.ok(canSelectCalendarDay(`${year}-12-24`, today));
     assert.equal(festivalOf(`${year}-12-25`), 'christmas');
     assert.ok(canSelectCalendarDay(`${year}-12-25`, today));
     assert.ok(canSelectCalendarDay(`${year}-11-30`, today));
     assert.ok(canSelectCalendarDay(today, today));
-    for (const date of [`${year}-12-10`, `${year}-12-12`, `${year}-12-24`, `${year}-12-26`, `${year+1}-01-01`, '2026-02-31', '12-11']) {
+    for (const date of [`${year}-12-10`, `${year}-12-12`, `${year}-12-23`, `${year}-12-26`, `${year+1}-01-01`, '2026-02-31', '12-11']) {
       assert.equal(canSelectCalendarDay(date, today), false);
       assert.equal(isBirthday(date), false);
       assert.equal(festivalOf(date), null);
@@ -95,6 +97,7 @@ test('크리스마스 도장은 지금 친구의 산타이고 저장값과 다�
     assert.equal(stamp.festival,'christmas');
     assert.match(stamp.src,new RegExp(`/variants/${who}-santa-v1.png$`));
   }
-  assert.equal(calendarStamp('2026-12-24',true,saved,'samgun').festival,undefined);
+  assert.equal(calendarStamp('2026-12-24',true,saved,'samgun').festival,'eve');
+  assert.equal(calendarStamp('2026-12-23',true,saved,'samgun').festival,undefined);
   assert.deepEqual(saved,{'2026-12-24':0,'2026-12-25':0});
 });
