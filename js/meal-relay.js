@@ -59,8 +59,12 @@ export function createMealRelay({root = ROOT, storage = localStorage, fetcher = 
       for (const item of batch.items) {
         const current = status.items.find(i => i.photoId === item.photoId);
         if (current?.state === 'registered' || (current?.meal === 'snack' && current.state === 'removed')) continue;
-        const photo = photos.find(p => p.photoId === item.photoId);
-        if (!photo || status.completed || status.conflicts.length || status.items.some(i => i.state === 'unknown')) break;
+        const photo = photos.find(p => p.photoId === item.photoId), note = item.photoId.startsWith('note:'); // 사진 없는 끼니의 글
+        if ((!photo && !note) || status.completed || status.conflicts.length || status.items.some(i => i.state === 'unknown')) break;
+        if (note) {
+          status = await json('/v1/note', {accountId:batch.accountId, day:batch.day, requestId:batch.requestId, meal:item.meal, photoId:item.photoId});
+          continue;
+        }
         status = await request(`/v1/photo?${new URLSearchParams({day:batch.day, requestId:batch.requestId, meal:item.meal, photoId:item.photoId})}`, {
           method:'POST', body:photo.blob, headers:{'Content-Type':'image/jpeg','X-TimeStamp-Account':batch.accountId},
         });

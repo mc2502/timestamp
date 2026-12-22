@@ -100,7 +100,7 @@ const server = http.createServer((req, res) => {
       transferQA.state.records=await transferQA.db.all();transferQA.renderAll();
     });
     await click('[data-view="calendar"]');
-    await check('send button sits outside the card and enables only for all three meals', async () => {
+    await check('send button sits outside the card; after 6pm one photo is enough', async () => {
       await page.evaluate(()=>{window.originalRecords=transferQA.state.records;document.documentElement.style.setProperty('--st','47px');document.documentElement.style.setProperty('--sb','34px');});
       for(const [width,height] of [[320,568],[402,874]]){
         await page.setViewportSize({width,height});
@@ -109,7 +109,7 @@ const server = http.createServer((req, res) => {
           await page.waitForFunction(()=>document.querySelector('#open-meal-transfer').getAttribute('aria-busy')!=='true');
           await page.locator('#open-meal-transfer').scrollIntoViewIfNeeded();
           const d=await page.evaluate(()=>{const button=document.querySelector('#open-meal-transfer'),b=button.getBoundingClientRect(),p=document.querySelector('.meal-card').getBoundingClientRect(),n=document.querySelector('.tabs-in').getBoundingClientRect();return{inCard:!!button.closest('.meal-card'),left:b.left-p.left,right:b.right-p.right,gap:b.top-p.bottom,height:b.height,clear:n.top-b.bottom,disabled:button.disabled,label:button.textContent,overflow:document.documentElement.scrollWidth>innerWidth};});
-          assert(!d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=48);assert(d.clear>=15.5,JSON.stringify({width,height,count,family,...d}));assert.equal(d.disabled,count<3);assert.equal(d.label,count<3?'세 끼를 채우면 보낼 수 있어요':'식단 보내기');assert(!d.overflow);
+          assert(!d.inCard);assert(Math.abs(d.left)<1);assert(Math.abs(d.right)<1);assert(d.gap>=11);assert(d.height>=48);assert(d.clear>=15.5,JSON.stringify({width,height,count,family,...d}));assert.equal(d.disabled,count<1);assert.equal(d.label,count<1?'사진을 한 장 남기면 보낼 수 있어요':'식단 보내기');assert(!d.overflow);
           if(process.env.SCREENSHOT_DIR&&(count===0||count===3))await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,`calendar-${width}-${family}-${count}.png`)});
         }
       }
@@ -237,8 +237,8 @@ const server = http.createServer((req, res) => {
       }
       await page.evaluate(()=>fake.mode='normal');
     });
-    await check('missing meal and remote conflict block upload', async () => {
-      await page.evaluate(async()=>{window.savedDinner=(await transferQA.db.all()).find(r=>r.meal==='dinner');await transferQA.db.remove(savedDinner.id)});await open();assert.equal(await page.locator('.transfer-primary').isDisabled(),true);assert.match(await page.locator('.transfer-message').textContent(),/저녁/);
+    await check('missing meal asks for text and remote conflict blocks upload', async () => {
+      await page.evaluate(async()=>{window.savedDinner=(await transferQA.db.all()).find(r=>r.meal==='dinner');await transferQA.db.remove(savedDinner.id)});await open();assert.equal(await page.locator('.transfer-primary').textContent(),'저녁 글로 적기');assert.match(await page.locator('.transfer-message').textContent(),/저녁은 사진 대신 글로/);
       await close();await page.evaluate(async()=>{await transferQA.db.put(savedDinner);fake.mode='conflict'});await open();assert.equal(await page.locator('.transfer-primary').textContent(),'이미 등록된 식단이에요');assert(await page.locator('.transfer-primary').isDisabled());assert.equal(await page.evaluate(()=>fake.calls.length),0);
       await close();await page.evaluate(()=>fake.mode='normal');
     });

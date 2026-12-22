@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=189';
+import { mealBatchIssue } from './meal-order.js?v=190';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
@@ -15,6 +15,12 @@ export function recentMealDay(day, today) {
   const age = (parse(today) - parse(day)) / 86400000;
   return Number.isInteger(age) && age >= 0 && age < 7;
 }
+// 저녁 6시부터(지난날은 언제든)는 사진이 한 장만 있어도 보낼 수 있다. 빈 끼니는 PS.Fit의 ‘글로만 올리기’로 채운다.
+export const FILL_HOUR = 18;
+export const canFillMeals = (day, today, now = new Date()) => day < today || (day === today && now.getHours() >= FILL_HOUR);
+const NOTE_PREFIX = 'note:'; // 연결 서버와 약속한 이름. 사진 번호와 섞이지 않는다
+export const isNoteId = id => typeof id === 'string' && id.startsWith(NOTE_PREFIX);
+const noteEntry = (day, meal) => ({id:NOTE_PREFIX + meal, day, meal, note:true});
 export const omittedSnack = item => item?.state === 'removed' && item.meal === 'snack';
 export const allSent = status => status.items.every(i => i.state === 'registered' || omittedSnack(i));
 export function canRemove(status, i) {
@@ -22,9 +28,9 @@ export function canRemove(status, i) {
   return item?.canRemove === true && item.state === 'registered' && status.eligible === true &&
     !status.completed && !status.completeUnknown && !status.conflicts.length && !status.items.some(v => v.state === 'unknown');
 }
-export function mealEntryView({day, today, ready, status, checking = false, error = false, needsLogin = false, receipt = null}) {
+export function mealEntryView({day, today, ready, status, checking = false, error = false, needsLogin = false, receipt = null, count = 0, fill = false}) {
   if (!recentMealDay(day, today)) return {label:'최근 7일 식단만 보낼 수 있어요', disabled:true};
-  if (!ready) return {label:'세 끼를 채우면 보낼 수 있어요', disabled:true};
+  if (!ready) return {label:fill ? '사진을 한 장 남기면 보낼 수 있어요' : count ? '저녁 6시부터 보낼 수 있어요' : '세 끼를 채우면 보낼 수 있어요', disabled:true};
   if (receipt === 'completed') return {label:'등록 완료', disabled:true};
   if (checking) return receipt === 'blocked' ? {label:'이미 등록된 식단이에요', disabled:true} : {label:'등록 여부 확인 중', disabled:true};
   if (error) return receipt === 'blocked' ? {label:'이미 등록된 식단이에요', disabled:true} : {label:'등록 여부 다시 확인', disabled:false};
@@ -39,16 +45,25 @@ export function mealEntryView({day, today, ready, status, checking = false, erro
   if (!status && !needsLogin) return {label:'등록 여부 확인 중', disabled:true};
   return {label:'식단 보내기', disabled:false};
 }
-export function selectMeals(records, day, frozenItems = null) {
+export function selectMeals(records, day, frozenItems = null, fill = false) {
   const local = records.filter(r => r.day === day);
   // Once sending starts, preserve the exact photo list and order across retries.
+  const used = new Set(frozenItems?.map(v => v.photoId));
   if (frozenItems) return frozenItems.map(i => {
     if (omittedSnack(i)) return null;
+    if (i.canReplace) { // 아직 PS.Fit에 올라가지 않은 끼니는 사진을 바꾸거나 글로 다시 적을 수 있다
+      const kept = local.find(r => r.id === i.photoId && r.meal === i.meal);
+      if (kept) return kept;
+      const next = local.filter(r => r.meal === i.meal && !used.has(r.id)).sort((a,b) => (a.takenAt || 0) - (b.takenAt || 0))[0];
+      if (next) { used.add(next.id); return next; }
+      return i.meal !== 'snack' && (fill || isNoteId(i.photoId)) ? noteEntry(day, i.meal) : null;
+    }
     if (i.state === 'removed') {
       const options = local.filter(r => r.meal === i.meal);
       if (options.length > 1) throw new Error('DUPLICATE_LOCAL_MEAL');
-      return options[0] || null;
+      return options[0] || (fill ? noteEntry(day, i.meal) : null);
     }
+    if (isNoteId(i.photoId)) return noteEntry(day, i.meal);
     return local.find(r => r.id === i.photoId && r.meal === i.meal) || null;
   });
   const meals = MEAL_IDS.map(meal => {
@@ -57,8 +72,12 @@ export function selectMeals(records, day, frozenItems = null) {
     return found[0] || null;
   });
   const snacks = local.filter(r => r.meal === 'snack').sort((a,b) => (a.takenAt || 0) - (b.takenAt || 0) || String(a.id).localeCompare(String(b.id)));
-  return [...meals, ...snacks.slice(0, SNACK_LIMIT)];
+  const photos = [...meals, ...snacks.slice(0, SNACK_LIMIT)];
+  // 사진이 한 장도 없는 날은 글만으로 보내지 않는다.
+  return fill && photos.some(Boolean) ? photos.map((p, i) => p || noteEntry(day, MEAL_IDS[i])) : photos;
 }
+// 글은 내용으로 지문을 만든다. 사진과 같은 방식으로 바뀌지 않았는지 확인한다.
+export const noteHash = text => photoHash(new Blob([text]));
 export async function photoHash(blob) {
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
   return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
@@ -81,35 +100,46 @@ export function validateStatus(value, accountId, day) {
       (value.absentRequestId != null && typeof value.absentRequestId !== 'string')) throw new Error('INVALID_STATUS');
   return value;
 }
-export function transferView({day, today, photos, status, pending, busy, phase, error, confirming, receipt}) {
+const amount = (photos, notes) => [photos ? `사진 ${photos}장` : '', notes ? `글 ${notes}개` : ''].filter(Boolean);
+export function transferView({day, today, photos, comments = [], status, pending, busy, phase, error, confirming, receipt}) {
+  const notes = photos.some(p => p?.note);
   const subject = day === today ? '오늘의 식단을' : '남겨 둔 식단을';
-  const base = { title: '식단 보내기', label: '사진 보내기', message: '사진을 보낸 뒤 최종 등록까지 마쳐 주세요', disabled: false, action: 'send' };
+  const base = { title: '식단 보내기', label: notes ? '식단 보내기' : '사진 보내기', message: `${notes ? '사진과 글을' : '사진을'} 보낸 뒤 최종 등록까지 마쳐 주세요`, disabled: false, action: 'send' };
   if (!recentMealDay(day, today)) return {...base, label:'최근 7일 식단만 보낼 수 있어요', disabled:true, action:'blocked', message:'오늘을 포함한 최근 7일의 식단만 보낼 수 있어요'};
   if (busy) return confirming
     ? {...base, title: 'PS.Fit에\n등록하고 있어요', disabled: true, label: '등록하고 있어요', message: ''}
     : phase === 'photos'
-      ? {...base, title:'사진을 보내고 있어요', disabled:true, label:'사진 보내는 중', message:'창을 닫지 말고 잠시 기다려 주세요'}
+      ? {...base, title:notes ? '식단을 보내고 있어요' : '사진을 보내고 있어요', disabled:true, label:notes ? '식단 보내는 중' : '사진 보내는 중', message:'창을 닫지 말고 잠시 기다려 주세요'}
       : {...base, disabled: true, label: '등록 여부 확인 중', message:''};
   if (error) return {...base, message: error, label: '다시 확인하기', action: 'refresh'};
   if (!status) return {...base, disabled: true, label: '식단 확인 중'};
   if (status.completed || receipt === 'completed') return {...base, title: '식단 등록 완료', label: '확인', action: 'close', message: '피드백은 PS.Fit에서 확인해 주세요'};
   if (status.completeUnknown) return {...base, title: '등록 결과를\n확인해 주세요', message: '최종 등록이 끝났는지 아직 확인하지 못했어요', label: '결과 확인하기', action: 'refresh'};
   if (status.eligible === false) return {...base, message: 'PS.Fit에 사진을 올릴 수 있는 날짜가 아니에요', label: '확인', action: 'close'};
-  if (status.conflicts.length) return {...base, title: '보내기 전에\n확인해 주세요', message: `${status.conflicts.map(m => (m === 'snack' ? '간식' : MEAL_NAMES[MEAL_IDS.indexOf(m)])).join('과 ')}에 이미 등록된 사진이 있어요`, label: '이미 등록된 식단이에요', disabled: true, action: 'blocked'};
+  if (status.conflicts.length) return {...base, title: '보내기 전에\n확인해 주세요', message: `${status.conflicts.map(m => (m === 'snack' ? '간식' : MEAL_NAMES[MEAL_IDS.indexOf(m)])).join('과 ')}에 이미 등록된 식단이 있어요`, label: '이미 등록된 식단이에요', disabled: true, action: 'blocked'};
   if ((pending && status.requestId !== pending.requestId && status.absentRequestId !== pending.requestId) || status.items.some(i => i.state === 'unknown')) {
-    return {...base, message: '전송 결과를 확인하고 있어요\n같은 사진은 다시 보내지 않아요', label: '결과 확인하기', action: 'refresh'};
+    return {...base, message: `전송 결과를 확인하고 있어요\n같은 ${notes ? '식단은' : '사진은'} 다시 보내지 않아요`, label: '결과 확인하기', action: 'refresh'};
   }
   if (allSent(status)) {
+    const sent = status.items.filter(i => !omittedSnack(i)), written = sent.filter(i => isNoteId(i.photoId)).length;
     const editable = status.items.some((_, i) => canRemove(status, i));
-    return {...base, title: confirming ? `${subject}\n등록할까요?` : editable ? '보낸 식단 확인' : '최종 등록만\n남았어요', label: confirming ? '등록 확정하기' : '최종 등록하기', message: confirming ? '확정해야 PS.Fit에 식단 등록이 완료돼요\n확정 후에는 사진을 추가로 보낼 수 없어요' : `사진 ${status.items.filter(i => !omittedSnack(i)).length}장을 확인한 뒤 등록을 확정해 주세요`, action: confirming ? 'complete' : 'confirm'};
+    if (written && written === sent.length) return {...base, title:'보낸 식단 확인', disabled:true, action:'blocked', label:'사진을 기다리고 있어요', message:'사진이 한 장은 있어야 등록할 수 있어요\n글을 하나 지우고 그 끼니 사진을 남겨 주세요'};
+    return {...base, title: confirming ? `${subject}\n등록할까요?` : editable ? '보낸 식단 확인' : '최종 등록만\n남았어요', label: confirming ? '등록 확정하기' : '최종 등록하기', message: confirming ? '확정해야 PS.Fit에 식단 등록이 완료돼요\n확정 후에는 사진을 추가로 보낼 수 없어요' : `${amount(sent.length - written, written).join('과 ')}${written ? '를' : '을'} 확인한 뒤 등록을 확정해 주세요`, action: confirming ? 'complete' : 'confirm'};
   }
   if (receipt === 'registered' && !status.items.some(i => i.state === 'removed')) return {...base, message:'사진 전송 후 최종 등록까지 마쳤는지 확인해 주세요', label:'결과 확인하기', action:'refresh'};
   if (status.requestId && pending?.requestId !== status.requestId) return {...base, message: '다른 기기에서 시작한 전송을 확인해 주세요', label: '결과 확인하기', action: 'refresh'};
   const missing = photos.map((p, i) => !p && status.items[i]?.state !== 'registered' && !omittedSnack(status.items[i]) ? transferMealName(i) : '').filter(Boolean);
   if (missing.length) return {...base, disabled: true, label: '사진을 기다리고 있어요', message: `${missing.join('과 ')} 사진을 남기면 보낼 수 있어요`};
+  const real = photos.some((p, i) => p && !p.note && !omittedSnack(status.items[i])) || status.items.some(i => i.state === 'registered' && !isNoteId(i.photoId));
+  if (!real) return {...base, disabled:true, action:'blocked', label:'사진을 기다리고 있어요', message:status.requestId ? '사진이 한 장은 있어야 보낼 수 있어요\n달력에서 비어 있는 끼니에 사진을 남겨 주세요' : '사진이 한 장은 있어야 보낼 수 있어요'};
+  const blank = photos.flatMap((p, i) => p?.note && status.items[i]?.state !== 'registered' && !comments[i] ? [i] : []);
+  if (blank.length) return {...base, action:'write', target:blank[0], label:`${transferMealName(blank[0])} 글로 적기`, message:`${blank.map(transferMealName).join(' · ')}은 사진 대신 글로 적어 주세요`};
   const orderIssue = mealBatchIssue(photos);
   if (orderIssue) return {...base, disabled:true, action:'blocked', label:'식사 시간을 확인해 주세요', message:`${orderIssue.message}\n${orderIssue.detail}`};
   const remaining = status.items.filter(i => i.state !== 'registered' && !omittedSnack(i));
+  if (status.requestId && photos.some((p, i) => p?.note && remaining.includes(status.items[i]))) {
+    return {...base, title:'식단 이어 보내기', label:remaining.length === 1 ? `${MEAL_NAMES[MEAL_IDS.indexOf(remaining[0].meal)]} 보내기` : '남은 식단 보내기', message:'이미 보낸 식단은 다시 보내지 않아요'};
+  }
   if (remaining.some(i => i.state === 'removed')) {
     const name = remaining.length === 1 ? MEAL_NAMES[MEAL_IDS.indexOf(remaining[0].meal)] : '남은';
     return {...base, title:'식단 이어 보내기', label:`${name} 사진${remaining.length === 1 ? '' : ' ' + remaining.length + '장'} 보내기`, message:'사진을 바꾸려면 달력에서 해당 끼니를 눌러 주세요\n이미 보낸 사진은 그대로 유지돼요'};

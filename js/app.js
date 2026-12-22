@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=189';
-import { readExifDate } from './exif.js?v=189';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=189';
-import * as db from './db.js?v=189';
-import { mealOrderIssue } from './meal-order.js?v=189';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=189';
-import { calendarCaption } from './calendar-copy.js?v=189';
-import { createBackup, readBackup } from './backup.js?v=189';
-import { RELEASES, APP_VERSION } from './releases.js?v=189';
-import { initMealTransfer } from './meal-transfer.js?v=189';
-import { createMealRelay } from './meal-relay.js?v=189';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=189';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=189';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=189';
+} from './format.js?v=190';
+import { readExifDate } from './exif.js?v=190';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=190';
+import * as db from './db.js?v=190';
+import { mealOrderIssue } from './meal-order.js?v=190';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=190';
+import { calendarCaption } from './calendar-copy.js?v=190';
+import { createBackup, readBackup } from './backup.js?v=190';
+import { RELEASES, APP_VERSION } from './releases.js?v=190';
+import { initMealTransfer } from './meal-transfer.js?v=190';
+import { createMealRelay } from './meal-relay.js?v=190';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, isBirthday, canSelectCalendarDay } from './calendar-stamps.js?v=190';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=190';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=190';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '189';
+const APP_BUILD = '190';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -350,6 +350,7 @@ function tick() {
     renderAll();
   }
   renderTodayCard(state.records.length > 0, state.todayKey); // 끼니가 바뀌면 오늘 카드 문구도
+  mealTransfer?.updateEntry(); // 저녁 6시가 되면 보내기 버튼도
 }
 
 /* ── 셔터 소리 · 스탬프 효과 ── */
@@ -1455,7 +1456,7 @@ function renderDay() {
   const isToday = key === dayKey(new Date());
   const main = list.filter((r) => MAIN_MEALS.includes(r.meal));
   const got = new Set(main.map((r) => r.meal));
-  mealTransfer?.updateEntry({day:key, ready:got.size === 3, photos:list.filter(r => [...MAIN_MEALS,'snack'].includes(r.meal)).map(r => r.id).join('|')});
+  mealTransfer?.updateEntry({day:key, full:got.size === 3, count:list.filter(r => DAY_SLOTS.includes(r.meal)).length, photos:list.filter(r => [...MAIN_MEALS,'snack'].includes(r.meal)).map(r => r.id).join('|')});
   const relative = ({오늘:'오늘', 어제:'어제', '2일 전':'그제', '3일 전':'엊그제', '4일 전':'4일 전', '5일 전':'5일 전', '6일 전':'6일 전', '7일 전':'일주일 전'})[relDay(d)] || '';
   const dayTag = birthday ? '일군이 생일' : relative;
   $('#day-title').innerHTML = `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth()+1}월 ${d.getDate()}일<small${dayTag ? '' : ' aria-hidden="true"'}>${dayTag}</small>`;

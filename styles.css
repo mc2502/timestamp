@@ -412,6 +412,17 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-photo { display: block; width: 100%; padding: 0; text-align: center; border-radius: 15px; }
 .transfer-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 15px; overflow: hidden; background: #edf3fa; color: var(--ink3); font-size: 12px; }
 .transfer-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.transfer-thumb.is-note { padding: 10px; background: #f3f6fa; }
+.transfer-thumb.is-note span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 13px; line-height: 18px; color: var(--ink2); word-break: keep-all; overflow-wrap: anywhere; }
+/* 휴지통 버튼이 글을 가리지 않게 */
+.transfer-meal:has(.transfer-remove) .transfer-thumb.is-note { padding-top: 38px; align-items: start; }
+.transfer-meal:has(.transfer-remove) .transfer-thumb.is-note span { -webkit-line-clamp: 2; }
+.transfer-thumb.is-blank { background: none; box-shadow: inset 0 0 0 1.5px var(--blue-ink); }
+.transfer-thumb.is-blank span { font-weight: 600; color: var(--blue-ink); }
+.transfer-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.transfer-quick button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #eef1f5; color: var(--ink2); font-size: 14px; font-weight: 600; }
+.transfer-quick button:active:not(:disabled) { background: #e2e7ee; }
+.transfer-quick button:disabled { opacity: .4; }
 .transfer-photo b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; }
 .transfer-photo b:empty { display: none; }
 .transfer-caption { display: block; margin-top: 4px; color: var(--ink3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -447,7 +458,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .transfer-context img { width: 76px; height: 76px; border-radius: 15px; object-fit: cover; }
 .transfer-context p { margin-top: 4px; color: var(--ink3); font-size: 13px; }
 .transfer-label { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
-.transfer-label span { color: var(--ink3); font-size: 12px; font-weight: 400; }
+.transfer-label .transfer-optional { color: var(--ink3); font-size: 12px; font-weight: 400; }
 #transfer-comment { display: block; width: 100%; min-height: 116px; resize: vertical; padding: 14px; border: 1px solid #e6edf4; border-radius: 14px; background: #edf3fa; font: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); margin-bottom: 20px; user-select: text; -webkit-user-select: text; }
 #transfer-comment:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .transfer-connection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--surface-inset); border: 1px solid var(--line); border-radius: 18px; }

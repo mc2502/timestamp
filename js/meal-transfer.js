@@ -1,6 +1,6 @@
-import { transferStore } from './meal-transfer-store.js?v=189';
-import { characterOf } from './characters.js?v=189';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView } from './meal-transfer-model.js?v=189';
+import { transferStore } from './meal-transfer-store.js?v=190';
+import { characterOf } from './characters.js?v=190';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash } from './meal-transfer-model.js?v=190';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
@@ -24,8 +24,9 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       </section>
       <section data-panel="comment" hidden>
         <h2 id="transfer-comment-title"></h2><div class="transfer-context"><img alt=""><div><b></b><p></p></div></div>
-        <label class="transfer-label" for="transfer-comment">코멘트 <span>선택</span></label>
+        <label class="transfer-label" for="transfer-comment"><span class="transfer-label-text"></span> <span class="transfer-optional">선택</span></label>
         <textarea id="transfer-comment" rows="3" maxlength="300" placeholder="예: 밥은 반 공기 먹었어요"></textarea>
+        <div class="transfer-quick" role="group" aria-label="자주 쓰는 글" hidden><button type="button">안 먹었어요</button><button type="button">사진을 못 찍었어요</button></div>
       </section>
       <section data-panel="remove" hidden>
         <h2 id="transfer-remove-title" tabindex="-1">PS.Fit에서 삭제할까요?</h2>
@@ -48,7 +49,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <dl>
           <dt>내 계정으로 연결해요</dt><dd>본인의 PS.Fit 아이디와 비밀번호로 연결하면 이 기기에서 계속 사용할 수 있어요.</dd>
           <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
-          <dt>아침·점심·저녁을 모두 채워요</dt><dd>고른 날짜에 세 끼 사진이 모두 있어야 식단 보내기가 켜져요. 간식 사진이 있으면 먼저 남긴 두 장(간식 1 · 2)까지 함께 보내요. 보내기 화면에서 사진마다 코멘트를 남길 수 있어요.</dd>
+          <dt>세 끼를 채우거나, 저녁 6시부터 보내요</dt><dd>아침·점심·저녁 사진이 모두 있으면 언제든 보낼 수 있어요. 오늘은 저녁 6시부터, 지난날은 언제든 사진이 한 장만 있어도 보낼 수 있고, 빈 끼니는 먹은 음식을 글로 적어 함께 보내요. 간식 사진이 있으면 먼저 남긴 두 장(간식 1 · 2)까지 함께 보내요. 보내기 화면에서 사진마다 코멘트를 남길 수 있어요.</dd>
           <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 처음 고른 사진 중 남은 것만 이어 보내요. 전송을 시작한 뒤 추가한 사진은 포함되지 않아요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
           <dt>보낸 사진을 지우려면</dt><dd>최종 등록 전에 ‘보낸 식단 확인’에서 사진 위 휴지통을 눌러요. PS.Fit에서만 사진과 코멘트가 삭제돼요. 세 끼 중 하나를 지웠다면 해당 사진을 다시 보내 주세요. 간식은 빼고 등록할 수 있어요.</dd>
           <dt>최종 등록까지 마쳐 주세요</dt><dd>사진을 보낸 다음 최종 등록을 확정해야 PS.Fit에 식단이 제출돼요. PS.Fit의 ‘피드백 요청하기’에 해당하며, 확정 후에는 사진을 추가로 보낼 수 없어요. 이후 피드백은 PS.Fit에서 확인해 주세요.</dd>
@@ -81,8 +82,12 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   }
   async function updateEntry(next = entryData, force = false) {
     if (!next) return;
-    const key = JSON.stringify([next.day, next.ready, next.photos, today(), api.connectionId?.()]);
+    const fill = canFillMeals(next.day, today());
+    next = {...next, fill, ready:next.full || (next.count > 0 && fill)};
+    const key = JSON.stringify([next.day, next.ready, !next.full && next.fill, next.photos, today(), api.connectionId?.()]);
     if (!force && key === entryKey) return;
+    // 보내는 중에 등록 여부를 또 물으면 서버가 둘 중 하나를 거절한다. 끝난 뒤에 확인한다.
+    if (data.busy && !force) { entryData = next; entryWaiting = true; return; }
     entryKey = key; entryData = next;
     const version = ++entryGeneration;
     if (!next.ready || !recentMealDay(next.day, today())) { paintEntry(); return; }
@@ -104,26 +109,31 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   const dateText = day => new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'}).format(new Date(`${day}T12:00:00`));
   function revoke() { urls.splice(0).forEach(URL.revokeObjectURL); }
   function photoURL(photo) { const url = URL.createObjectURL(photo.thumb || photo.blob); urls.push(url); return url; }
-  const isLocked = i => data.status?.items[i]?.state !== 'removed' && Boolean(data.pending || data.status?.items[i]?.state === 'registered');
+  // 서버가 작업을 받은 뒤에는 이미 올라갔거나 결과를 모르는 끼니만 잠근다. 받은 적이 없으면 아직 아무것도 보내지 않은 것이다.
+  const frozenItem = (status, i) => Boolean(status?.requestId) && status.items[i]?.state !== 'removed' && !status.items[i]?.canReplace;
+  const isLocked = i => frozenItem(data.status, i);
+  // Once the server holds this job, its rows are the truth, not our copy.
+  const settle = (pending, status) => status.requestId && (status.items.some(i => i.state === 'removed') || pending?.requestId === status.requestId)
+    ? {day:status.day, requestId:status.requestId, items:status.items.map(({meal,photoId,hash,comment}) => ({meal,photoId,hash,comment}))} : pending;
   // The server rotates the batch ID after a verified removal. Rebuild the
   // frozen list from that receipt, including when a delete response was lost.
   async function loadBatch(account, pending, status) {
-    if (status.items.some(i => i.state === 'removed')) {
-      pending = {day:status.day, requestId:status.requestId, items:status.items.map(({meal,photoId,hash,comment}) => ({meal,photoId,hash,comment}))};
-      await store.saveBatch(account.id, status.day, pending);
-    }
-    const photos = selectMeals(await records(), status.day, status.requestId ? status.items : pending?.items);
+    const settled = settle(pending, status);
+    if (settled !== pending) await store.saveBatch(account.id, status.day, pending = settled);
+    const photos = selectMeals(await records(), status.day, status.requestId ? status.items : null, canFillMeals(status.day, today()));
     const comments = await Promise.all(photos.map(async (photo, i) => {
       const item = status.items[i];
       if (item?.state === 'registered') {
-        if (photo && item.canRemove && await photoHash(photo.blob) !== item.hash) photos[i] = null;
+        if (photo && !photo.note && item.canRemove && await photoHash(photo.blob) !== item.hash) photos[i] = null;
         return item.comment;
       }
-      if (item?.state !== 'removed' && pending) return pending.items[i]?.comment || '';
-      return photo ? await store.draft(account.id, status.day, photo.id) || '' : '';
+      if (frozenItem(status, i)) return item.comment;
+      return photo ? localText(account.id, status.day, photo.id, pending) : '';
     }));
     return {account, pending, status, photos, comments};
   }
+  // 마지막에 적은 글이 먼저다. 이 기기에 없으면 보내려던 내용을 쓴다.
+  const localText = async (account, day, id, pending) => (await store.draft(account, day, id) ?? pending?.items.find(i => i.photoId === id)?.comment ?? '').trim();
   function close() {
     if (data.busy) return;
     $('#transfer-password').value = '';
@@ -145,15 +155,17 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     const next = index < 0 ? (e.shiftKey ? focusable.length - 1 : 0) : (index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
     focusable[next]?.focus();
   });
+  let entryWaiting = false;
   function currentReceipt() { return data.account ? store.receipt?.(data.account.id, data.day) : null; }
   function render() {
+    if (entryWaiting && !data.busy) { entryWaiting = false; queueMicrotask(() => updateEntry()); }
     const {panel = 'batch', account, day, photos = [], comments = [], status, busy, error} = data;
     for (const el of sheet.querySelectorAll('[data-panel]')) el.hidden = el.dataset.panel !== panel;
     $('.transfer-in').setAttribute('aria-labelledby', panel === 'batch' ? 'transfer-title' : `transfer-${panel}-title`);
     $('.transfer-close').disabled = Boolean(busy);
     $('.transfer-account').disabled = Boolean(busy);
     $('.transfer-account strong').textContent = account?.displayName || '연결하기';
-    const view = transferView({...data, today: today(), receipt:currentReceipt()}); data.action = view.action;
+    const view = transferView({...data, today: today(), receipt:currentReceipt()}); data.action = view.action; data.target = view.target;
     sheet.dataset.activePanel = panel;
     $('.transfer-footer').classList.toggle('has-error', Boolean(error));
     $('#transfer-title').textContent = view.title;
@@ -167,21 +179,25 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       if (omittedSnack(status?.items[i])) return null;
       const item = document.createElement('div'); item.className = 'transfer-meal';
       const button = document.createElement('button'); button.type = 'button'; button.className = 'transfer-photo';
-      button.disabled = !photo || Boolean(busy) || !account;
-      button.setAttribute('aria-label', `${transferMealName(i)} 사진 코멘트 ${isLocked(i) ? '보기' : '작성 및 수정'}`);
+      const written = photo ? Boolean(photo.note) : status?.items[i]?.state !== 'removed' && isNoteId(status?.items[i]?.photoId);
+      button.disabled = !photo || Boolean(busy) || !account || !status; // 등록 여부를 알기 전에는 글을 고치지 않는다
+      button.setAttribute('aria-label', `${transferMealName(i)} ${written ? '글' : '사진 코멘트'} ${isLocked(i) ? '보기' : '작성 및 수정'}`);
       const frame = document.createElement('span'); frame.className = 'transfer-thumb';
-      if (photo) { const img = document.createElement('img'); img.src = photoURL(photo); img.alt = ''; frame.append(img); }
+      if (written) {
+        frame.classList.add('is-note'); frame.classList.toggle('is-blank', Boolean(status) && !comments[i]);
+        const text = document.createElement('span'); text.textContent = comments[i] || (status ? '글로 적기' : ''); frame.append(text);
+      } else if (photo) { const img = document.createElement('img'); img.src = photoURL(photo); img.alt = ''; frame.append(img); }
       else frame.textContent = status?.items[i]?.state === 'registered' ? '전송한 사진' : '사진 없음';
       const label = document.createElement('b'); label.textContent = i < 3 ? transferMealName(i) : photos.length > 4 ? (snackCount === 1 ? transferMealName(i) : String(i - 2)) : '';
       button.append(frame, label);
-      if (comments[i]) { const text = document.createElement('span'); text.className = 'transfer-caption'; text.textContent = comments[i]; button.append(text); }
-      button.onclick = () => { editing = i; returnTo = 'batch'; data.panel = 'comment'; data.error = ''; render(); $('#transfer-comment').focus({preventScroll: true}); };
+      if (comments[i] && !written) { const text = document.createElement('span'); text.className = 'transfer-caption'; text.textContent = comments[i]; button.append(text); }
+      button.onclick = () => edit(i);
       item.append(button);
       const state = status?.items[i]?.state;
       if (editable && canRemove(status, i)) {
         const remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'transfer-remove'; remove.dataset.remove = String(i);
-        remove.setAttribute('aria-label', `${transferMealName(i)} 사진을 PS.Fit에서 삭제`);
+        remove.setAttribute('aria-label', `${transferMealName(i)} ${written ? '글을' : '사진을'} PS.Fit에서 삭제`);
         remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5.5 7l1 12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-12M10 10.5v6M14 10.5v6"/></svg>';
         remove.onclick = () => {
           if (data.busy || data.confirming || status !== data.status) return;
@@ -192,7 +208,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       }
       if (state && state !== 'empty' && !(state === 'registered' && allSent(status) && status.items.some(i => i.canRemove))) {
         const note = document.createElement('small');
-        note.textContent = ({registered: status.completed ? '등록 완료' : '전송됨', removed: '다시 보낼 사진', failed: '전송 실패', unknown: '결과 확인 중'})[state];
+        note.textContent = ({registered: status.completed ? '등록 완료' : '전송됨', removed: written ? '다시 보낼 글' : '다시 보낼 사진', failed: '전송 실패', unknown: '결과 확인 중'})[state];
         note.classList.toggle('is-unsent', state === 'removed');
         item.append(note);
       }
@@ -210,14 +226,21 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       strip.append(...meals.slice(3).filter(Boolean)); snacks.append(heading, strip); blocks.push(snacks);
     }
     $('.transfer-meals').replaceChildren(...blocks);
-    $('.transfer-photos-heading h3').textContent = status?.completed ? '등록한 사진' : status && allSent(status) ? '전송한 사진' : '보낼 사진';
-    $('.transfer-guide').textContent = busy ? '' : status?.items.some(i => i.state === 'removed' && i.meal !== 'snack') ? '사진을 눌러 코멘트 확인' : data.pending ? '사진을 눌러 코멘트 보기' : '사진을 눌러 코멘트 남기기';
+    $('.transfer-photos-heading h3').textContent = `${status?.completed ? '등록한' : status && allSent(status) ? '전송한' : '보낼'} ${photos.some(p => p?.note) ? '식단' : '사진'}`;
+    $('.transfer-guide').textContent = busy ? '' : photos.some(p => p?.note) ? (photos.some((p, i) => p?.note && !isLocked(i)) ? '눌러서 글 남기기' : '눌러서 내용 보기') : status?.items.some(i => i.state === 'removed' && i.meal !== 'snack') ? '사진을 눌러 코멘트 확인' : data.pending ? '사진을 눌러 코멘트 보기' : '사진을 눌러 코멘트 남기기';
     $('.transfer-primary').textContent = view.label;
     $('.transfer-primary').disabled = view.disabled;
     let message = view.message;
     if (panel === 'comment') {
-      $('#transfer-comment-title').textContent = `${transferMealName(editing)} 사진`;
-      $('.transfer-context img').src = photoURL(photos[editing]);
+      const note = Boolean(photos[editing]?.note), thumb = $('.transfer-context img');
+      $('#transfer-comment-title').textContent = `${transferMealName(editing)} ${note ? '식단' : '사진'}`;
+      thumb.hidden = note || !photos[editing];
+      if (thumb.hidden) thumb.removeAttribute('src'); else thumb.src = photoURL(photos[editing]);
+      $('.transfer-label-text').textContent = note ? '먹은 음식' : '코멘트';
+      $('.transfer-optional').textContent = note ? '사진 대신 글로 보내요' : '선택';
+      $('#transfer-comment').placeholder = note ? '예: 회사 근처 한식뷔페, 밥은 반 공기' : '예: 밥은 반 공기 먹었어요';
+      $('.transfer-quick').hidden = !note || isLocked(editing) || Boolean(busy);
+      queueMicrotask(paintQuick);
       $('.transfer-context b').textContent = `${account.displayName}의 식단`;
       $('.transfer-context p').textContent = dateText(day);
       $('#transfer-comment').value = comments[editing] || '';
@@ -228,14 +251,14 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       message = error;
     }
     if (panel === 'remove') {
-      const preview = $('.transfer-removal img'), photo = photos[editing];
-      preview.hidden = !photo;
-      if (photo) preview.src = photoURL(photo);
-      $('.transfer-removal b').textContent = `${transferMealName(editing)} 사진`;
+      const preview = $('.transfer-removal img'), photo = photos[editing], note = isNoteId(status?.items[editing]?.photoId);
+      preview.hidden = !photo || note;
+      if (!preview.hidden) preview.src = photoURL(photo);
+      $('.transfer-removal b').textContent = `${transferMealName(editing)} ${note ? '글' : '사진'}`;
       $('.transfer-removal p').textContent = `${dateText(day)} · ${account.displayName}`;
-      $('.transfer-impact').textContent = 'TimeStamp 원본은 그대로 남아요\n' + (editing < 3
+      $('.transfer-impact').textContent = (note ? 'PS.Fit에 올린 글만 지워요\n' : 'TimeStamp 원본은 그대로 남아요\n') + (editing < 3
         ? '최종 등록하려면 이 끼니를 다시 보내 주세요' : '이 간식은 빼고 최종 등록할 수 있어요');
-      $('.transfer-primary').textContent = busy ? '삭제하고 있어요' : comments[editing] ? '사진과 코멘트 삭제' : '사진 삭제';
+      $('.transfer-primary').textContent = busy ? '삭제하고 있어요' : note ? '글 삭제' : comments[editing] ? '사진과 코멘트 삭제' : '사진 삭제';
       $('.transfer-primary').disabled = Boolean(busy);
       message = '';
     }
@@ -261,6 +284,12 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     $('.transfer-message').hidden = !message;
     setPhrases($('.transfer-message'), message || '');
   }
+  // 직접 적은 글이 있으면 자주 쓰는 글로 덮어쓰지 않는다.
+  function paintQuick() {
+    const quick = [...sheet.querySelectorAll('.transfer-quick button')], value = $('#transfer-comment').value.trim();
+    for (const b of quick) b.disabled = Boolean(value) && !quick.some(q => q.textContent === value);
+  }
+  function edit(i) { if (!data.status || data.busy) return; editing = i; returnTo = 'batch'; data.panel = 'comment'; data.error = ''; render(); $('#transfer-comment').focus({preventScroll: true}); }
   async function authenticate() {
     const account = await api.account();
     if (!account || typeof account.id !== 'string' || !account.id || typeof account.displayName !== 'string') throw new Error('AUTH');
@@ -277,7 +306,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         const local = await records();
         if (generation !== version) return;
         // Remote lookup failure must not make saved local photographs disappear.
-        data.photos = selectMeals(local, data.day, data.pending?.items || (data.status?.requestId ? data.status.items : null));
+        data.photos = selectMeals(local, data.day, data.pending?.items || (data.status?.requestId ? data.status.items : null), canFillMeals(data.day, today()));
         render();
       }
       const account = await authenticate();
@@ -285,6 +314,10 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       data.account = account; // 식단 조회가 실패해도 이미 확인한 연결 계정은 유지한다.
       if (data.panel === 'account' && returnTo !== 'batch') return;
       const pending = await store.batch(account.id, data.day);
+      // PS.Fit을 읽지 못해도 이 기기에 적어 둔 글은 그대로 보여 준다.
+      const local = await Promise.all(data.photos.map(p => p ? localText(account.id, data.day, p.id, pending) : ''));
+      if (generation !== version) return;
+      if (!data.status) { data.comments = local; render(); }
       const status = validateStatus(await api.inspect(data.day, pending?.requestId), account.id, data.day);
       const batch = await loadBatch(account, pending, status);
       if (generation !== version) return;
@@ -313,14 +346,14 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     render(); openSheet(sheet); $('.transfer-body').scrollTop = 0; await refresh();
   }
   async function saveComment() {
-    if (isLocked(editing)) { close(); return; }
+    if (!data.status || isLocked(editing)) { close(); return; }
     const value = $('#transfer-comment').value.trim();
     if (value.length > 300) { data.error = '코멘트는 300자까지 남길 수 있어요'; render(); return; }
     const photo = data.photos[editing], account = data.account;
     data.busy = true; data.error = ''; render(); beginWork();
     try {
       await authenticate();
-      const current = (await records()).find(p => p.day === data.day && p.id === photo.id);
+      const current = photo.note ? photo : (await records()).find(p => p.day === data.day && p.id === photo.id);
       if (!current || current.id !== photo.id) throw new Error('PHOTO_CHANGED');
       await store.saveDraft(account.id, data.day, photo.id, value);
       data.comments[editing] = value; data.panel = 'batch';
@@ -338,33 +371,36 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     try {
       if (!recentMealDay(data.day, today())) throw new Error('DAY_EXPIRED');
       await authenticate();
-      const pending = await store.batch(data.account.id, data.day);
-      const status = validateStatus(await api.inspect(data.day, pending?.requestId), data.account.id, data.day);
+      const saved = await store.batch(data.account.id, data.day);
+      const status = validateStatus(await api.inspect(data.day, saved?.requestId), data.account.id, data.day), pending = settle(saved, status);
       if ((data.status?.requestId && status.requestId !== data.status.requestId) || status.requestId && status.requestId !== pending?.requestId) throw new Error('PHOTO_CHANGED');
-      const photos = selectMeals(await records(), data.day, status.requestId ? status.items : pending?.items);
+      const photos = selectMeals(await records(), data.day, status.requestId ? status.items : null, canFillMeals(data.day, today()));
       if (photos.length !== data.photos.length || photos.some((p, i) => status.items[i]?.state !== 'registered' && p?.id !== data.photos[i]?.id)) throw new Error('PHOTO_CHANGED');
-      Object.assign(data, {status, pending, photos});
+      Object.assign(data, await loadBatch(data.account, saved, status)); // 이미 올라간 끼니는 PS.Fit에 있는 글 그대로 보여 준다
       rememberEntry(status);
       if (transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).action !== 'send' || transferView({...data, busy: false, today: today(), receipt:currentReceipt()}).disabled) return;
       const items = await Promise.all(photos.map(async (photo, i) => {
         const current = status.items[i];
         if (current?.state === 'registered' || omittedSnack(current)) return pending.items[i];
-        const hash = await photoHash(photo.blob);
-        const frozen = pending && current?.state !== 'removed';
+        const frozen = frozenItem(status, i);
+        const text = frozen ? pending.items[i].comment : await localText(data.account.id, data.day, photo.id, pending);
+        if (photo.note && !text) throw new Error('PHOTO_CHANGED');
+        const hash = photo.note ? await noteHash(text) : await photoHash(photo.blob);
         if (frozen && (pending.items[i].photoId !== photo.id || pending.items[i].hash !== hash)) throw new Error('PHOTO_CHANGED');
-        return {meal: i < 3 ? MEAL_IDS[i] : 'snack', photoId: photo.id, hash, comment: frozen ? pending.items[i].comment : (await store.draft(data.account.id, data.day, photo.id) || '').trim()};
+        return {meal: i < 3 ? MEAL_IDS[i] : 'snack', photoId: photo.id, hash, comment: text};
       }));
       const batch = {requestId: pending?.requestId || crypto.randomUUID(), day: data.day, items};
       // Persist BEFORE any write. A lost response keeps this same request ID.
       await store.saveBatch(data.account.id, data.day, batch); data.pending = batch;
       data.comments = batch.items.map(i => i.comment);
-      const uploads = photos.filter((p, i) => status.items[i]?.state !== 'registered' && !omittedSnack(status.items[i])).map(p => ({photoId: p.id, blob: p.blob}));
+      const uploads = photos.filter((p, i) => !p?.note && status.items[i]?.state !== 'registered' && !omittedSnack(status.items[i])).map(p => ({photoId: p.id, blob: p.blob}));
       // This is an identity precondition, never an authorization selector: the
       // relay must reject it if the signed-in account changed in another tab.
       data.status = validateStatus(await api.send({...batch, accountId: data.account.id}, uploads), data.account.id, data.day);
       if (data.status.requestId !== batch.requestId) throw new Error('INVALID_STATUS');
       rememberEntry(data.status);
     } catch (err) {
+      data.status = null; // 결과를 다시 읽기 전에는 글을 고치지 않는다
       data.error = err.message === 'DAY_EXPIRED' ? '오늘을 포함한 최근 7일의 식단만 보낼 수 있어요' : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요. 기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요. 다시 보내기 전에 결과를 확인해 주세요';
     } finally { data.busy = false; render(); endWork(); }
   }
@@ -432,10 +468,13 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     }
     if (data.action === 'refresh') return refresh();
     if (data.action === 'send') return send();
+    if (data.action === 'write') return edit(data.target);
     if (data.action === 'confirm') { data.confirming = true; render(); return; }
     if (data.action === 'complete') return complete();
     close();
   };
+  for (const b of sheet.querySelectorAll('.transfer-quick button')) b.onclick = () => { $('#transfer-comment').value = b.textContent; paintQuick(); };
+  $('#transfer-comment').addEventListener('input', paintQuick);
   $('.transfer-account').onclick = () => { returnTo = 'batch'; data.panel = 'account'; render(); };
   $('.transfer-login').onsubmit = e => { e.preventDefault(); $('.transfer-primary').click(); };
   $('.transfer-disconnect').onclick = async () => {
