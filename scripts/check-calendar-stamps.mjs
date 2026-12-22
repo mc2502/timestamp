@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignCompletionStamps, calendarStamp, COMPLETION_STAMPS, isBirthday, canSelectCalendarDay } from '../js/calendar-stamps.js';
+import { assignCompletionStamps, calendarStamp, COMPLETION_STAMPS, isBirthday, festivalOf, canSelectCalendarDay } from '../js/calendar-stamps.js';
 
 import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf } from '../js/characters.js';
 
@@ -42,16 +42,20 @@ test('저장값이 없거나 손상돼도 복구하고 미완성 표정은 날�
   assert.equal(first.src,characterOf(first.who).calendar.miss);
 });
 
-test('미래 날짜는 생일만 열리고 12월 11일은 매년 같다', () => {
+test('미래 날짜는 생일과 크리스마스만 열리고 매년 같다', () => {
   for (const year of [2026,2027,2028]) {
     const today = `${year}-12-01`;
     assert.ok(isBirthday(`${year}-12-11`));
     assert.ok(canSelectCalendarDay(`${year}-12-11`, today));
+    assert.equal(festivalOf(`${year}-12-11`), 'birthday');
+    assert.equal(festivalOf(`${year}-12-25`), 'christmas');
+    assert.ok(canSelectCalendarDay(`${year}-12-25`, today));
     assert.ok(canSelectCalendarDay(`${year}-11-30`, today));
     assert.ok(canSelectCalendarDay(today, today));
-    for (const date of [`${year}-12-10`, `${year}-12-12`, `${year+1}-01-01`, '2026-02-31', '12-11']) {
+    for (const date of [`${year}-12-10`, `${year}-12-12`, `${year}-12-24`, `${year}-12-26`, `${year+1}-01-01`, '2026-02-31', '12-11']) {
       assert.equal(canSelectCalendarDay(date, today), false);
       assert.equal(isBirthday(date), false);
+      assert.equal(festivalOf(date), null);
     }
   }
 });
@@ -61,15 +65,15 @@ test('생일 도장도 저장된 캐릭터와 완료 여부를 유지하며 다�
   for (let i=0;i<COMPLETION_STAMPS.length;i++) {
     const stamp=calendarStamp(key,true,{[key]:i},undefined,CHARACTER_IDS);
     assert.equal(stamp.who,COMPLETION_STAMPS[i].who);
-    assert.equal(stamp.birthday,true);
+    assert.equal(stamp.festival,'birthday');
     assert.match(stamp.src,new RegExp(`/birthday/${stamp.who}-stamp-v1.png$`));
     assert.equal(calendarStamp('2026-12-10',true,{'2026-12-10':i},undefined,CHARACTER_IDS),COMPLETION_STAMPS[i]);
   }
   const missed=calendarStamp(key,false,{});
   assert.equal(missed.face,'incomplete');
-  assert.equal(missed.birthday,true);
+  assert.equal(missed.festival,'birthday');
   assert.deepEqual(calendarStamp(key,false,{}),missed);
-  assert.equal(calendarStamp('2026-12-12',false,{}).birthday,undefined);
+  assert.equal(calendarStamp('2026-12-12',false,{}).festival,undefined);
   assert.deepEqual(assignCompletionStamps([],{}),{});
 });
 
@@ -81,4 +85,16 @@ test('새로 열 때 생일 도장만 선택한 친구로 바뀌며 저장된 �
     assert.equal(calendarStamp('2026-12-10',true,saved,who).who,'odung');
   }
   assert.deepEqual(saved,{'2026-12-10':0,'2026-12-11':0});
+});
+
+test('크리스마스 도장은 지금 친구의 산타이고 저장값과 다른 날은 그대로다', () => {
+  const saved={'2026-12-24':0,'2026-12-25':0};
+  for(const who of CHARACTER_IDS) for(const full of [true,false]) {
+    const stamp=calendarStamp('2026-12-25',full,saved,who);
+    assert.equal(stamp.who,who);
+    assert.equal(stamp.festival,'christmas');
+    assert.match(stamp.src,new RegExp(`/variants/${who}-santa-v1.png$`));
+  }
+  assert.equal(calendarStamp('2026-12-24',true,saved,'samgun').festival,undefined);
+  assert.deepEqual(saved,{'2026-12-24':0,'2026-12-25':0});
 });

@@ -24,6 +24,7 @@ export const CHARACTERS = [
     album: 'assets/art/album/odung.png', // 카메라를 길게 누르면 뜨는 ‘앨범에서 고르기’
     send: 'assets/art/send/odung-v1.png', // 식단 보내기
     cake: 'assets/art/birthday/odung-cake-v1.png', // 생일 밥상
+    santa: 'assets/art/variants/odung-santa-v1.png', // 크리스마스 밥상 · 달력 도장 · 축하 카드
     meal: mealArt('odung'), // 밥상 카드: 아침 · 점심 · 저녁 · 간식 · 다 먹음
     calendar: { // 달력 도장
       smile: 'assets/art/calendar/odung-complete-smile-v4.png',
@@ -45,6 +46,7 @@ export const CHARACTERS = [
     album: 'assets/art/album/perpeng.png',
     send: 'assets/art/send/perpeng-v1.png',
     cake: 'assets/art/birthday/perpeng-cake-v1.png',
+    santa: 'assets/art/variants/perpeng-santa-v1.png',
     meal: mealArt('perpeng'),
     calendar: {
       smile: 'assets/art/calendar/perpeng-complete-smile-v2.png',
@@ -64,6 +66,7 @@ export const CHARACTERS = [
     album: 'assets/art/album/samgun.png',
     send: 'assets/art/send/samgun-v1.png',
     cake: 'assets/art/birthday/samgun-cake-v1.png',
+    santa: 'assets/art/variants/samgun-santa-v1.png',
     meal: mealArt('samgun'),
     calendar: {
       smile: 'assets/art/calendar/samgun-complete-smile-v1.png',

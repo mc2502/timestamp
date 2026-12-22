@@ -1,4 +1,4 @@
-import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=191';
+import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=192';
 
 const stampOf = (who, face) => ({who, face, src: characterOf(who).calendar[face]});
 // 저장한 번호의 뜻을 유지하려면 기존 순서를 바꾸지 않고 새 도장을 뒤에 추가한다.
@@ -30,13 +30,17 @@ const isVariant = i => Number.isInteger(i) && i >= 0 && i < COMPLETION_STAMPS.le
 
 // 생일은 매년 같은 날짜. 미리 구경해도 실제 식사 완료 기록에는 영향을 주지 않는다.
 export const isBirthday = key => isDay(key) && key.slice(5) === '12-11';
-export const canSelectCalendarDay = (key, today) => isDay(key) && isDay(today) && (key <= today || isBirthday(key));
+export const isChristmas = key => isDay(key) && key.slice(5) === '12-25';
+// 기념일: 생일 · 크리스마스. 아닌 날은 null
+export const festivalOf = key => isBirthday(key) ? 'birthday' : isChristmas(key) ? 'christmas' : null;
+export const canSelectCalendarDay = (key, today) => isDay(key) && isDay(today) && (key <= today || festivalOf(key) !== null);
 
-function birthdayStamp(key, stamp, birthdayFamily) {
-  const who = isCharacter(birthdayFamily) ? birthdayFamily : stamp.who;
-  return isBirthday(key)
-    ? {...stamp, who, birthday: true, src: characterOf(who).calendar.birthday}
-    : stamp;
+function festivalStamp(key, stamp, family) {
+  const festival = festivalOf(key);
+  if (!festival) return stamp;
+  const who = isCharacter(family) ? family : stamp.who;
+  const friend = characterOf(who);
+  return {...stamp, who, festival, src: festival === 'birthday' ? friend.calendar.birthday : friend.santa};
 }
 
 // 실제 완료한 날 사이에서 적게 나온 도장을 먼저 고른다. 날짜를 추가하거나 지워도
@@ -64,14 +68,14 @@ export function assignCompletionStamps(days, previous = {}, enabled) {
 }
 
 // 예전에 받은 도장의 친구를 지금 고르지 않았으면, 같은 표정의 고른 친구 도장으로 보여 준다(저장값은 그대로).
-export function calendarStamp(key, complete, assignments, birthdayFamily, enabled) {
+export function calendarStamp(key, complete, assignments, family, enabled) {
   const who = shown(enabled);
   if (complete) {
     const i = assignments[key];
     const stamp = COMPLETION_STAMPS[isVariant(i) ? i : Math.floor(dayHash(key) * COMPLETION_STAMPS.length)];
     const mine = who.includes(stamp.who) ? stamp : stampOf(who[Math.floor(dayHash(`${key}:who`) * who.length)], stamp.face);
-    return birthdayStamp(key, mine, birthdayFamily);
+    return festivalStamp(key, mine, family);
   }
   const pick = who[Math.floor(dayHash(`${key}:incomplete`) * who.length)];
-  return birthdayStamp(key, {who: pick, face:'incomplete', src: characterOf(pick).calendar.miss}, birthdayFamily);
+  return festivalStamp(key, {who: pick, face:'incomplete', src: characterOf(pick).calendar.miss}, family);
 }
