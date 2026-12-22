@@ -14,7 +14,7 @@ test('모든 캐릭터의 그림이 빠짐없이 있다', () => {
   for (const c of CHARACTERS) {
     for (const key of ['face', 'hero', 'empty', 'album', 'send', 'cake', 'santa']) assert.ok(exists(c[key]), `${c.id} ${key}: ${c[key]}`);
     for (const [meal, src] of Object.entries(c.meal)) assert.ok(exists(src), `${c.id} meal ${meal}`);
-    for (const face of ['smile', 'wink', 'miss', 'birthday']) assert.ok(exists(c.calendar[face]), `${c.id} calendar ${face}`);
+    for (const face of ['smile', 'wink', 'miss', 'birthday', 'christmas']) assert.ok(exists(c.calendar[face]), `${c.id} calendar ${face}`);
     assert.ok(c.poses.length >= 2 && c.poses.every(exists), `${c.id} poses`);
     assert.equal(new Set(c.foods).size, 13, `${c.id} foods`);
     for (const food of c.foods) assert.ok(exists(`assets/art/fill/${c.id}-${food}-v1.png`), `${c.id} fill ${food}`);

@@ -332,6 +332,20 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .festival-card h2 { margin: 0; color: #5e4153; font-size: 28px; line-height: 1.3; letter-spacing: -.045em; font-weight: 750; }
 .festival-friends { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 132px; margin: 18px -10px 4px; }
 .festival-friends img { display: block; flex: 1; min-width: 0; width: 0; height: 132px; object-fit: contain; }
+/* 선물 상자: 친구들 자리 위에 떠 있다가, 누르면 살짝 부풀며 사라지고 친구들이 나온다 */
+.festival-stage { position: relative; }
+.festival-gift { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; padding: 0; background: none; animation: gift-arrive .7s .2s ease-out both; }
+.festival-gift img { display: block; width: 100%; height: 100%; }
+.festival-gift[hidden] { display: none; }
+.festival-gift:active img { transform: scale(.96); }
+.festival-surprise:is([data-phase="gift"], [data-phase="opening"]) .festival-friends { visibility: hidden; }
+.festival-surprise[data-phase="opening"] .festival-gift { animation: gift-open .26s ease-in both; }
+.festival-surprise[data-festival="christmas"][data-phase="open"] .festival-friends img { animation: friend-pop .42s ease-out both; }
+.festival-surprise[data-festival="christmas"][data-phase="open"] .festival-friends img:nth-child(2) { animation-delay: .08s; }
+.festival-surprise[data-festival="christmas"][data-phase="open"] .festival-friends img:nth-child(3) { animation-delay: .16s; }
+@keyframes gift-arrive { 0% { transform: rotate(0); } 20% { transform: rotate(-6deg); } 45% { transform: rotate(5deg); } 70% { transform: rotate(-3deg); } 100% { transform: rotate(0); } }
+@keyframes gift-open { 40% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes friend-pop { 0% { transform: translateY(26px) scale(.6); opacity: 0; } 65% { transform: translateY(-5px) scale(1.05); opacity: 1; } 100% { transform: none; opacity: 1; } }
 .festival-note { margin: 10px 0 24px; color: #7a6874; font-size: 15px; line-height: 1.65; letter-spacing: -.02em; }
 .festival-thanks { display: grid; place-items: center; width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 16px; background: #f0e0e9; color: #80566e; font-size: 16px; font-weight: 700; text-align: center; }
 .festival-surprise button:focus-visible { outline-color: #b987a0; }
@@ -349,7 +363,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .festival-surprise[data-festival="christmas"] .festival-confetti i { width: 9px; height: 9px; border-radius: 50%; animation-duration: 2.6s; }
 @keyframes festival-arrive { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes festival-confetti { 0% { opacity: 0; transform: translateY(0) rotate(0); } 12% { opacity: .8; } 85% { opacity: .55; } 100% { opacity: 0; transform: translateY(420px) rotate(var(--turn)); } }
-.festival-surprise.is-still .festival-card { animation: none; }
+.festival-surprise.is-still :is(.festival-card, .festival-gift, .festival-friends img) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .festival-card, .festival-confetti i { animation: none; } }
 @media (max-height: 620px) { .festival-card { padding-top: 25px; padding-bottom: 20px; } .festival-friends, .festival-friends img { height: 125px; } .festival-card h2 { font-size: 26px; } .festival-note { margin-bottom: 16px; } }
 /* 네 끼를 다 담은 날: 식단 보내기 권하기 */
@@ -1034,9 +1048,6 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .day-seal img { display: block; width: 28px; height: 28px; max-width: none; object-fit: contain; }
 .day-seal.is-miss { opacity: .42; }
 .day-seal.is-festive.is-miss { filter: grayscale(1); }
-/* 산타 도장은 전신 그림이라 조금 키우고, 아직 채우기 전에는 회색 대신 연한 색으로 보여 준다 */
-.day.is-christmas .day-seal img { transform: scale(1.16); }
-.day.is-christmas .day-seal.is-preview { filter: none; opacity: .6; }
 .day.is-birthday .num { color: #78628a; }
 .day.is-birthday[aria-pressed="true"] { --day-fill: #eee5f3; }
 .day.is-birthday[aria-pressed="true"] .num { color: #6a537e; }

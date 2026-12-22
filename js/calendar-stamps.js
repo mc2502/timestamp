@@ -1,4 +1,4 @@
-import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=193';
+import { CHARACTER_IDS, DEFAULT_CHARACTERS, characterOf, isCharacter } from './characters.js?v=194';
 
 const stampOf = (who, face) => ({who, face, src: characterOf(who).calendar[face]});
 // 저장한 번호의 뜻을 유지하려면 기존 순서를 바꾸지 않고 새 도장을 뒤에 추가한다.
@@ -41,7 +41,7 @@ function festivalStamp(key, stamp, family) {
   if (!festival) return stamp;
   const who = isCharacter(family) ? family : stamp.who;
   const friend = characterOf(who);
-  return {...stamp, who, festival, src: festival === 'birthday' ? friend.calendar.birthday : friend.santa};
+  return {...stamp, who, festival, src: festival === 'birthday' ? friend.calendar.birthday : friend.calendar.christmas};
 }
 
 // 실제 완료한 날 사이에서 적게 나온 도장을 먼저 고른다. 날짜를 추가하거나 지워도

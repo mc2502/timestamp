@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=193';
-import { readExifDate } from './exif.js?v=193';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=193';
-import * as db from './db.js?v=193';
-import { mealOrderIssue } from './meal-order.js?v=193';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=193';
-import { calendarCaption } from './calendar-copy.js?v=193';
-import { createBackup, readBackup } from './backup.js?v=193';
-import { RELEASES, APP_VERSION } from './releases.js?v=193';
-import { initMealTransfer } from './meal-transfer.js?v=193';
-import { createMealRelay } from './meal-relay.js?v=193';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=193';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=193';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=193';
+} from './format.js?v=194';
+import { readExifDate } from './exif.js?v=194';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=194';
+import * as db from './db.js?v=194';
+import { mealOrderIssue } from './meal-order.js?v=194';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=194';
+import { calendarCaption } from './calendar-copy.js?v=194';
+import { createBackup, readBackup } from './backup.js?v=194';
+import { RELEASES, APP_VERSION } from './releases.js?v=194';
+import { initMealTransfer } from './meal-transfer.js?v=194';
+import { createMealRelay } from './meal-relay.js?v=194';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=194';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=194';
+import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=194';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '193';
+const APP_BUILD = '194';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1027,10 +1027,12 @@ function hideToast() {
 // cards: 그 끼니 사진을 남긴 뒤 뜨는 깜짝 카드. theme: 색(styles.css의 .is-<theme>)
 const CHRISTMAS_LOOK = {
   theme: 'christmas',
-  mark: 'assets/art/christmas/tree-mark-v1.svg',
+  mark: 'assets/art/christmas/tree-mark-v1.png',
   pose: (who) => who.santa,
-  dish: null, // 그릇은 평소 그림 그대로
-  friend: (who) => who.santa,
+  dish: (meal) => `assets/art/christmas/slot-${meal}-v1.png`,
+  friend: (who, meal) => `assets/art/christmas/${meal}-${who.id}-v1.png`,
+  // 카드보다 먼저 뜨는 선물 상자. 누르면 친구들이 나온다
+  gift: (meal) => ({ src: `assets/art/christmas/gift-${meal}-v1.png`, title: [`${mealLabel(meal)} 먹은 닌겐`, '선물 받아라'], note: '상자를 톡 눌러 봐요' }),
   seen: (meal) => `christmas-${meal}`,
   colors: ['#c3d9ec', '#d5e4f1', '#e9c3c5', '#bcd6c4'], // 눈송이
 };
@@ -1049,6 +1051,7 @@ const FESTIVALS = {
   },
   eve: {
     ...CHRISTMAS_LOOK,
+    mark: 'assets/art/christmas/tree-mark-eve-v1.png', // 이브는 달이 뜬 트리, 당일은 별이 달린 트리
     tag: '크리스마스 이브', preview: '크리스마스 이브 미리보기', soon: '양말 준비해라 닌겐', say: '산타 출근 준비 중',
     date: '12월 24일',
     cards: {
@@ -1072,6 +1075,7 @@ const FESTIVALS = {
 // 기념일 당일의 저장 성공 뒤에만, 카드마다 한 번. 다시 열기·지난날 채우기·저장 실패에는 나오지 않는다.
 // 축하 화면에 문제가 있어도 이미 끝난 사진 저장을 실패로 안내하지 않는다.
 const festivalShown = new Set();
+let giftTimer = 0;
 let offerAfterFestival = null; // 축하 카드를 닫은 뒤 식단 보내기를 권할 날
 function showFestivalSurprise(record) {
   const today = dayKey(new Date());
@@ -1086,26 +1090,58 @@ function showFestivalSurprise(record) {
     const sheet = $('#festival-surprise');
     sheet.dataset.festival = festival.theme;
     $('#festival-date').textContent = festival.date;
-    $('#festival-title').replaceChildren(card.title[0], document.createElement('br'), card.title[1]);
-    $('#festival-note').textContent = card.note;
+    const say = ({ title, note }) => {
+      $('#festival-title').replaceChildren(title[0], document.createElement('br'), title[1]);
+      $('#festival-note').textContent = note;
+    };
     // 축하 카드에는 설정에서 고른 친구와 관계없이 세 친구가 모두 함께한다.
     $('#festival-friends').replaceChildren(...[ART.odung, ART.samgun, ART.perpeng].map(who => {
       const image = new Image();
-      image.src = festival.friend(who);
+      image.src = festival.friend(who, record.meal);
       image.alt = '';
       image.width = image.height = 144; return image;
     }));
     const animate = settings.effects && !reducedMotion();
     sheet.classList.toggle('is-still', !animate);
-    $('#festival-confetti').replaceChildren(...Array.from({length: animate ? 20 : 0}, (_, i) => {
+    const celebrate = () => $('#festival-confetti').replaceChildren(...Array.from({length: animate ? 20 : 0}, (_, i) => {
       const piece = document.createElement('i');
       piece.style.cssText = `--x:${(i * 37) % 100}%;--delay:${(i % 5) * .09}s;--turn:${i % 2 ? 230 : -190}deg;--color:${festival.colors[i % 4]}`;
       return piece;
     }));
+    // 선물 상자가 있으면 상자부터. 상자나 아래 버튼을 누르면 열린다
+    const gift = festival.gift?.(record.meal);
+    const box = $('#festival-gift'), ok = $('#festival-ok');
+    const reveal = () => {
+      if (sheet.hidden && gift) return;
+      sheet.dataset.phase = 'open';
+      box.hidden = true;
+      ok.textContent = '확인';
+      say(card);
+      celebrate();
+    };
+    clearTimeout(giftTimer);
+    if (gift) {
+      sheet.dataset.phase = 'gift';
+      $('#festival-confetti').replaceChildren();
+      $('img', box).src = gift.src;
+      box.hidden = false;
+      ok.textContent = '열어 보기';
+      say(gift);
+      const open = (e) => {
+        if (sheet.dataset.phase === 'open') return; // 연 뒤의 아래 버튼은 닫기
+        e.stopPropagation();
+        if (sheet.dataset.phase === 'opening') return;
+        sheet.dataset.phase = 'opening';
+        ok.focus({ preventScroll: true, focusVisible: false }); // 상자가 사라져도 포커스를 잃지 않게
+        if (animate) giftTimer = setTimeout(reveal, 260); else reveal();
+      };
+      box.onclick = open; ok.onclick = open;
+    } else { box.onclick = ok.onclick = null; reveal(); }
     offerAfterFestival = null;
     sheet.onRequestClose = () => {
       const day = offerAfterFestival;
       offerAfterFestival = null;
+      clearTimeout(giftTimer);
       closeSheet(sheet);
       if (day) try { offerMealSend(day); } catch { /* 사진은 이미 남겼다 */ }
     };
@@ -1546,12 +1582,12 @@ function renderDay() {
   const markup = MAIN_MEALS.map((m) => {
     const items = list.filter((r) => r.meal === m);
     return items.length ? filled(m, items[0], items.length - 1)
-      : empty(m, festival?.dish ? festival.dish(m) : `assets/art/slot/${m}.png`);
+      : empty(m, festival ? festival.dish(m) : `assets/art/slot/${m}.png`);
   }).join('')
     // 간식은 하루 두 칸까지: 사진마다 한 칸, 두 장이 안 되면 뒤에 빈 간식 칸 하나 (첫 칸 디저트 컵 · 둘째 칸 쿠키 병).
     // 간식 칸이 하나뿐이면 ‘간식’, 두 칸이면 ‘간식 1’ · ‘간식 2’
     + snacks.map((r, i) => filled('snack', r, 0, snackSlots > 1 ? `간식 ${i + 1}` : '간식')).join('')
-    + (snacks.length < SNACK_MAX ? empty('snack', festival?.dish ? festival.dish('snack') : `assets/art/slot/${snacks.length ? 'snack-2' : 'snack'}.png`, snacks.length ? `간식 ${snacks.length + 1}` : '간식') : '');
+    + (snacks.length < SNACK_MAX ? empty('snack', festival ? festival.dish('snack') : `assets/art/slot/${snacks.length ? 'snack-2' : 'snack'}.png`, snacks.length ? `간식 ${snacks.length + 1}` : '간식') : '');
   // 시계 갱신이나 다른 탭의 갱신만으로 스와이프 위치·포커스를 잃지 않게 한다.
   if (markup !== daySlotsMarkup) { rail.innerHTML = markup; daySlotsMarkup = markup; }
   if (!sameDay || rail.scrollLeft !== daySlotsScroll) restoreDaySlotsScroll();

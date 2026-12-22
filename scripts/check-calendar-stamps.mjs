@@ -95,7 +95,7 @@ test('크리스마스 도장은 지금 친구의 산타이고 저장값과 다�
     const stamp=calendarStamp('2026-12-25',full,saved,who);
     assert.equal(stamp.who,who);
     assert.equal(stamp.festival,'christmas');
-    assert.match(stamp.src,new RegExp(`/variants/${who}-santa-v1.png$`));
+    assert.match(stamp.src,new RegExp(`/christmas/${who}-stamp-v1.png$`));
   }
   assert.equal(calendarStamp('2026-12-24',true,saved,'samgun').festival,'eve');
   assert.equal(calendarStamp('2026-12-23',true,saved,'samgun').festival,undefined);

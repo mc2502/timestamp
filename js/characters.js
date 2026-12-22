@@ -24,13 +24,14 @@ export const CHARACTERS = [
     album: 'assets/art/album/odung.png', // 카메라를 길게 누르면 뜨는 ‘앨범에서 고르기’
     send: 'assets/art/send/odung-v1.png', // 식단 보내기
     cake: 'assets/art/birthday/odung-cake-v1.png', // 생일 밥상
-    santa: 'assets/art/variants/odung-santa-v1.png', // 크리스마스 밥상 · 달력 도장 · 축하 카드
+    santa: 'assets/art/variants/odung-santa-v1.png', // 크리스마스 밥상
     meal: mealArt('odung'), // 밥상 카드: 아침 · 점심 · 저녁 · 간식 · 다 먹음
     calendar: { // 달력 도장
       smile: 'assets/art/calendar/odung-complete-smile-v4.png',
       wink: 'assets/art/calendar/odung-complete-wink-v4.png',
       miss: 'assets/art/calendar/odung-incomplete-v3.png',
       birthday: 'assets/art/birthday/odung-stamp-v1.png',
+      christmas: 'assets/art/christmas/odung-stamp-v1.png',
     },
     // 사진 스탬프에 그때그때 다르게 나오는 모습
     poses: poses('assets/mascots/odung-camera-v3.png', ['summary', 'strength', 'running', 'stairs', 'pt', 'solo', 'fullbody'], 'odung'),
@@ -53,6 +54,7 @@ export const CHARACTERS = [
       wink: 'assets/art/calendar/perpeng-complete-wink-v2.png',
       miss: 'assets/art/calendar/perpeng-incomplete-v1.png',
       birthday: 'assets/art/birthday/perpeng-stamp-v1.png',
+      christmas: 'assets/art/christmas/perpeng-stamp-v1.png',
     },
     poses: poses('assets/mascots/perpeng-camera-v3.png', ['summary', 'running', 'stairs', 'pt', 'solo', 'fullbody', 'chest', 'arms'], 'perpeng'),
     foods: ['noodle', 'egg', 'icecream', 'dumpling', 'sweet-potato', 'bagel', 'cherries', 'pizza', 'pumpkin-soup', 'orange', 'macaron', 'sandwich', 'cookie'],
@@ -73,6 +75,7 @@ export const CHARACTERS = [
       wink: 'assets/art/calendar/samgun-complete-wink-v1.png',
       miss: 'assets/art/calendar/samgun-incomplete-v1.png',
       birthday: 'assets/art/birthday/samgun-stamp-v1.png',
+      christmas: 'assets/art/christmas/samgun-stamp-v1.png',
     },
     poses: poses('assets/mascots/samgun-camera-v1.png', ['summary', 'pt', 'solo', 'fullbody', 'running', 'stairs', 'strength', 'chest', 'arms'], 'samgun'),
     foods: ['gimbap', 'hotdog', 'tteokbokki', 'bungeoppang', 'waffle', 'donut', 'salad', 'yogurt', 'chicken-skewer', 'apple', 'blueberry', 'kiwi', 'chestnut'],

@@ -1,5 +1,5 @@
 // 버전 숫자는 scripts/bump-version.sh 가 올린다.
-const VERSION = '193';
+const VERSION = '194';
 const CACHE = `timestamp-v${VERSION}`;
 const ART_CACHE = 'timestamp-art-v1';
 const SHELL = [
@@ -61,7 +61,11 @@ const SHELL = [
   './assets/art/seal-disc-rough.png',
   './assets/art/calendar/ink-grain-v1.svg',
   './assets/art/birthday/cake-mark-v1.svg',
-  './assets/art/christmas/tree-mark-v1.svg',
+  './assets/art/christmas/tree-mark-v1.png',
+  './assets/art/christmas/tree-mark-eve-v1.png',
+  ...['odung', 'perpeng', 'samgun'].flatMap(who => [`${who}-stamp`, `breakfast-${who}`, `lunch-${who}`, `dinner-${who}`]).map(name => `./assets/art/christmas/${name}-v1.png`),
+  ...['breakfast', 'lunch', 'dinner', 'snack'].map(meal => `./assets/art/christmas/slot-${meal}-v1.png`),
+  ...['breakfast', 'lunch', 'dinner'].map(meal => `./assets/art/christmas/gift-${meal}-v1.png`),
   ...['odung', 'perpeng', 'samgun'].flatMap(who => [
     `./assets/art/birthday/${who}-cake-v1.png`,
     `./assets/art/birthday/${who}-stamp-v1.png`,
@@ -125,7 +129,27 @@ const ART_HASH = {
   'assets/art/calendar/samgun-complete-smile-v1.png': '99a9d78c343c',
   'assets/art/calendar/samgun-complete-wink-v1.png': '5e34e99af58d',
   'assets/art/calendar/samgun-incomplete-v1.png': 'cf31614f9628',
-  'assets/art/christmas/tree-mark-v1.svg': '694003fc1c66',
+  'assets/art/christmas/breakfast-odung-v1.png': 'acdec6a71c2f',
+  'assets/art/christmas/breakfast-perpeng-v1.png': '6980214bae9d',
+  'assets/art/christmas/breakfast-samgun-v1.png': '0dcc3d342809',
+  'assets/art/christmas/dinner-odung-v1.png': 'a045f8e3f002',
+  'assets/art/christmas/dinner-perpeng-v1.png': 'ade2280a934a',
+  'assets/art/christmas/dinner-samgun-v1.png': '2828481c6af9',
+  'assets/art/christmas/gift-breakfast-v1.png': 'd9bfcf13d5c2',
+  'assets/art/christmas/gift-dinner-v1.png': '9255ae6f407f',
+  'assets/art/christmas/gift-lunch-v1.png': '142f9c3de031',
+  'assets/art/christmas/lunch-odung-v1.png': '86f6efa746fc',
+  'assets/art/christmas/lunch-perpeng-v1.png': '4682060f3c54',
+  'assets/art/christmas/lunch-samgun-v1.png': '2c3de88663c8',
+  'assets/art/christmas/odung-stamp-v1.png': '179117644052',
+  'assets/art/christmas/perpeng-stamp-v1.png': '788fb892a6a2',
+  'assets/art/christmas/samgun-stamp-v1.png': '3a33b2c5aa3a',
+  'assets/art/christmas/slot-breakfast-v1.png': 'a165daacb39d',
+  'assets/art/christmas/slot-dinner-v1.png': '9ef2ba1f0928',
+  'assets/art/christmas/slot-lunch-v1.png': 'd97a43a16edb',
+  'assets/art/christmas/slot-snack-v1.png': '42c98811a690',
+  'assets/art/christmas/tree-mark-eve-v1.png': '88c20bc5ed8b',
+  'assets/art/christmas/tree-mark-v1.png': '30702cdc4f5a',
   'assets/art/fill/odung-avocado-toast-v1.png': 'fbb0669da29d',
   'assets/art/fill/odung-bread-v1.png': 'fc804d7a1411',
   'assets/art/fill/odung-corn-v1.png': 'b7395d93d52a',
