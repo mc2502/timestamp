@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=194';
-import { readExifDate } from './exif.js?v=194';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=194';
-import * as db from './db.js?v=194';
-import { mealOrderIssue } from './meal-order.js?v=194';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=194';
-import { calendarCaption } from './calendar-copy.js?v=194';
-import { createBackup, readBackup } from './backup.js?v=194';
-import { RELEASES, APP_VERSION } from './releases.js?v=194';
-import { initMealTransfer } from './meal-transfer.js?v=194';
-import { createMealRelay } from './meal-relay.js?v=194';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=194';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=194';
-import { CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=194';
+} from './format.js?v=195';
+import { readExifDate } from './exif.js?v=195';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=195';
+import * as db from './db.js?v=195';
+import { mealOrderIssue } from './meal-order.js?v=195';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=195';
+import { calendarCaption } from './calendar-copy.js?v=195';
+import { createBackup, readBackup } from './backup.js?v=195';
+import { RELEASES, APP_VERSION } from './releases.js?v=195';
+import { initMealTransfer } from './meal-transfer.js?v=195';
+import { createMealRelay } from './meal-relay.js?v=195';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=195';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=195';
+import { christmasPoses, CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=195';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '194';
+const APP_BUILD = '195';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -86,12 +86,15 @@ const state = {
 const art = () => ART[state.family] || ART[CHARACTERS[0].id]; // 지금 나와 있는 친구의 그림
 let albumMonthDecor = createAlbumDecor(state.family);
 let mealTransfer;
-function applyDecorativeArt() {
+// 이브 · 당일에는 고른 친구들의 크리스마스 그림이 섞여 나온다. 한 바퀴를 다 돌기 전에는 같은 그림이 다시 나오지 않는다.
+const christmasArt = (slot, fresh) => pickArt(`christmas:${slot}`, shownCharacters().flatMap(christmasPoses), { fresh });
+function applyDecorativeArt(fresh = false) {
   const family = state.family;
+  const christmas = FESTIVALS[festivalOf(state.todayKey)]?.theme === 'christmas';
   for (const [selector, slot] of [['#album-intro .hero-main', 'welcome'], ['.today-hero', 'today']]) {
     const img = $(selector);
     img.dataset.variantFallback = art().hero;
-    img.src = pickArt(`${family}:${slot}`, welcomeVariants().map(slug => variantSrc(family, slug)));
+    img.src = christmas ? christmasArt(slot, fresh) : pickArt(`${family}:${slot}`, welcomeVariants().map(slug => variantSrc(family, slug)));
   }
 }
 // 모든 기존 기능 그림의 오류 처리는 그대로 두고, 새 후보에만 기존 그림 대체를 적용한다.
@@ -202,6 +205,7 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { state.hiddenAt = Date.now(); rememberPlace(); return; }
     tick();
+    freshFestivalArt();
     checkForUpdate();
     if (settings.launchCamera && !openSheets.length && !activeWork && !pickingFile && state.hiddenAt && Date.now() - state.hiddenAt > RELAUNCH_AFTER) openLaunch();
   });
@@ -347,6 +351,7 @@ function tick() {
       state.month = new Date(now.getFullYear(), now.getMonth(), 1); // 자정에 달이 바뀌면 달력도 이번 달로
     }
     state.todayKey = key;
+    applyDecorativeArt(); // 기념일이 시작되거나 끝나면 오늘 카드 그림도
     renderAll();
   }
   renderTodayCard(state.records.length > 0, state.todayKey); // 끼니가 바뀌면 오늘 카드 문구도
@@ -586,7 +591,7 @@ function bindEvents() {
     if (day && !day.disabled) {
       state.selectedDay = day.dataset.day;
       renderCalendar();
-      renderDay();
+      renderDay(true);
     }
   });
 
@@ -776,6 +781,7 @@ function slotTime({ day, meal }) {
 }
 
 function showView(view, { keepScroll = false } = {}) {
+  const entering = state.view !== view;
   state.view = view;
   $('#view-album').hidden = view !== 'album';
   $('#view-calendar').hidden = view !== 'calendar';
@@ -785,7 +791,10 @@ function showView(view, { keepScroll = false } = {}) {
     if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
   }
   if (!keepScroll) window.scrollTo({ top: 0 });
-  if (view === 'calendar') restoreDaySlotsScroll();
+  if (view === 'calendar') {
+    if (state.loaded && entering) renderDay(true);
+    restoreDaySlotsScroll();
+  }
   rememberPlace();
 }
 
@@ -1028,7 +1037,7 @@ function hideToast() {
 const CHRISTMAS_LOOK = {
   theme: 'christmas',
   mark: 'assets/art/christmas/tree-mark-v1.png',
-  pose: (who) => who.santa,
+  pose: (who, fresh) => christmasArt('day', fresh),
   dish: (meal) => `assets/art/christmas/slot-${meal}-v1.png`,
   friend: (who, meal) => `assets/art/christmas/${meal}-${who.id}-v1.png`,
   // 카드보다 먼저 뜨는 선물 상자. 누르면 친구들이 나온다
@@ -1543,8 +1552,16 @@ function renderCalendar() {
   $('#cal').innerHTML = html;
 }
 
+// 앱으로 돌아올 때마다 크리스마스 그림을 새로 고른다
+function freshFestivalArt() {
+  if (!state.loaded) return;
+  if (FESTIVALS[festivalOf(state.todayKey)]?.theme === 'christmas') applyDecorativeArt(true);
+  if (festivalOf(state.selectedDay)) renderDay(true);
+}
+
 // 고른 날의 밥상: 캐릭터 + 옆으로 넘기는 식사·간식 칸.
-function renderDay() {
+// fresh: 날짜를 누르거나 달력을 새로 열 때만. 시계 갱신 같은 다시 그리기에서는 그림이 바뀌지 않는다.
+function renderDay(fresh = false) {
   const key = state.selectedDay;
   const d = fromDayKey(key);
   const kind = festivalOf(key), festival = FESTIVALS[kind];
@@ -1566,7 +1583,7 @@ function renderDay() {
   const snackSlots = Math.max(snacks.length, Math.min(snacks.length + 1, SNACK_MAX));
   const pose = got.size === 3 ? 'full' : meals.length ? meals[meals.length - 1].meal : null;
   const char = $('#day-char');
-  const src = festival ? festival.pose(art()) : mealArt(pose);
+  const src = festival ? festival.pose(art(), fresh) : mealArt(pose);
   if (char.getAttribute('src') !== src) char.src = src;
   const rail = $('#day-slots');
   const sameDay = daySlotsDay === key;
