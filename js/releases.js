@@ -10,8 +10,8 @@ export const RELEASES = [
   {
     version: '1.2.0',
     date: '2026-12-24',
-    time: '08:21',
-    build: 196,
+    time: '08:33',
+    build: 197,
     title: '함께할 캐릭터 고르기',
     changes: [
       '식단을 보낼 수 있는 기간이 7일에서 14일로 늘었어요. 지난날 버튼에는 며칠 남았는지 함께 보여요',

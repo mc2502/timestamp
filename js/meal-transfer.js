@@ -1,6 +1,6 @@
-import { transferStore } from './meal-transfer-store.js?v=196';
-import { characterOf } from './characters.js?v=196';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash, SEND_DAYS, sendDeadline, daySendMark } from './meal-transfer-model.js?v=196';
+import { transferStore } from './meal-transfer-store.js?v=197';
+import { characterOf } from './characters.js?v=197';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash, SEND_DAYS, sendDeadline, daySendMark } from './meal-transfer-model.js?v=197';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, onDays = () => {}, store = transferStore}) {

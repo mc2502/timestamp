@@ -395,7 +395,7 @@ html[data-refresh-state] .topbar::before { opacity: 0; transition: none; }
 .meal-send { display: flex; align-items: center; justify-content: center; width: calc(100% - var(--gl) - var(--gr)); min-height: 48px; margin: 12px var(--gr) 0 var(--gl); padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.55); color: #24569f; font-size: 15px; line-height: 22px; font-weight: 500; text-align: center; }
 .meal-send:enabled { font-weight: 700; }
 .meal-send small { margin-left: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink2); }
-.meal-send[data-done="true"]::before { content: ''; width: 16px; height: 16px; margin-right: 6px; background: var(--blue-ink); -webkit-mask: var(--sent-check) center / contain no-repeat; mask: var(--sent-check) center / contain no-repeat; --sent-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.meal-send[data-done="true"]::before { content: ''; width: 16px; height: 16px; margin-right: 6px; background: #93a0b0; -webkit-mask: var(--sent-check) center / contain no-repeat; mask: var(--sent-check) center / contain no-repeat; --sent-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 .meal-send[data-send-ready="true"]::before { content: '📤'; margin-right: 8px; font-size: 18px; line-height: 1; font-weight: 400; }
 .meal-send:active:not(:disabled) { background: rgba(255,255,255,.8); }
 .meal-send:disabled { background: rgba(255,255,255,.55); color: var(--ink3); opacity: 1; cursor: default; }
@@ -1060,8 +1060,9 @@ html[data-refresh-state="refreshing"] .pull-refresh-dots { display: inline-flex;
 .festival-mark { position: absolute; left: calc(50% + 9px); top: 2px; width: 12px; height: 12px; pointer-events: none; }
 /* 식단 보내기 표시: 도장 오른쪽 아래 작은 배지 (체크 = 등록 완료, 위 화살표 = 아직 보낼 수 있음) */
 .send-mark { position: absolute; left: min(50% + 7px, 100% - 14px); bottom: 5px; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #fff; pointer-events: none; }
-.send-mark.is-done { background: var(--blue-ink); color: #fff; }
-.send-mark.is-send { background: #e8edf3; color: #55657a; }
+/* 끝난 날이 대부분이라 체크는 뒤로 물리고, 할 일이 남은 화살표만 색을 준다 */
+.send-mark.is-done { background: #f1f3f6; color: #93a0b0; }
+.send-mark.is-send { background: #dfeafb; color: #3f78cf; }
 /* 끼니 체크: 달력 칸의 점 세 개 (아침 · 점심 · 저녁 순), 남긴 끼니만 하늘색 */
 .day-dots { display: flex; align-items: center; gap: 3px; height: 30px; }
 .day-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(25, 31, 40, .14); }
