@@ -1,9 +1,9 @@
-import { transferStore } from './meal-transfer-store.js?v=195';
-import { characterOf } from './characters.js?v=195';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash } from './meal-transfer-model.js?v=195';
+import { transferStore } from './meal-transfer-store.js?v=196';
+import { characterOf } from './characters.js?v=196';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash, SEND_DAYS, sendDeadline, daySendMark } from './meal-transfer-model.js?v=196';
 
 // The relay is injected so interaction tests never use real accounts or photos.
-export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, store = transferStore}) {
+export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, onDays = () => {}, store = transferStore}) {
   const entry = document.querySelector('#open-meal-transfer');
   const setting = document.querySelector('#meal-transfer-settings');
   if (!api) return null;
@@ -48,7 +48,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         <summary>식단 보내기 안내</summary>
         <dl>
           <dt>내 계정으로 연결해요</dt><dd>본인의 PS.Fit 아이디와 비밀번호로 연결하면 이 기기에서 계속 사용할 수 있어요.</dd>
-          <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 7일의 식단만 보낼 수 있어요. 7일 전이나 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요.</dd>
+          <dt>달력에서 보낼 날짜를 골라요</dt><dd>오늘을 포함한 최근 ${SEND_DAYS}일의 식단만 보낼 수 있어요. 더 오래된 사진은 앱에서 볼 수 있지만 보낼 수는 없어요. 달력의 체크 표시는 최종 등록을 마친 날, 화살표 표시는 아직 보낼 수 있는 날이에요.</dd>
           <dt>세 끼를 채우거나, 저녁 6시부터 보내요</dt><dd>아침·점심·저녁 사진이 모두 있으면 언제든 보낼 수 있어요. 오늘은 저녁 6시부터, 지난날은 언제든 사진이 한 장만 있어도 보낼 수 있고, 빈 끼니는 먹은 음식을 글로 적어 함께 보내요. 간식 사진이 있으면 먼저 남긴 두 장(간식 1 · 2)까지 함께 보내요. 보내기 화면에서 사진마다 코멘트를 남길 수 있어요.</dd>
           <dt>이미 등록된 사진은 보호해요</dt><dd>PS.Fit에 직접 올린 사진이 있는 날은 새로 보내지 않아요. TimeStamp로 보낸 사진도 다시 보내지 않으며, 전송이 중간에 끊겼다면 결과를 확인한 뒤 처음 고른 사진 중 남은 것만 이어 보내요. 전송을 시작한 뒤 추가한 사진은 포함되지 않아요. 등록 여부를 확인할 수 없을 때는 전송하지 않아요.</dd>
           <dt>보낸 사진을 지우려면</dt><dd>최종 등록 전에 ‘보낸 식단 확인’에서 사진 위 휴지통을 눌러요. PS.Fit에서만 사진과 코멘트가 삭제돼요. 세 끼 중 하나를 지웠다면 해당 사진을 다시 보내 주세요. 간식은 빼고 등록할 수 있어요.</dd>
@@ -65,46 +65,79 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   const $ = s => sheet.querySelector(s);
   let data = {}, generation = 0, editing = 0, returnTo = null;
   let entryData = null, entryKey = '', entryGeneration = 0;
+  let listless = false; // 날짜 목록을 주지 않는 예전 서버면 고른 날만 묻는다
+  const RECHECK = 6 * 60 * 60 * 1000; // PS.Fit에서 직접 바꾼 내용은 이 간격으로 한 번만 다시 읽는다
+  const daysOf = () => store.ledger?.(api.connectionId?.()) || null;
+  const receiptOf = day => store.receipt?.(api.connectionId?.(), day) || null;
+  const isFresh = days => Boolean(days) && Date.now() >= days.at && Date.now() - days.at < RECHECK;
+  // 다시 묻지 않고도 버튼 문구를 정할 수 있는 날. 실제로 보낼 때는 보내기 화면이 늘 새로 확인한다.
+  function isKnown(day, days = daysOf()) {
+    const receipt = receiptOf(day);
+    if (receipt === 'completed') return true;
+    if (!days || receipt === 'blocked' || store.doubt?.(api.connectionId?.(), day)) return false;
+    return receipt === 'editing' || days.open.includes(day) === (receipt === 'registered');
+  }
   function paintEntry(status, options = {}) {
     if (!entryData) return;
-    const view = mealEntryView({...entryData, today:today(), status, receipt:store.receipt?.(api.connectionId?.(),entryData.day), ...options});
+    const {day} = entryData;
+    const view = mealEntryView({...entryData, today:today(), status, receipt:receiptOf(day), open:Boolean(daysOf()?.open.includes(day)), ...options});
+    const ready = !view.disabled && ['식단 보내기', '최종 등록하기', '보낸 식단 확인', '식단 이어 보내기'].includes(view.label);
+    const left = ready && !options.needsLogin ? sendDeadline(day, today()) : '';
     entry.disabled = view.disabled; entry.textContent = view.label;
-    entry.dataset.sendReady = String(!view.disabled && ['식단 보내기', '최종 등록하기', '보낸 식단 확인', '식단 이어 보내기'].includes(view.label));
-    entry.setAttribute('aria-label', view.label);
+    if (left) { const el = document.createElement('small'); el.textContent = left; entry.append(el); }
+    entry.dataset.sendReady = String(ready);
+    entry.dataset.done = String(view.label === '등록 완료');
+    entry.setAttribute('aria-label', left ? `${view.label}, ${left}` : view.label);
     entry.setAttribute('aria-busy', String(Boolean(options.checking)));
   }
   function rememberEntry(status) {
-    const result = status.completed ? 'completed' : status.conflicts.length ? 'blocked' : allSent(status) ? 'registered' : status.items.some(i => i.state === 'removed') ? 'editing' : null;
+    const unsure = !status.completed && Boolean(status.completeUnknown || status.items.some(i => i.state === 'unknown'));
+    const result = status.completed ? 'completed' : status.conflicts.length ? 'blocked' : allSent(status) ? 'registered' : status.items.some(i => i.state === 'removed') || (status.items.some(i => i.state === 'registered') && !unsure) ? 'editing' : null;
+    store.setDoubt?.(status.accountId, status.day, unsure);
     store.saveReceipt?.(status.accountId, status.day, result);
+    if (status.completedDays) store.saveDays?.(status.accountId, status.completedDays, status.openDays || []);
+    onDays();
     if (entryData?.day !== status?.day) return;
     if (api.connectionId && api.connectionId() !== status.accountId) return;
     entryGeneration++; paintEntry(status);
   }
+  const entryKeyOf = next => { const days = daysOf(); return JSON.stringify([next.day, next.ready, !next.full && next.fill, next.photos, today(), api.connectionId?.(), Boolean(days) && !isFresh(days)]); };
   async function updateEntry(next = entryData, force = false) {
     if (!next) return;
     const fill = canFillMeals(next.day, today());
     next = {...next, fill, ready:next.full || (next.count > 0 && fill)};
-    const key = JSON.stringify([next.day, next.ready, !next.full && next.fill, next.photos, today(), api.connectionId?.()]);
+    const fresh = isFresh(daysOf()), key = entryKeyOf(next);
     if (!force && key === entryKey) return;
     // 보내는 중에 등록 여부를 또 물으면 서버가 둘 중 하나를 거절한다. 끝난 뒤에 확인한다.
     if (data.busy && !force) { entryData = next; entryWaiting = true; return; }
-    entryKey = key; entryData = next;
+    entryKey = key; entryData = next; onDays();
     const version = ++entryGeneration;
-    if (!next.ready || !recentMealDay(next.day, today())) { paintEntry(); return; }
+    const {day} = next, watching = next.ready && recentMealDay(day, today()) && receiptOf(day) !== 'completed';
     if (api.needsLogin?.()) { paintEntry(null, {needsLogin:true}); return; }
-    paintEntry(null, {checking:true});
+    const known = !watching || isKnown(day);
+    paintEntry(null, known ? {known} : {checking:true});
+    // 이미 아는 날은 조용히 둔다. 끊긴 전송이 남은 날과, 읽은 지 오래된 목록만 다시 확인한다.
+    if (known && fresh) {
+      if (!watching || receiptOf(day)) return;
+      const pending = await store.batch(api.connectionId(), day).catch(() => null);
+      if (!pending || version !== entryGeneration) return;
+    } else if (!watching && !api.connectionId?.()) return;
+    const target = watching ? day : today();
+    if (!watching && !daysOf() && listless) return;
     const releaseReload = holdReload();
     try {
       const account = await api.account();
       if (version !== entryGeneration) return;
-      if (!account) { paintEntry(null, {needsLogin:true}); return; }
-      const pending = await store.batch(account.id, next.day);
-      const status = validateStatus(await api.inspect(next.day, pending?.requestId), account.id, next.day);
-      if (version === entryGeneration) rememberEntry(status);
-    } catch { if (version === entryGeneration) paintEntry(null, {error:true}); } // Opening still requires a fresh verified result before any send.
+      if (!account) { paintEntry(null, {needsLogin:true}); onDays(); return; }
+      const pending = await store.batch(account.id, target);
+      const status = validateStatus(await api.inspect(target, pending?.requestId), account.id, target);
+      listless = !status.completedDays;
+      if (version === entryGeneration) { rememberEntry(status); if (target !== day) paintEntry(null, {known}); entryKey = entryKeyOf(entryData); }
+      else if (status.completedDays) { store.saveDays?.(status.accountId, status.completedDays, status.openDays || []); onDays(); } // 다른 날로 옮겼어도 읽은 목록은 남긴다
+    } catch { if (version === entryGeneration) paintEntry(null, known ? {known} : {error:true}); } // Opening still requires a fresh verified result before any send.
     finally { releaseReload(); }
   }
-  window.addEventListener('storage', e => { if (e.key === 'timestamp-meal-connection' || e.key?.startsWith('timestamp-meal-result:')) updateEntry(entryData, true); });
+  window.addEventListener('storage', e => { if (e.key?.startsWith('timestamp-meal-days:')) onDays(); if (e.key === 'timestamp-meal-connection' || e.key?.startsWith('timestamp-meal-result:')) updateEntry(entryData, true); });
   const urls = [];
   const dateText = day => new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'}).format(new Date(`${day}T12:00:00`));
   function revoke() { urls.splice(0).forEach(URL.revokeObjectURL); }
@@ -409,12 +442,13 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
       const uploads = photos.filter((p, i) => !p?.note && status.items[i]?.state !== 'registered' && !omittedSnack(status.items[i])).map(p => ({photoId: p.id, blob: p.blob}));
       // This is an identity precondition, never an authorization selector: the
       // relay must reject it if the signed-in account changed in another tab.
+      store.setDoubt?.(data.account.id, data.day, true); // 답이 끊겨도 다음에 꼭 다시 확인한다
       data.status = validateStatus(await api.send({...batch, accountId: data.account.id}, uploads), data.account.id, data.day);
       if (data.status.requestId !== batch.requestId) throw new Error('INVALID_STATUS');
       rememberEntry(data.status);
     } catch (err) {
       data.status = null; // 결과를 다시 읽기 전에는 글을 고치지 않는다
-      data.error = err.message === 'DAY_EXPIRED' ? '오늘을 포함한 최근 7일의 식단만 보낼 수 있어요' : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요\n기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요\n다시 보내기 전에 결과를 확인해 주세요';
+      data.error = err.message === 'DAY_EXPIRED' ? `오늘을 포함한 최근 ${SEND_DAYS}일의 식단만 보낼 수 있어요` : err.message === 'PHOTO_CHANGED' ? '전송을 시작한 사진이 바뀌었어요\n기존 전송 결과를 먼저 확인해 주세요' : '전송 결과를 확인하지 못했어요\n다시 보내기 전에 결과를 확인해 주세요';
     } finally { data.busy = false; render(); endWork(); }
   }
   async function removePhoto() {
@@ -423,6 +457,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     data.busy = true; data.error = ''; render(); beginWork();
     try {
       await authenticate();
+      store.setDoubt?.(account.id, day, true);
       const result = validateStatus(await api.remove({accountId:account.id, day, requestId:status.requestId,
         meal:item.meal, photoId:item.photoId, hash:item.hash}), account.id, day);
       if (result.completed || result.conflicts.length || result.requestId === status.requestId ||
@@ -450,6 +485,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
         data.confirming = false; data.error = '전송한 사진이 바뀌었어요. 다시 확인해 주세요'; return;
       }
       data.status = current;
+      if (!current.completed) store.setDoubt?.(data.account.id, data.day, true);
       if (!current.completed) data.status = validateStatus(await api.complete({day: data.day, requestId: current.requestId, accountId: data.account.id}), data.account.id, data.day);
       rememberEntry(data.status);
       data.confirming = false;
@@ -493,7 +529,7 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   $('.transfer-disconnect').onclick = async () => {
     if (data.busy) return;
     data.busy = true; render();
-    try { await api.disconnect(); generation++; data.account = null; data.status = null; data.pending = null; data.comments = []; data.error = ''; updateEntry(entryData, true); }
+    try { await api.disconnect(); generation++; data.account = null; data.status = null; data.pending = null; data.comments = []; data.error = ''; updateEntry(entryData, true); onDays(); }
     catch { data.error = '연결을 해제하지 못했어요. 다시 확인해 주세요'; }
     finally { data.busy = false; render(); }
   };
@@ -504,8 +540,11 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
     history.replaceState(history.state, '', location.pathname + location.search);
     queueMicrotask(() => open({settings:true}));
   }
-  // 네 끼를 채운 날 먼저 권해도 되는지: 연결돼 있고, 최근 7일이고, 아직 보내기를 시작하지 않은 날만.
+  // 네 끼를 채운 날 먼저 권해도 되는지: 연결돼 있고, 보낼 수 있는 기간이고, 아직 보내기를 시작하지 않은 날만.
   const canOffer = day => !api.needsLogin?.() && Boolean(api.connectionId?.())
     && recentMealDay(day, today()) && !store.receipt?.(api.connectionId(), day);
-  return {open, close, updateEntry, canOffer};
+  // 달력의 날짜 표시. 적어 둔 기록만 읽고 서버에는 묻지 않는다.
+  const dayMark = (day, {full, count}) => api.needsLogin?.() ? null : daySendMark({day, today:today(), receipt:receiptOf(day),
+    checked:Boolean(daysOf()) && (Boolean(receiptOf(day)) || !daysOf().open.includes(day)), ready:full || (count > 0 && canFillMeals(day, today()))});
+  return {open, close, updateEntry, canOffer, dayMark};
 }

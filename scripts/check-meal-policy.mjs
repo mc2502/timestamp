@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recentMealDay, mealEntryView, transferView, validateStatus} from '../js/meal-transfer-model.js';
+import {recentMealDay, sendDeadline, daySendMark, mealEntryView, transferView, validateStatus} from '../js/meal-transfer-model.js';
 const status = {accountId:'a',day:'2026-11-29',completed:false,conflicts:[],requestId:null,eligible:true,items:['breakfast','lunch','dinner'].map(meal=>({meal,state:'empty'}))};
 const args = {day:status.day,today:status.day,ready:true,photos:[{},{},{}],status};
-test('seven calendar days including today, across month/year/leap-day boundaries',()=>{
-  for(const [today,oldest,expired] of [['2026-11-29','2026-11-23','2026-11-22'],['2027-01-03','2026-12-28','2026-12-27'],['2028-03-02','2028-02-25','2028-02-24']]){
+test('fourteen calendar days including today, across month/year/leap-day boundaries',()=>{
+  for(const [today,oldest,expired] of [['2026-11-29','2026-11-16','2026-11-15'],['2027-01-03','2026-12-21','2026-12-20'],['2028-03-02','2028-02-18','2028-02-17']]){
     assert(recentMealDay(today,today));assert(recentMealDay(oldest,today));assert(!recentMealDay(expired,today));
   }
   for(const day of ['2026-11-30','2026-11-31','not-a-day','2026-02-30'])assert(!recentMealDay(day,'2026-11-29'));
 });
 test('date limit applies even to stale/programmatic send views and incomplete photographs',()=>{
-  for(const ready of [false,true])assert(mealEntryView({...args,ready,day:'2026-11-22'}).disabled);
-  const expired=transferView({...args,day:'2026-11-22'});assert(expired.disabled);assert.equal(expired.action,'blocked');
+  for(const ready of [false,true])assert(mealEntryView({...args,ready,day:'2026-11-15'}).disabled);
+  const expired=transferView({...args,day:'2026-11-15'});assert(expired.disabled);assert.equal(expired.action,'blocked');
   assert(mealEntryView({...args,ready:false}).disabled);assert(mealEntryView({...args,checking:true}).disabled);
 });
 test('external pictures and completed dates are blocked; uploaded photos require final registration confirmation',()=>{
@@ -77,4 +77,23 @@ test('variable snack status, dynamic confirmation count and missing frozen snack
  const missing=transferView({...args,photos:[{},{},{},{},null],status:partial,pending:{requestId:'r'}});assert(missing.disabled);assert.match(missing.message,/간식 2/);
  for(const corrupt of [[...items.slice(0,4),items[3]],[...items,{meal:'snack',state:'empty'}],items.slice(0,2)])assert.throws(()=>validateStatus({...full,items:corrupt},'a',status.day));
  assert.match(transferView({...args,status:{...status,conflicts:['snack']}}).message,/간식/);
+});
+
+test('past days show how long is left, and an expired day says whether it was finished',()=>{
+  const today='2026-11-29',at=(day,extra={})=>mealEntryView({day,today,ready:true,status:null,...extra}).label;
+  for(const [day,left] of [['2026-11-29',''],['2026-11-28','12일 남음'],['2026-11-17','1일 남음'],['2026-11-16','오늘까지'],['2026-11-15',''],['2026-11-30','']])assert.equal(sendDeadline(day,today),left);
+  assert.equal(at('2026-11-15'),'14일이 지나 보낼 수 없어요');assert.equal(at('2026-11-15',{receipt:'completed'}),'등록 완료');
+  assert.equal(at('2026-11-15',{receipt:'registered'}),'최종 등록 없이 14일이 지났어요');assert.equal(at('2026-11-15',{open:true}),'최종 등록 없이 14일이 지났어요');
+  assert.equal(at('2026-11-20',{receipt:'completed',ready:false}),'등록 완료','사진을 지웠어도 완료는 완료다');
+  assert.equal(at('2026-11-28',{known:true}),'식단 보내기');assert.equal(at('2026-11-28',{known:true,receipt:'editing'}),'식단 이어 보내기');
+});
+test('calendar marks never claim an unchecked day, and never offer an expired, blocked or finished one',()=>{
+  const m=v=>daySendMark({day:'2026-11-28',today:'2026-11-29',receipt:null,checked:true,ready:true,...v});
+  assert.equal(m({}),'send');assert.equal(m({checked:false}),null);assert.equal(m({ready:false}),null);assert.equal(m({receipt:'blocked'}),null);
+  assert.equal(m({day:'2026-11-15'}),null);assert.equal(m({day:'2026-10-01',receipt:'completed',checked:false}),'done');
+});
+test('day lists from the relay must be real dates',()=>{
+  validateStatus({...status,completedDays:Array(1000).fill('2026-11-01')},'a',status.day);
+  assert(validateStatus({...status,completedDays:['2026-11-01'],openDays:[]},'a',status.day));
+  for(const bad of [['2026-02-30'],[1],'2026-11-01',null])assert.throws(()=>validateStatus({...status,completedDays:bad},'a',status.day));
 });

@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=195';
+import { mealBatchIssue } from './meal-order.js?v=196';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
@@ -6,14 +6,29 @@ export const MEAL_NAMES = ['아침', '점심', '저녁'];
 export const SNACK_LIMIT = 2;
 export const transferMealName = i => i < 3 ? MEAL_NAMES[i] : `간식 ${i - 2}`;
 // Calendar days, independent of daylight-saving offsets; today is supplied by the app.
-export function recentMealDay(day, today) {
+export const SEND_DAYS = 14; // 오늘을 포함해 보낼 수 있는 날 수. 연결 서버와 같은 값이다
+const dayAge = (day, today) => {
   const parse = value => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return NaN;
     const stamp = Date.parse(value + 'T00:00:00Z');
     return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10) === value ? stamp : NaN;
   };
-  const age = (parse(today) - parse(day)) / 86400000;
-  return Number.isInteger(age) && age >= 0 && age < 7;
+  return (parse(today) - parse(day)) / 86400000;
+};
+export function recentMealDay(day, today) {
+  const age = dayAge(day, today);
+  return Number.isInteger(age) && age >= 0 && age < SEND_DAYS;
+}
+// 지난날 버튼에 붙는 남은 기간. 오늘은 넉넉하니 붙이지 않는다.
+export function sendDeadline(day, today) {
+  const age = dayAge(day, today);
+  if (!recentMealDay(day, today) || age < 1) return '';
+  return age === SEND_DAYS - 1 ? '오늘까지' : `${SEND_DAYS - 1 - age}일 남음`;
+}
+// 달력 표시: done 최종 등록 완료, send 아직 보낼 수 있는 날. 확인한 적이 없으면 아무 표시도 하지 않는다.
+export function daySendMark({day, today, receipt, checked, ready}) {
+  if (receipt === 'completed') return 'done';
+  return checked && ready && receipt !== 'blocked' && recentMealDay(day, today) ? 'send' : null;
 }
 // 저녁 6시부터(지난날은 언제든)는 사진이 한 장만 있어도 보낼 수 있다. 빈 끼니는 PS.Fit의 ‘글로만 올리기’로 채운다.
 export const FILL_HOUR = 18;
@@ -28,10 +43,11 @@ export function canRemove(status, i) {
   return item?.canRemove === true && item.state === 'registered' && status.eligible === true &&
     !status.completed && !status.completeUnknown && !status.conflicts.length && !status.items.some(v => v.state === 'unknown');
 }
-export function mealEntryView({day, today, ready, status, checking = false, error = false, needsLogin = false, receipt = null, count = 0, fill = false}) {
-  if (!recentMealDay(day, today)) return {label:'최근 7일 식단만 보낼 수 있어요', disabled:true};
-  if (!ready) return {label:fill ? '사진을 한 장 남기면 보낼 수 있어요' : count ? '저녁 6시부터 보낼 수 있어요' : '세 끼를 채우면 보낼 수 있어요', disabled:true};
+export function mealEntryView({day, today, ready, status, checking = false, error = false, needsLogin = false, receipt = null, count = 0, fill = false, known = false, open = false}) {
   if (receipt === 'completed') return {label:'등록 완료', disabled:true};
+  if (dayAge(day, today) >= SEND_DAYS) return {label:receipt === 'registered' || open ? `최종 등록 없이 ${SEND_DAYS}일이 지났어요` : `${SEND_DAYS}일이 지나 보낼 수 없어요`, disabled:true};
+  if (!recentMealDay(day, today)) return {label:`최근 ${SEND_DAYS}일 식단만 보낼 수 있어요`, disabled:true};
+  if (!ready) return {label:fill ? '사진을 한 장 남기면 보낼 수 있어요' : count ? '저녁 6시부터 보낼 수 있어요' : '세 끼를 채우면 보낼 수 있어요', disabled:true};
   if (checking) return receipt === 'blocked' ? {label:'이미 등록된 식단이에요', disabled:true} : {label:'등록 여부 확인 중', disabled:true};
   if (error) return receipt === 'blocked' ? {label:'이미 등록된 식단이에요', disabled:true} : {label:'등록 여부 다시 확인', disabled:false};
   if (status?.completed) return {label:'등록 완료', disabled:true};
@@ -42,7 +58,8 @@ export function mealEntryView({day, today, ready, status, checking = false, erro
   if (status && allSent(status)) return {label:status.items.some((_, i) => canRemove(status, i)) ? '보낸 식단 확인' : '최종 등록하기', disabled:false};
   if (status?.items.some(i => i.state === 'removed')) return {label:'식단 이어 보내기', disabled:false};
   if (receipt === 'registered') return {label:'최종 등록하기', disabled:false};
-  if (!status && !needsLogin) return {label:'등록 여부 확인 중', disabled:true};
+  if (!status && known && receipt === 'editing') return {label:'식단 이어 보내기', disabled:false};
+  if (!status && !needsLogin && !known) return {label:'등록 여부 확인 중', disabled:true};
   return {label:'식단 보내기', disabled:false};
 }
 export function selectMeals(records, day, frozenItems = null, fill = false) {
@@ -84,9 +101,10 @@ export async function photoHash(blob) {
 }
 // Only the authenticated relay can assert these outcomes. Missing/unknown fields
 // must never be interpreted as an empty day or a successful upload.
+const dayList = v => v === undefined || (Array.isArray(v) && v.every(d => dayAge(d, d) === 0));
 export function validateStatus(value, accountId, day) {
   if (!value || value.accountId !== accountId || value.day !== day ||
-      typeof value.completed !== 'boolean' ||
+      typeof value.completed !== 'boolean' || !dayList(value.completedDays) || !dayList(value.openDays) ||
       (value.eligible !== undefined && typeof value.eligible !== 'boolean') ||
       (value.completeUnknown !== undefined && typeof value.completeUnknown !== 'boolean') || !Array.isArray(value.conflicts) ||
       !value.conflicts.every(m => [...MEAL_IDS,'snack'].includes(m)) || !Array.isArray(value.items) ||
@@ -105,7 +123,7 @@ export function transferView({day, today, photos, comments = [], status, pending
   const notes = photos.some(p => p?.note);
   const subject = day === today ? '오늘의 식단을' : '남겨 둔 식단을';
   const base = { title: '식단 보내기', label: notes ? '식단 보내기' : '사진 보내기', message: `${notes ? '사진과 글을' : '사진을'} 보낸 뒤 최종 등록까지 마쳐 주세요`, disabled: false, action: 'send' };
-  if (!recentMealDay(day, today)) return {...base, label:'최근 7일 식단만 보낼 수 있어요', disabled:true, action:'blocked', message:'오늘을 포함한 최근 7일의 식단만 보낼 수 있어요'};
+  if (!recentMealDay(day, today)) return {...base, label:`최근 ${SEND_DAYS}일 식단만 보낼 수 있어요`, disabled:true, action:'blocked', message:`오늘을 포함한 최근 ${SEND_DAYS}일의 식단만 보낼 수 있어요`};
   if (busy) return confirming
     ? {...base, title: 'PS.Fit에\n등록하고 있어요', disabled: true, label: '등록하고 있어요', message: ''}
     : phase === 'photos'

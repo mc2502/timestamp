@@ -69,7 +69,7 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
   await s.end();
   const none=await boot({meals:[]});assert.equal(await none.entry.textContent(),'사진을 한 장 남기면 보낼 수 있어요');assert(await none.entry.isDisabled());await none.end();
   const full=await boot({at:'2026-12-22T14:00:00+09:00',meals:['breakfast','lunch','dinner']});assert.equal(await full.entry.textContent(),'식단 보내기','세 끼가 다 있으면 6시 전에도');await full.open();assert.equal(await full.primary.textContent(),'사진 보내기');assert.equal(await full.page.locator('.is-note').count(),0);await full.end();
-  const past=await boot({at:'2026-12-22T09:00:00+09:00',day:'2026-12-21',meals:['dinner']});assert.equal(await past.entry.textContent(),'식단 보내기','지난날은 언제든');await past.end();
+  const past=await boot({at:'2026-12-22T09:00:00+09:00',day:'2026-12-21',meals:['dinner']});assert.equal(await past.entry.textContent(),'식단 보내기12일 남음','지난날은 언제든');await past.end();
   console.log('PASS 저녁 6시 경계 · 빈 날 · 세 끼 · 지난날');
  });
  cases.push(async()=>{ // 간식 한 장만 · 글 임시 저장 · 거절 뒤 다시

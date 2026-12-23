@@ -43,10 +43,10 @@ const server=http.createServer((req,res)=>{const p=decodeURIComponent(new URL(re
   assert.equal(await page.locator('#day-complete-t').innerText(),'12월 20일 식단을 다 채웠어요');
   await page.locator('.day-complete-later').click();assert(await offer.isHidden());assert(await page.locator('#meal-transfer').isHidden());
   await page.reload();await page.waitForFunction(()=>window.__tsBooted&&qa.state.loaded);assert(await offer.isHidden());
-  // 7일이 지난 날, 이미 보낸 날은 권하지 않는다
+  // 14일이 지난 날, 이미 보낸 날은 권하지 않는다
   await page.evaluate(()=>localStorage.setItem('timestamp-meal-result:test-a:2026-12-19','registered'));
   await page.evaluate(()=>{window.shot=async iso=>{const c=document.createElement('canvas');c.width=c.height=200;const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));return new File([b],'f.jpg',{type:'image/jpeg',lastModified:+new Date(iso)})}});
-  for(const old of ['2026-12-10','2026-12-19'])for(const meal of ['breakfast','lunch','snack','dinner']){await save(old,meal);assert(await offer.isHidden(),old);}
+  for(const old of ['2026-12-08','2026-12-19'])for(const meal of ['breakfast','lunch','snack','dinner']){await save(old,meal);assert(await offer.isHidden(),old);}
   assert.equal(await page.evaluate(()=>qa.state.records.filter(r=>r.day==='2026-12-19').length),4);
   assert.deepEqual(errors,[]);await context.close();console.log(`PASS ${width}px 네 끼 완성 · 보내기로 연결 · 한 번만 · 지난날 · 이미 보낸 날`);
  });
