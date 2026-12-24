@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=197';
-import { readExifDate } from './exif.js?v=197';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=197';
-import * as db from './db.js?v=197';
-import { mealOrderIssue } from './meal-order.js?v=197';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=197';
-import { calendarCaption } from './calendar-copy.js?v=197';
-import { createBackup, readBackup } from './backup.js?v=197';
-import { RELEASES, APP_VERSION } from './releases.js?v=197';
-import { initMealTransfer } from './meal-transfer.js?v=197';
-import { createMealRelay } from './meal-relay.js?v=197';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=197';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=197';
-import { christmasPoses, CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=197';
+} from './format.js?v=198';
+import { readExifDate } from './exif.js?v=198';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=198';
+import * as db from './db.js?v=198';
+import { mealOrderIssue } from './meal-order.js?v=198';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=198';
+import { calendarCaption } from './calendar-copy.js?v=198';
+import { createBackup, readBackup } from './backup.js?v=198';
+import { RELEASES, APP_VERSION } from './releases.js?v=198';
+import { initMealTransfer } from './meal-transfer.js?v=198';
+import { createMealRelay } from './meal-relay.js?v=198';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=198';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=198';
+import { christmasPoses, CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=198';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '197';
+const APP_BUILD = '198';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
