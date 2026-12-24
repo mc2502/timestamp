@@ -1,4 +1,4 @@
-import { mealBatchIssue } from './meal-order.js?v=198';
+import { mealBatchIssue } from './meal-order.js?v=199';
 
 export const MEAL_IDS = ['breakfast', 'lunch', 'dinner'];
 export const MEAL_NAMES = ['아침', '점심', '저녁'];
@@ -25,11 +25,9 @@ export function sendDeadline(day, today) {
   if (!recentMealDay(day, today) || age < 1) return '';
   return age === SEND_DAYS - 1 ? '오늘까지' : `${SEND_DAYS - 1 - age}일 남음`;
 }
-// 달력 표시: done 최종 등록 완료, send 아직 보낼 수 있는 날. 확인한 적이 없으면 아무 표시도 하지 않는다.
-export function daySendMark({day, today, receipt, checked, ready}) {
-  if (receipt === 'completed') return 'done';
-  return checked && ready && receipt !== 'blocked' && recentMealDay(day, today) ? 'send' : null;
-}
+// 달력의 업로드 표시: 도장을 완성했고 아직 보낼 수 있는 날만. 확인한 적이 없거나 이미 끝난 날에는 표시하지 않는다.
+export const needsSend = ({day, today, receipt, checked, full}) =>
+  Boolean(checked && full) && receipt !== 'completed' && receipt !== 'blocked' && recentMealDay(day, today);
 // 저녁 6시부터(지난날은 언제든)는 사진이 한 장만 있어도 보낼 수 있다. 빈 끼니는 PS.Fit의 ‘글로만 올리기’로 채운다.
 export const FILL_HOUR = 18;
 export const canFillMeals = (day, today, now = new Date()) => day < today || (day === today && now.getHours() >= FILL_HOUR);

@@ -1,23 +1,23 @@
 import {
   WEEKDAYS, MEALS, fmtClock, monthDay, dayKey, fromDayKey, fileStamp,
   relDay, mealLabel, mealFor, toLocalInput, fromLocalInput, keepPhrases,
-} from './format.js?v=198';
-import { readExifDate } from './exif.js?v=198';
-import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=198';
-import * as db from './db.js?v=198';
-import { mealOrderIssue } from './meal-order.js?v=198';
-import { albumCaption, createAlbumDecor } from './album-copy.js?v=198';
-import { calendarCaption } from './calendar-copy.js?v=198';
-import { createBackup, readBackup } from './backup.js?v=198';
-import { RELEASES, APP_VERSION } from './releases.js?v=198';
-import { initMealTransfer } from './meal-transfer.js?v=198';
-import { createMealRelay } from './meal-relay.js?v=198';
-import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=198';
-import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=198';
-import { christmasPoses, CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=198';
+} from './format.js?v=199';
+import { readExifDate } from './exif.js?v=199';
+import { drawStamp, characterBox, SEAL_RING, SEAL_DISC, STYLES, COLORS, styleUsesColor } from './stamp.js?v=199';
+import * as db from './db.js?v=199';
+import { mealOrderIssue } from './meal-order.js?v=199';
+import { albumCaption, createAlbumDecor } from './album-copy.js?v=199';
+import { calendarCaption } from './calendar-copy.js?v=199';
+import { createBackup, readBackup } from './backup.js?v=199';
+import { RELEASES, APP_VERSION } from './releases.js?v=199';
+import { initMealTransfer } from './meal-transfer.js?v=199';
+import { createMealRelay } from './meal-relay.js?v=199';
+import { assignCompletionStamps, calendarStamp, calendarStampAngle, festivalOf, canSelectCalendarDay } from './calendar-stamps.js?v=199';
+import { variantSrc, variantPoses, welcomeVariants, pickArt } from './character-variants.js?v=199';
+import { christmasPoses, CHARACTERS, MAX_CHARACTERS, isCharacter, pickCharacters, nextCharacter, charactersNote, josa } from './characters.js?v=199';
 
 // 캐시 갱신용 번호. 사용자에게 보여 주는 버전은 releases.js에서 관리한다.
-const APP_BUILD = '198';
+const APP_BUILD = '199';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1554,23 +1554,20 @@ function renderCalendar() {
   paintSendMarks();
 }
 
-// 식단을 보낸 날과 아직 보낼 수 있는 날 표시. 달력을 다시 그리지 않고 표시만 바꾼다.
-const SEND_MARKS = {
-  done: ['PS.Fit 등록 완료', '<path d="M3.4 6.3l1.8 1.8 3.5-3.9"/>'],
-  send: ['식단을 보낼 수 있음', '<path d="M6 8.7V3.5M3.7 5.7L6 3.4l2.3 2.3"/>'],
-};
+// 도장을 완성했는데 아직 보내지 않은 날에만 업로드 표시. 달력을 다시 그리지 않고 표시만 바꾼다.
+const SEND_MARK = '<svg class="send-mark" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8.7V3.5M3.7 5.7L6 3.4l2.3 2.3"/></svg>';
 function paintSendMarks() {
   if (!state.loaded) return;
   for (const cell of $$('#cal [data-day]')) {
     const key = cell.dataset.day;
-    const list = recordsOn(key).filter((r) => DAY_SLOTS.includes(r.meal));
-    const kind = mealTransfer?.dayMark(key, { full: MAIN_MEALS.every((m) => list.some((r) => r.meal === m)), count: list.length }) || '';
-    if ((cell.dataset.sent || '') === kind) continue;
-    cell.dataset.sent = kind;
-    cell.querySelector('.send-mark')?.remove();
+    const full = MAIN_MEALS.every((m) => recordsOn(key).some((r) => r.meal === m));
+    const show = Boolean(mealTransfer?.canMark(key, full));
+    const mark = cell.querySelector('.send-mark');
+    if (show === Boolean(mark)) continue;
     cell.plainLabel ??= cell.getAttribute('aria-label');
-    cell.setAttribute('aria-label', kind ? `${cell.plainLabel}, ${SEND_MARKS[kind][0]}` : cell.plainLabel);
-    if (kind) cell.insertAdjacentHTML('beforeend', `<svg class="send-mark is-${kind}" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${SEND_MARKS[kind][1]}</svg>`);
+    cell.setAttribute('aria-label', show ? `${cell.plainLabel}, 식단을 보낼 수 있음` : cell.plainLabel);
+    if (show) cell.insertAdjacentHTML('beforeend', SEND_MARK);
+    else mark.remove();
   }
 }
 

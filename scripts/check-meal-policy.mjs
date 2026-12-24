@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recentMealDay, sendDeadline, daySendMark, mealEntryView, transferView, validateStatus} from '../js/meal-transfer-model.js';
+import {recentMealDay, sendDeadline, needsSend, mealEntryView, transferView, validateStatus} from '../js/meal-transfer-model.js';
 const status = {accountId:'a',day:'2026-11-29',completed:false,conflicts:[],requestId:null,eligible:true,items:['breakfast','lunch','dinner'].map(meal=>({meal,state:'empty'}))};
 const args = {day:status.day,today:status.day,ready:true,photos:[{},{},{}],status};
 test('fourteen calendar days including today, across month/year/leap-day boundaries',()=>{
@@ -87,10 +87,10 @@ test('past days show how long is left, and an expired day says whether it was fi
   assert.equal(at('2026-11-20',{receipt:'completed',ready:false}),'등록 완료','사진을 지웠어도 완료는 완료다');
   assert.equal(at('2026-11-28',{known:true}),'식단 보내기');assert.equal(at('2026-11-28',{known:true,receipt:'editing'}),'식단 이어 보내기');
 });
-test('calendar marks never claim an unchecked day, and never offer an expired, blocked or finished one',()=>{
-  const m=v=>daySendMark({day:'2026-11-28',today:'2026-11-29',receipt:null,checked:true,ready:true,...v});
-  assert.equal(m({}),'send');assert.equal(m({checked:false}),null);assert.equal(m({ready:false}),null);assert.equal(m({receipt:'blocked'}),null);
-  assert.equal(m({day:'2026-11-15'}),null);assert.equal(m({day:'2026-10-01',receipt:'completed',checked:false}),'done');
+test('only a full, checked, unfinished day in range asks for an upload',()=>{
+  const m=v=>needsSend({day:'2026-11-28',today:'2026-11-29',receipt:null,checked:true,full:true,...v});
+  assert.equal(m({}),true);assert.equal(m({receipt:'registered'}),true);
+  for(const v of [{checked:false},{full:false},{receipt:'blocked'},{receipt:'completed'},{day:'2026-11-15'}])assert.equal(m(v),false,JSON.stringify(v));
 });
 test('day lists from the relay must be real dates',()=>{
   validateStatus({...status,completedDays:Array(1000).fill('2026-11-01')},'a',status.day);

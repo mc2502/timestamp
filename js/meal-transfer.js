@@ -1,6 +1,6 @@
-import { transferStore } from './meal-transfer-store.js?v=198';
-import { characterOf } from './characters.js?v=198';
-import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash, SEND_DAYS, sendDeadline, daySendMark } from './meal-transfer-model.js?v=198';
+import { transferStore } from './meal-transfer-store.js?v=199';
+import { characterOf } from './characters.js?v=199';
+import { MEAL_IDS, allSent, canRemove, omittedSnack, transferMealName, selectMeals, photoHash, validateStatus, transferView, recentMealDay, mealEntryView, canFillMeals, isNoteId, noteHash, SEND_DAYS, sendDeadline, needsSend } from './meal-transfer-model.js?v=199';
 
 // The relay is injected so interaction tests never use real accounts or photos.
 export function initMealTransfer({api, records, selectedDay, today, family, openSheet, closeSheet, beginWork, endWork, holdReload = () => () => {}, setPhrases, onDays = () => {}, store = transferStore}) {
@@ -543,8 +543,8 @@ export function initMealTransfer({api, records, selectedDay, today, family, open
   // 네 끼를 채운 날 먼저 권해도 되는지: 연결돼 있고, 보낼 수 있는 기간이고, 아직 보내기를 시작하지 않은 날만.
   const canOffer = day => !api.needsLogin?.() && Boolean(api.connectionId?.())
     && recentMealDay(day, today()) && !store.receipt?.(api.connectionId(), day);
-  // 달력의 날짜 표시. 적어 둔 기록만 읽고 서버에는 묻지 않는다.
-  const dayMark = (day, {full, count}) => api.needsLogin?.() ? null : daySendMark({day, today:today(), receipt:receiptOf(day),
-    checked:Boolean(daysOf()) && (Boolean(receiptOf(day)) || !daysOf().open.includes(day)), ready:full || (count > 0 && canFillMeals(day, today()))});
-  return {open, close, updateEntry, canOffer, dayMark};
+  // 달력의 업로드 표시. 적어 둔 기록만 읽고 서버에는 묻지 않는다.
+  const canMark = (day, full) => !api.needsLogin?.() && needsSend({day, today:today(), receipt:receiptOf(day),
+    checked:Boolean(daysOf()) && (Boolean(receiptOf(day)) || !daysOf().open.includes(day)), full});
+  return {open, close, updateEntry, canOffer, canMark};
 }
